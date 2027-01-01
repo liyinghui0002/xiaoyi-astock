@@ -18,6 +18,7 @@ def _clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
 
 
 class U01Leader(UnitBase):
+    u31_eligibility_class = "independent_business"
     unit_id = "u01_leader"
     name = "龙头选股策略单元"
     cycle = "intraday"

@@ -224,6 +224,7 @@ def _dedupe_news(items: list[dict[str, Any]], seen: set[str]) -> list[dict[str, 
 
 
 class U27Display(UnitBase):
+    u31_eligibility_class = "support_only"
     unit_id = "u27_display"
     name = "推荐展示与用户通知单元"
     cycle = "afterhours"

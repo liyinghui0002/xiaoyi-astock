@@ -74,8 +74,9 @@ def _record_consumed_output(record: dict[str, Any] | None, requested_unit_id: st
 
 _PUBLIC_BOX_NAMES = {"recommend", "candidate", "watch", "pending"}
 _PUBLIC_ITEM_FIELDS = {
-    "symbol", "name", "score", "reason", "evidence", "source_ids", "pick_date",
-    "source_timestamp", "risks", "invalid_conditions", "discovery_path", "recommendation_scope",
+    "symbol", "name", "score", "reason", "reason_type", "reason_id",
+    "evidence", "source_ids", "pick_date", "source_timestamp", "risks",
+    "invalid_conditions", "discovery_path", "recommendation_scope",
 }
 _PUBLIC_EVIDENCE_FIELDS = {
     "boards", "board", "board_chg", "leader_ref", "change_pct", "amount",
@@ -247,7 +248,6 @@ _PUBLIC_PAYLOAD_FIELDS = {
     "matured_cases", "insufficient_cases", "missing_stock_fact", "unchanged_cases", "pending_revisited",
     "learning_case_summary", "case_source", "global_news", "feed_statuses",
     "broad_queue_pending", "note", "units_published", "performance_by_month", "u19_monthly",
-    "price_response_matrix", "fund_price_cross_validation",
 }
 _PUBLIC_NESTED_FIELDS = {
     "unit_id", "unit", "unit_role", "role", "name", "symbol", "score", "reason",
@@ -515,233 +515,16 @@ def _safe_public_tree(value: Any, *, parent_key: str = "", depth: int = 0):
     return _safe_scalar(value)
 
 
-
-# U30 uses a dedicated public schema. Do not add these fields to the global
-# nested allowlist: doing so would make unrelated payloads (for example note)
-# inherit U30-only keys.
-_U30_FACT_REF_FIELDS = _PUBLIC_FACT_REF_FIELDS
-_U30_EVIDENCE_REF_FIELDS = {
-    "unit_id", "box", "published_at", "run_id", "rule_version",
-    "fact_id", "fact_version", "kind", "data_date", "collected_at",
-    "source_timestamp", "source", "quality_status",
-}
-_U30_SECTOR_FLOW_FIELDS = {
-    "status", "reason", "data_date", "net_amount_cny", "direction",
-    "vendor", "source", "flow_definition", "amount_unit",
-    "source_available_at", "first_observed_at", "collected_at",
-    "source_time_quality", "time_evidence_tier",
-}
-_U30_BOARD_FIELDS = {
-    "board_code", "board_name", "kind", "data_date", "change_pct",
-    "stock_excess_vs_board_change_pp", "source", "consistency_status",
-    "snapshot_atomic", "collected_at", "temporal_provenance_status",
-    "sector_fund_flow_evidence",
-}
-_U30_PRICE_MATRIX_FIELDS = {
-    "symbol", "name", "boards", "board_context", "relative_comparison_status",
-    "relative_to_board_mean_change_pct", "membership_snapshot_date",
-    "membership_alignment_status", "membership_snapshot_atomicity_status",
-    "membership_collection_time_alignment_status", "membership_cross_board_snapshot_atomic",
-    "membership_basis", "historical_membership_verified", "stock_kline_status",
-    "benchmark_kline_status", "knowledge_mode", "source_time_quality", "as_of",
-    "stock_fact_ref", "benchmark_fact_ref", "windows", "pit_eligible", "limitations",
-}
-_U30_PRICE_WINDOW_FIELDS = {
-    "window_sessions", "status", "reason", "first_date", "last_date",
-    "observed_dates", "missing_dates", "stock_return_pct",
-    "benchmark_return_pct", "excess_return_pp", "session_basis",
-}
-_U30_CROSS_VALIDATION_FIELDS = {
-    "symbol", "name", "data_date", "evidence_refs", "status",
-    "comparable_window_count", "windows", "evidence_tier", "pit_eligible",
-    "limitations",
-}
-_U30_CROSS_WINDOW_FIELDS = {
-    "status", "reason", "flow_status", "price_status", "pit_eligible",
-    "window_sessions", "window_start_date", "window_end_date", "flow",
-    "price", "alignment", "evidence_tier",
-}
-_U30_FLOW_FIELDS = {
-    "net_amount_cny", "direction", "provider_contract", "positive_days",
-    "negative_days", "flat_days", "knowledge_mode", "source_time_quality",
-}
-_U30_PRICE_FIELDS = {
-    "stock_return_pct", "benchmark_return_pct", "excess_return_pp",
-    "observed_dates", "knowledge_mode", "source_time_quality",
-}
-_U30_ALIGNMENT_FIELDS = {"absolute_price", "relative_strength", "summary"}
-_U30_WATCHLIST_FIELDS = {
-    "symbol", "name", "status", "market_stage", "candidate_type", "role",
-    "unit_role", "membership_evidence_status", "source_units", "source_boxes",
-    "first_seen", "last_seen", "data_date", "previous_observation_date",
-    "observation_interval_trading_sessions", "observation_continuity_status",
-    "absence_marker_date", "absence_source_coverage_status", "verified",
-    "recommendation_scope", "source_ids", "evidence_refs", "reason", "risks",
-    "invalid_conditions",
-}
-
-
-def _safe_u30_dict(value: Any, allowed: set[str], *, nested=None,
-                   string_lists: set[str] | None = None, depth: int = 0):
-    if depth > 6 or not isinstance(value, dict):
-        return {}
-    nested = nested or {}
-    string_lists = string_lists or set()
-    out = {}
-    for key in allowed:
-        if key not in value:
-            continue
-        item = value[key]
-        handler = nested.get(key)
-        if handler is not None:
-            safe = handler(item, depth + 1)
-        elif key in string_lists:
-            safe = _safe_string_list(item)
-        else:
-            safe = _safe_scalar(item)
-        if safe is not _DROP:
-            out[key] = safe
-    return out
-
-
-def _safe_u30_records(value: Any, allowed: set[str], *, nested=None,
-                      string_lists: set[str] | None = None, depth: int = 0):
-    if depth > 6 or not isinstance(value, (list, tuple)):
-        return []
-    return [
-        _safe_u30_dict(item, allowed, nested=nested,
-                       string_lists=string_lists, depth=depth + 1)
-        for item in value[:200] if isinstance(item, dict)
-    ]
-
-
-def _safe_u30_windows(value: Any, allowed: set[str], *, nested=None,
-                      string_lists: set[str] | None = None, depth: int = 0):
-    if depth > 6 or not isinstance(value, dict):
-        return {}
-    out = {}
-    for key, item in value.items():
-        if key not in {"3", "5", "10", "20"} or not isinstance(item, dict):
-            continue
-        out[key] = _safe_u30_dict(
-            item, allowed, nested=nested, string_lists=string_lists, depth=depth + 1
-        )
-    return out
-
-
-def _safe_u30_fact_ref(value: Any, depth: int):
-    return _safe_nested(value, _U30_FACT_REF_FIELDS)
-
-
-def _safe_u30_evidence_refs(value: Any, depth: int):
-    return _safe_u30_records(value, _U30_EVIDENCE_REF_FIELDS, depth=depth)
-
-
-def _safe_u30_provider_contract(value: Any, depth: int):
-    return _safe_nested(value, _PUBLIC_FLOW_PROVIDER_FIELDS)
-
-
-def _safe_u30_sector_flow(value: Any, depth: int):
-    return _safe_u30_dict(value, _U30_SECTOR_FLOW_FIELDS, depth=depth)
-
-
-def _safe_u30_boards(value: Any, depth: int):
-    return _safe_u30_records(
-        value, _U30_BOARD_FIELDS,
-        nested={"sector_fund_flow_evidence": _safe_u30_sector_flow},
-        depth=depth,
-    )
-
-
-def _safe_u30_matrix_windows(value: Any, depth: int):
-    return _safe_u30_windows(
-        value, _U30_PRICE_WINDOW_FIELDS,
-        string_lists={"observed_dates", "missing_dates"}, depth=depth,
-    )
-
-
-def _safe_u30_cross_flow(value: Any, depth: int):
-    return _safe_u30_dict(
-        value, _U30_FLOW_FIELDS,
-        nested={"provider_contract": _safe_u30_provider_contract}, depth=depth,
-    )
-
-
-def _safe_u30_cross_price(value: Any, depth: int):
-    return _safe_u30_dict(
-        value, _U30_PRICE_FIELDS, string_lists={"observed_dates"}, depth=depth,
-    )
-
-
-def _safe_u30_cross_alignment(value: Any, depth: int):
-    return _safe_u30_dict(value, _U30_ALIGNMENT_FIELDS, depth=depth)
-
-
-def _safe_u30_cross_windows(value: Any, depth: int):
-    return _safe_u30_windows(
-        value, _U30_CROSS_WINDOW_FIELDS,
-        nested={
-            "flow": _safe_u30_cross_flow,
-            "price": _safe_u30_cross_price,
-            "alignment": _safe_u30_cross_alignment,
-        },
-        depth=depth,
-    )
-
-
-def _safe_u30_price_matrix(value: Any):
-    return _safe_u30_records(
-        value, _U30_PRICE_MATRIX_FIELDS,
-        nested={
-            "boards": _safe_u30_boards,
-            "board_context": _safe_u30_boards,
-            "stock_fact_ref": _safe_u30_fact_ref,
-            "benchmark_fact_ref": _safe_u30_fact_ref,
-            "windows": _safe_u30_matrix_windows,
-        },
-        string_lists={"limitations"},
-    )
-
-
-def _safe_u30_flow_price_validation(value: Any):
-    return _safe_u30_records(
-        value, _U30_CROSS_VALIDATION_FIELDS,
-        nested={
-            "evidence_refs": _safe_u30_evidence_refs,
-            "windows": _safe_u30_cross_windows,
-        },
-        string_lists={"limitations"},
-    )
-
-
-def _safe_u30_watchlist(value: Any):
-    return _safe_u30_records(
-        value, _U30_WATCHLIST_FIELDS,
-        nested={"evidence_refs": _safe_u30_evidence_refs},
-        string_lists={
-            "unit_role", "membership_evidence_status", "source_units",
-            "source_boxes", "source_ids", "risks", "invalid_conditions",
-        },
-    )
-
-
 def safe_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """Filter top-level publication fields and recursively allowlist known public summaries."""
     if not isinstance(payload, dict):
         return {}
     out: dict[str, Any] = {}
-    is_u30_payload = payload.get("kind") == "u30_cross_board_research"
     for key, value in payload.items():
         if key in _PUBLIC_BOX_NAMES:
             out.update(public_boxes({key: value}))
         elif key in _PUBLIC_PAYLOAD_FIELDS:
-            if is_u30_payload and key == "price_response_matrix":
-                safe = _safe_u30_price_matrix(value)
-            elif is_u30_payload and key == "fund_price_cross_validation":
-                safe = _safe_u30_flow_price_validation(value)
-            elif is_u30_payload and key == "watchlist":
-                safe = _safe_u30_watchlist(value)
-            elif key == "fact_ref":
+            if key == "fact_ref":
                 safe = _safe_nested(value, _PUBLIC_FACT_REF_FIELDS)
             else:
                 safe = _safe_public_tree(value, parent_key=key)

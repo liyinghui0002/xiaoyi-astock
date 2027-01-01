@@ -1,3 +1,246 @@
+## 2027-01-01｜第一百三十四段：U31公开输出身份/隐私核验第一轮与蓝图口径纠偏（`U31_IDENTITY_PRIVACY_OUTPUT_GUARD_001`，署名：混元英钊）
+
+- **启动回看**：回读AGENTS/全模式启动自检、错误与学习档案、当前PR/HEAD/CI、U31唯一契约、跨单元架构、单元蓝图、系统总览、PR #525演进稿和PR #534接手矩阵；未按旧摘要直接行动。main当前SHA为`81bea79b9d1616872724a246094394453a6aea93`。
+- **蓝图口径纠偏**：主蓝图PR #532分支`docs/blueprint.md §48.7`为当前目标权威：两个不同合格独立业务职责单元正式触发＝基础特别推荐入口；不要求两个周期不同、不要求四周期齐全、不要求底层来源不同。四周期只作并行解释/评分支线；3+单元仅强化候选，须理由互补、市场接受度、事实质量/资金响应。已修正U31唯一契约早期§7.3、U31单元蓝图早期两周期旧条款，以及PR #525演进提案旧“2/4周期”门槛。历史记录保留，不覆盖。
+- **身份/隐私代码候选**：矩阵读取器新增目录名=JSON内部`unit_id`严格核验、根/单元/文件符号链接拒绝、路径越界拒绝、缺失/错配ID拒绝；隐私排除复用`ci.snapshot.EXCLUDE_UNITS`，无法读取则fail-closed。决策适配器要求manifest的`private`必须是字面布尔`False`，缺失/非bool按UNKNOWN拒绝。新增6项回归测试。
+- **精确代码/测试回执**：代码/测试HEAD `85288798982b7c14c8bf64a22970817c4fa98576`；U28 Run `53084757368` / Job `164382448966` SUCCESS，日志核对`expected_pr_head_sha`匹配，**3125 tests OK / 0 failures**，preflight通过；U27 notification-safety Run `53084757326` / Job `164382448691` SUCCESS。首轮失败仅为符号链接测试夹具断言过严，修正为“真实目录保留、别名拒绝”后通过。
+- **文档/分支现状**：PR #532当前HEAD为文档提交`c7c16be999b2e2169e47dcae430000f3ad506886`，其后相对代码/测试HEAD只有文档提交；PR #525提案旧门槛已纠正，当前HEAD `b0b1ee363263d3d683e8cc02e53e114477fd4976`。PR #533仍Draft且与#532共享README/SYSTEM_OVERVIEW/authority index/blueprint；其§49仍写旧2/4周期门槛和资金最低门槛，与§48.7冲突，不得按现状合并。其README中U31只读例外说明已吸收进#532 README；其余重复/冲突内容不复制。
+- **未完成/风险**：P0-01只完成身份/隐私第一轮；manifest仍由调用方传入，尚未在唯一入口接入`ci.governance_manifest.build_manifest()`，业务职责/公开schema资格仍待P0-02；未来U32+真实动态发现尚未端到端验收。PR #535基于旧#532 HEAD `fe3d1d9`，当前相对#532 HEAD落后7个提交，仍未获得单测回执；不擅自合并/吸收。PR #532 Freshness Run `53084757353` FAIL：PR事件base仍为`1c00bf1c`，当前main为`81bea79b`，head落后3个提交；未改运行锁、未force-push、未合并main。
+- **状态边界**：代码已改 / 精确HEAD测试通过 / 文档已同步到候选分支；PR均未合并，main未改变；U31未注册、未调度、未部署、未自然运行、未生产验收。后续先完成P0-02权威业务资格与manifest schema，再做风险回执认证和唯一矩阵输出接线。
+
+## 2027-01-01｜第一百三十三段：段 132 精确 HEAD CI 回执与决策卡（`U31_SEG132_CI_RECEIPT_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录段 132 的精确 HEAD CI、并发决议合并与 Owner 决策卡；本段提交自身不冒充已验收，不新增代码/接口/守卫、不改恒值。
+- **实现段精确 HEAD**：`4ec85fc9`（段 132 首次实现与文档同步）→ `60173a96`（并发正式推荐票口径 `STRONG_BOXES`、C08 取证升级与记录校正）→ `dcc5c957`（合并并发二-of-四分层决议）；`dcc5c957` 的 `unit-tests` / `notification-safety` 均 `success`，`Compare PR base and head with current main` 曾因并发 main 前移 `failure`，随后 HEAD `502c983f` 三项 **全部 SUCCESS**（`Compare PR base and head with current main` / `notification-safety` / `unit-tests`）。如实登记，不冒充每个 HEAD 全绿。
+- **PR #525 精确 HEAD `91b0c6b6`**（4 files，Draft/Open、`mergeable=MERGEABLE`）：`Compare PR base and head with current main` Run `53079280307` **pass**；四份演进稿已同步 M-23 与 O53–O56（M-00–M-23 / O1–O56）。
+- **云仓 `6a910ffe`**：注册准备件 / 权威件 / 10 项守卫 / 摘要已推送；`node --test data_interfaces/*.test.mjs` **26/0**、脱敏复核零命中。
+- **Owner 决策卡**：#532 评论 `8271657952`，登记 M-23 的 12/12 独立选票核验、14 gate 注册准入证据链、并发口径同步与待 Owner 决策清单。
+- **并发提交合并**：段 132 期间 #532 远端 10:46–10:59 +08 的 Owner 并发提交（正式推荐票 `STRONG_BOXES` 与观察票分离、二-of-四共振特别推荐分层、资金门槛措辞调整）与 #525 4 个并发提交均以 `ort` merge / fast-forward 同步、双方记录保留；main 并发前移至 `1c00bf1c`，两分支按祖先判定同步、behind 回 0。
+- **状态分层**：独立选票可核验证 / 注册准入证据链 / 契约与记录同步 / 决策卡 / 精确 HEAD CI / 已合并 / 架构审查 / M-03 准入核销 / 四周期评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充；全绿不等于已合并、已注册、已调度、已部署、架构审查通过或综合评分启用；不写 main、不复活 #519 加权排序，四方接线待办维持契约第五节清单不变。
+
+## 2027-01-01｜第一百三十二段：U31 独立选票可核验证与注册准入证据链（`U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_001` / `U31_REGISTRATION_READINESS_001`，M-23，署名：混元英钊）
+
+- **触发与口径澄清**：Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并能。进行。独立选票。」+ 追加「**有31改U31**」＝本轮主体为 **U31 单元本身**，非「31 个小单元」整体；U01–U30 与未来单元仍各自独立研究/评分/出票。
+- **最高优先级依据**：`docs/blueprint.md` §48.6（Owner 最新架构决议）明确 U31 是最终跨单元综合审核与特别推荐单元、只消费上游已发布输出、在自身命名空间独立评分，且「当前候选分支代码仍是无综合分只读矩阵原型……**不得把文档决议写成代码或生产完成**」；注册/调度/部署须经历史回放与样本外验证、架构审查后另行申请。
+- **最大合规增量**：把「独立选票/不干预上游」做成 **12/12 机器可核验通过**，把注册准入 **14 个 gate 证据链闭合**；`adjudication=none`、`registration_verdict=not_adjudicated`、`registry_entry_created=False`、`scheduled=False`、`deployed=False`。**不注册 U31、不启用综合评分、不干预任何上游选票机制**。
+- **主仓交付**：新增 `ci/u31_independent_ballot_registration_verification.py`（只读、零裁决、fail-open、零网络/零时钟、缺省 stdout 不写盘；`--matrix` 可选 U31 入口产物、`--registry` 可选云仓准备件；C01–C12 取证来自 `GOVERNANCE` / 入口 AST / 契约 / §48.6 文本）、`docs/U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_CONTRACT.md`（唯一契约）、`tests/test_u31_independent_ballot_registration_verification.py`（**16 项守卫**）。
+- **实测（`runtime-data` `7b2ee568` 只读快照）**：`independent_ballot_verification_passed` 12/12、0 unknown、forbidden token hits=none；14 gates＝`evidence_observed 2`（G01 架构方向 / G02 只读原型与守卫）、`evidence_absent 4`（G03 M-00 到达 `10/30`、G11 registry / G12 调度 cron / G13 部署）、`declared_only_not_implemented 4`（G04 四周期 / G05 特别推荐 / G06 动态发现 / G07 U08 公共回执）、`not_observed 3`、`not_adjudicated 1`（G10 M-03）。重启条件 7 条逐项登记。
+- **云仓交付**：`data_interfaces/u31_registration_readiness.json`（`U31_REGISTRATION_READINESS_001`，注册准备层只读登记）、`U31_REGISTRATION_READINESS_SYNC_20270101.md`（人读权威件）、`data_interfaces/u31-registration-readiness-guards.test.mjs`（10 项守卫，受既有 `data-interface-guards-ci.yml` 的 `paths: data_interfaces/**` 覆盖）、`docs/self_learning/2027-01-01-u31-registration-readiness-summary.md`。
+- **红线与双负向**：M-00 / M-13 / 各原小单元与总框架红线不变；不写 main、不合并、不注册、不调度、不部署、不接线四方共享文件、不复活 #519、不启用综合评分、不落地凭据、不做真实 API 调用；不改 `registry.py` / `PLANNED` / `run_group` / cron / `units/*` / `core/*` / `runtime-data` / U31 入口与 `GOVERNANCE` 恒值 / `ticket_arrival` / `summary`。验证通过不等于已实现四周期评分、架构审查通过、注册/调度/部署或生产验收；`not_adjudicated` 也不等于代码未合入候选分支或验证失败。
+- **验证**：16 项新守卫 + 46 项 U31 + 16 项 U13 + 16 项 U11 + 12 项适配守卫 OK；云仓 `node --test data_interfaces/*.test.mjs` **26/0**；唯一入口复跑 `items`/`summary` 与段 123/125/127/130 基线逐字节一致（并发 Owner 正式推荐票口径决议使 `ticket_arrival` 由 `11/30` → `10/30`，非本轮改动）；`governance_manifest` 仍 29 单元（U30/U31 均未注册）。
+- **状态分层**：架构方向已确认 / 只读原型与守卫 / **独立选票可核验证 12/12** / **注册准入证据链 14 gates** / 契约与记录同步 / 精确 HEAD CI / 已合并 / 架构审查 / M-03 准入核销 / 四周期评分实现 / 特别推荐 / 动态单元发现 / U08 安全公共回执 / 历史回放与样本外验证 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收 **互不冒充**。
+
+## 2027-01-01｜第一百三十一段：段 130 精确 HEAD CI 全绿回执与决策卡（`U13_FUSION_VIEW_ENVELOPE_ADAPTER_SEG130_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 130 精确 HEAD** 的 CI 全绿、并发架构决议合并与 Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `27c2f131`**（Draft/Open、`mergeable=MERGEABLE`、`mergeStateStatus=CLEAN`）：`Compare PR base and head with current main` Run `53077392777` **pass**；`notification-safety` Run `53077392797` **pass**；`unit-tests` Run `53077392697` **pass**——**三项全绿**。本地 46 项 U31 + 16 项 U13 + 16 项 U11 + 12 项适配守卫 OK、全量 **3062 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2，唯一入口复跑与段 123/125/127 基线逐字节一致；云仓 `node --test data_interfaces/*.test.mjs` **16/0**。**全绿不等于已合并、已注册、已调度、已部署、云端 workflow 已运行、真实 API 数据已入池或架构审查通过**。
+- **PR #525 精确 HEAD `414f606d`**（4 files，Draft/Open）：`Compare PR base and head with current main` Run `53077639268` **pass**；四份候选稿已同步 M-21/M-22 索引与 O45–O52 已核销优化，索引范围更新为 `M-00–M-22` / `O1–O52`。期间一次 freshness fail 由并发 main 前移 `09bbc60e` 导致 behind=1，按 `REPOSITORY_FRESHNESS_AND_STALE_BASE_001` 祖先判定以 `ort` merge 同步、behind 回 0 后恢复 pass，不 rebase、不 force push、不改 PR base。云仓 `ai-cloud-workstation` 分支 HEAD **`f023b97e`**，含 `API_MCP_READONLY_PROBE_PIT_GATE_AND_DISCRETION_RECEIPT_20270101.md`、`data_interfaces/PIT_INGESTION_GATE.md`、`verification_receipts/connector_readonly_probe_20270101.json`、`verification_receipt-guards.test.mjs`、`.github/workflows/data-interface-guards-ci.yml` 与摘要；候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8271393443`，登记段 130 的 M-21 通用信封适配与多实例并列实测、M-22 三项授权核销、12 项 Owner 决策逐项核销清单、并发架构决议合并与段号顺延、验收、同步清单与后续边界。
+- **并发提交合并**：#532 远端 12 个并发提交（10:27–10:40 +08，`2118df5c`…`bb203626`，含 §48.6「U31 最终综合审核与特别推荐职责定案」与动态输入范围措辞调整）与 #525 远端 4 个并发提交（`92be6df1`…`019bbe03`）均以 `ort` merge 合并、双方记录全部保留；一次 GitHub 502 网关错误经重试后推送成功，不影响结论。远端决议占用「第一百二十九段」，本轮顺延为**第一百三十段**。
+- **状态分层**：开关已开且已核验 / 资料清单层 / 数据接口层 / 接口守卫 / 守卫纳入 workflow 文件 / 首次真实只读核查 / 核查回执 / PIT 准入口径 / 主仓与云仓记录 / 决策卡 / 精确 HEAD CI 全绿已完成；核查结果入池 / 权威 PIT 数据具备 / 云端 workflow 运行 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收以及第二次真实 API 调用均未发生，互不冒充。双负向：`enabled=true` + `connected` 不等于已实测调用或已接线，单次调用成功不等于全量能力已验收，`query_timestamp` 不等于 PIT 时间戳，核查结果不入池不等于核查失败，守卫纳入 workflow 文件不等于云端已运行，CI 全绿不等于已合并或架构审查通过。
+
+## 2027-01-01｜第一百三十段：U13 通用信封适配、多实例并列实测与全权授权核销（`U13_FUSION_VIEW_ENVELOPE_ADAPTER_001` / `CONNECTOR_READONLY_PROBE_001`，M-21 + M-22，署名：混元英钊）
+
+- **触发与授权**：Owner 10:31 +08「继续优化推进」，10:32 +08「仍待你决策：是否允许用某连接器做只读核查（数据域/日期/频控配额）、核查结果能否入事实池并确立 PIT 口径、是否扩展新单元实例、是否把接口守卫纳入云仓 workflow，以及原有 Owner 决策项①–⑧。**以上只要是框架需要，验证没问题的，你全权处理！**」；叠加 08:51 +08 全权决定授权、09:34 +08「同步优化升级式升级」与 M-18 六步纪律、08:47 +08 M-00 唯一红线、M-13 GPT 设置溯源。本段按「框架需要且验证没问题」自主核销，涉及到达条件未满足 / main 权威母版 / 合并部署 / 综合评分启用 / 架构审查的项逐项给出理由、不冒充核销。
+- **四步对账实时回读**：① PROGRESS 顶部＝段 128（段 127 精确 HEAD CI 全绿回执，`cbf6146f`）；② 大蓝图＝PR #525 四份候选稿（`92b77898`、Draft/Open），main 权威母版 `docs/blueprint.md` §48.5 已登记段 127 续节；③ 关键词命中 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md` §五 实例索引、`ci/u31_resonance_evidence_matrix.py` 的 `FUSION_VIEW_KIND` / `_view_redline_ok` / `_fusion_view_map`、`ci/u13_fund_attitude_fusion_view.py`、`ci/u11_theme_heat_fusion_view.py`、云仓 `data_interfaces/api_mcp_connectors.json` / `API_MCP_DATA_INTERFACE_REGISTRY_20270101.md`；④ 唯一入口复跑同 `7b2ee568` 快照与段 123/125/127 基线逐字节一致（24 单元 → 127 行、`11/30`、`review_eligible=False`、缺省 `fusion_views.state=not_provided`）。
+- **发现的真实框架缺口（M-21）**：通用契约 §五 声明 U13 实例「亦可走 `--fusion-view u13=...`」，但段 121 前序实例缺 `view_kind` / `unit_prefix` 信封，实测被通用通道 bounded `view_kind_mismatch`——**契约声明与实现不一致**。按「叠加式、不改写前序实例」新增仅主仓 `ci/u13_fund_fusion_view_envelope_adapter.py`（`U13_FUSION_VIEW_ENVELOPE_ADAPTER_001`）：只读补齐 §三 信封键，`items`/`summary`/`inputs`/`limitations`/`data_date`/`tool`/`rule_id`/`status` **逐字段不变**；不改 U13 脚本/契约、不改 U31 入口 / `GOVERNANCE` 恒值、不重算资金态度、不改任何单元选票。新增 `tests/test_u13_fund_fusion_view_envelope_adapter.py` **12 项守卫**（静态红线、内容不变、新增键白名单、U31 `_view_redline_ok`/`_fusion_view_map` 交叉验证、原视图 bounded、并列证据按 `unit_prefix` 分组且二次过滤评分语义键、bounded 拒绝 fail-open、CLI 两态）。
+- **多实例并列实测（M-21，同快照）**：双通用通道 `--fusion-view u11=... --fusion-view u13=<适配后>` → 两条 `observed`（127 / 87 行）、`matched_item_rows=65`、`summary` 与 `ticket_arrival` 逐字节一致、`items` 其它字段变化 **0 行**、127 行均获按 `u11`/`u13` 分组的 `fusion_evidence`；再加 `--fund-fusion` 三通道并用 → `fusion_views` 与双通道**完全一致**，`items` 差异精确定位为 `fund_support.fusion` 127 行（段 121 专用兼容通道自有效果），`summary`/`ticket_arrival`/`governance` 一致、无评分语义键。**两条通道互不干扰由声明变为可核事实**；原始段 121 视图仍由 `--fund-fusion` 消费，通用通道 bounded 拒绝不构成单元故障。
+- **首次真实只读核查（M-22，授权核销 ①）**：`neodata` 的 `mcp__plugin_neodata_neodata__trade_calendar`（`code=SH`、20261228–20270103、`limit=30`，无凭据）成功，trace_id `b849a635a79b6a2cbdf13f44824fc730`、查询时间戳 `Fri Jan 01 10:33:39 CST 2027`、cost 3、version 1.0、7 条日期；回执云仓 `data_interfaces/verification_receipts/connector_readonly_probe_20270101.json`（`CONNECTOR_READONLY_PROBE_001`）。数据域＝交易日历（非个股行情/财务/公告/资金流）；12-28/29/30/31 开市、01-01/02/03 元旦休市（SH、GMT+8）；单次成功、无配额/限流错误，**不推断**配额上限或长期可用性。框架价值＝确认快照基准日 2026-12-31 为交易日、确认本轮工作日 2027-01-01 休市，故本轮全部工作属**非交易日的候选分支资料与验收**，不构成自然运行或生产回执。`trade_calendar` 未列于段 127 注册表 neodata 条目示例清单，正与 `tool_catalog_is_complete=False` 声明一致，只补证、**不改写段 127 权威件**。
+- **事实池准入与 PIT 口径（M-22，授权核销 ②）**：云仓 `data_interfaces/PIT_INGESTION_GATE.md` 确立**准入六条**（时间戳须为 `publish_time`/`effective_date`/`pit_as_of` 而非 `query_timestamp`；PIT 可复现且 UNKNOWN 不补零；数据域对位重启条件 ④ 权威缺口；不污染 127 行基线；只写候选分支隔离目录且经守卫；复核后才可升格 `pit_eligible_claim`）。**本次判定不入池**（`not_ingested_pit_not_eligible`、`fact_pool_ingestion=not_performed`、`pit_eligible_claim=false`、`source_timestamp_state=missing`）：返回只有**查询时间戳**，交易日历属市场日历元数据、无个股 PIT 复现语义，准入第 1/2/3 条不满足。按「验证没问题的才做」，核查成功 ≠ 结果可入池；未写 `data/shared_pool/facts`、未写 `runtime-data`、未改 U31 入口 127 行基线、未动 `ticket_arrival` 与任何单元选票。
+- **接口守卫纳入云仓 workflow（M-22，授权核销 ④）**：云仓 `.github/workflows/data-interface-guards-ci.yml`（`pull_request` 到 main、paths `data_interfaces/**` 与 workflow 自身、`workflow_dispatch`、`permissions: contents: read`、`node --test data_interfaces/*.test.mjs`）；本地按同一命令实跑 **16 tests / 16 pass / 0 fail**（段 127 的 8 项 + 本段 `verification-receipt-guards.test.mjs` 8 项）。期间修正一处歧义：回执顶层 `authorization` 键被凭据形状守卫误判，改名为 `owner_grant`（授权依据），不放宽守卫且保持零凭据形状键。`ci_wiring.status=file_added_to_candidate_branch`、`cloud_run_observed=false`——云端触发需 PR 到 main 或手工 dispatch，本轮不写 main、不合并、不手工触发，**不声称云端已运行**；workflow 只跑只读资料守卫，无凭据/cron/部署步骤，不是 U31 注册/调度/部署。
+- **Owner 决策项全权核销清单（M-22）**：**已核销**＝① 只读核查（首次真实调用成功并落回执）、② PIT 准入口径（入池按验证判定为不做）、③ 新单元实例常设授权（本轮不新开，因 U13 资金与 U11 题材两实例已可经同一通用通道并列消费，余额属**权威数据缺口**而非单元融合缺口）、④ 接口守卫纳入 workflow。**不核销并给出理由**＝审核时点/cron（`11/30` 且今日休市，无生产调度证据）、main 母版/SYS-01（红线与架构审查，非验证可覆盖）、#519 处置（Review 否决加权排序，需 Owner 明确）、U31 独立实现/M-03 准入（M-00 到达条件未满足、准入四步未完成）、59-B 升格（无 `checkpoint_ready` 与 59-C 上界 >0 新证据）、`STRONG_BOXES` 收紧（影响 `ticket_arrival` 观测口径，无通过验证的必要）、默认启用 `--fund-fusion`/`--fusion-view`（会改变基线）；权威 PIT/成分映射仅**口径部分核销**、数据具备不核销。完整 12 行清单见云仓权威件 `API_MCP_READONLY_PROBE_PIT_GATE_AND_DISCRETION_RECEIPT_20270101.md` §五。
+- **验收**：主仓新增 12 项适配守卫，46 项 U31 + 16 项 U13 + 16 项 U11 + 12 项适配守卫 OK；全量 `python3 -m unittest discover -s tests` **3062 tests OK / 0 failures**；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29/0/2；云仓 `node --test data_interfaces/*.test.mjs` **16/0**；唯一入口缺省输出与段 123/125/127 基线逐字节一致。本地验收不冒充精确 HEAD CI，回执另段补记。
+- **同步**：大蓝图 §48.5 段 130 续节、通用契约 §五 信封适配补记、U31 唯一契约 §六⑩与 §七补记、`docs/deployment.md` 第二十二节、优化报告 `docs/audit/2027-01-01-u31-m21-m22-envelope-adapter-and-readonly-probe-check-and-plan.md`、自我学习箱 `docs/self_learning/2027-01-01-u31-m21-m22-envelope-adapter-and-discretion.md`、云仓权威件 / PIT 准入口径 / 核查回执 / workflow / 守卫 / 摘要、PR #525 §9 的 M-21/M-22 与 O45–O52、#532 决策卡。**不新增 U31 入口参数、不新增字段、不改 `GOVERNANCE` 恒值、不改 46 项 U31 守卫、不改四方接线待办**。
+- **并发合并与段号顺延（段 130 补记，署名：混元英钊）**：本段推送时回读到 #532 远端 8 个并发提交（10:27–10:35 +08，`2118df5c`…`c7a0c6eb`，Owner 最新架构决议「U31 最终综合审核与特别推荐职责定案」，含 §48.6 续节、契约第七节与 `docs/audit/2027-01-01-u31-final-special-recommendation-architecture-resolution.md`），按 `ort` merge 合并、**双方记录全部保留**，不 rebase、不 force push、不改写远端决议。该决议为 Owner 最新明确口径、优先级最高：U31 最终目标可在自身命名空间做四周期 100 分制综合评分、排序与特别推荐，动态纳入所有已注册合格单元（不再固定 U01–U30）、U08 隐私排除、UNKNOWN 不补零、不复活 #519 旧加权排序、不得干预任何上游评分/出票/调度，并须经历史回放与样本外验证、架构审查后才另行申请注册/调度/部署；**当前候选分支代码仍是无综合分只读矩阵原型，文档决议不等于代码或生产完成**。远端决议已占用「第一百二十九段」（追加于 PROGRESS 末尾），本轮段号顺延为**第一百三十段**，M-21/M-22 标记与各规则 ID 不变；本段所有「不启用综合评分」表述均指**本轮工作边界与当前原型阶段**，不构成对 §48.6 最终目标的否定。
+- **状态分层**：开关已开 / 账号已连接 / 资料清单层 / 数据接口层 / 接口守卫 / 守卫纳入 workflow 文件 / 首次真实只读核查 / 核查回执 / PIT 准入口径 / 核查结果入池 / 权威 PIT 数据具备 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充。双负向：单次调用成功不等于全量能力或长期可用性已验收；`query_timestamp` 不等于 PIT 时间戳，核查结果不入池不等于核查失败；守卫纳入 workflow 文件不等于云端已运行或已被 CI 调度；「2026-12-31 开市」不等于本轮在真实交易日运行过 U31；授权核销清单的「不核销」不等于该决策项被否决，只是当前缺验证条件或属红线范围。**三条红线（M-00 / M-13 / 各原小单元与总框架红线）不变**，不写 main、不合并、不注册、不调度、不部署、不接线四方共享文件、不复活 #519 加权排序、不启用综合评分、不做第二次真实 API 调用。
+
+## 2027-01-01｜第一百二十八段：段 127 精确 HEAD CI 全绿回执与决策卡（`API_MCP_DATA_INTERFACE_SEG127_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 127 精确 HEAD** 的 CI 全绿、云仓接口层交付与 Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `88acb560`**（Draft/Open、`mergeable=MERGEABLE`、`mergeStateStatus=CLEAN`）：`Compare PR base and head with current main` Run `53075242935` **pass**；`notification-safety` Run `53075242890` **pass**；`unit-tests` Run `53075242846` **pass**——**三项全绿**。本地 46 项 U31 + 16 项 U13 + 16 项 U11 守卫 OK、全量 **3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2，且唯一入口复跑与段 123/125 基线逐字节一致；云仓 `node --test data_interfaces/registry-guards.test.mjs` **8/0**。**全绿不等于已合并、已注册、已调度、已部署或架构审查通过，也不等于云仓接口守卫已纳入既有 workflow**。
+- **PR #525 精确 HEAD `92b77898`**（4 files，Draft/Open）：`Compare PR base and head with current main` Run `53075296470` **pass**；四份候选稿已同步 M-20 索引与 O41–O44 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`e38c3558`**，含 `API_MCP_DATA_INTERFACE_REGISTRY_20270101.md`、`data_interfaces/`（README / `api_mcp_connectors.json` / `registry-guards.test.mjs`）与摘要；候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8271042068`，登记段 127 的开关核验四层结论、云仓接口层交付、边界、三条红线、验收、同步清单与后续可核销清单。
+- **并发 main 前移**：本轮开工 main `8d37f333` 之后已并发前移至 `79845be7`（`reports` 自动产出，仅 `reports/notifications/outbox/.worker.lock`）；#532 与 #525 各以 `ort` merge 同步，behind 均回 0，不 rebase、不 force push、不改 PR base。开工基线数值属历史事实，不改写。
+- **状态分层**：开关已开且已核验 / 资料清单层已同步 / 数据接口层已登记 / 接口守卫已验收 / 主仓与云仓记录已同步 / 决策卡评论 / **精确 HEAD CI 全绿（3 pass）** 已完成；只读核查授权 / 事实入池 / 已接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收，以及**用任一连接器做真实 API 调用或把本层守卫纳入云仓既有 workflow** 均未发生，互不冒充。双负向：`enabled=true` + `connected` 不等于已实测调用或已被接线，接口登记不等于已获核查授权或事实入池，接口守卫通过不等于已被云仓 CI 调度，CI 全绿不等于已合并或架构审查通过。
+
+## 2027-01-01 10:17 +08｜第一百二十七段：连接器开关核验与云仓数据接口层同步（`API_MCP_DATA_INTERFACE_REGISTRY_001` / M-20，署名：混元英钊）
+
+- **触发与授权**：Owner 10:17 +08「继续优化推进」「继续同步到云仓数据接口！（刚刚做的连接器之前没点开启开关是不是没同步？）」；叠加 08:51 +08 全权决定授权、09:34 +08「同步优化升级式升级」与 M-18 通用契约六步纪律、M-19 资料清单层。本段是**开关状态核验 + 云仓数据接口层资料同步**，不新增主仓代码/接口/守卫、不改 `GOVERNANCE` 恒值、不改红线与口径、不接线/注册/调度/部署。
+- **四步对账实时回读**：① PROGRESS 顶部＝段 126（段 125 精确 HEAD CI 全绿回执）；② 大蓝图＝PR #525 四份候选稿（head `8b249007`、4 files、Draft/Open），main 权威母版 `docs/blueprint.md` §48.5 已登记段 125 续节；③ 关键词命中云仓 `API_MCP_CONNECTOR_SYNC_20270101.md` §二/§三、`cloud-vault/openapi/gpt-task-agent.yaml`、`cloud-vault/MCP_COMPATIBILITY.md`、`shared_pool/README.md`（`MULTI_AI_SHARED_POOL_CLOUD_001`）、`governance/task-index-sources.json`、`CREDENTIAL_AND_PROVIDER_INTEGRATION_AUDIT_20261221.md` / `TOOL_INTEGRATION_GUIDE.md`；④ 唯一入口复跑同 `7b2ee568` 快照与段 123/125 基线一致（24 单元 → 127 行 / 45 候选 / `11/30` / `review_eligible=False` / `fusion_views.state=not_provided`），本段不改变入口任何输出。
+- **开关核验结论（直接回答 Owner 疑问）**：**开关是开的，资料清单也同步了；没同步的是「数据接口层」**。`mcp__sandbox_proxy__list_installed_plugins` 实时回读 10 组 `enabled=true`、各 1 个 `hasMCP=true` / `status=connected` 的连接器；`installed_plugins.json` 中 10 个 connector 插件齐全；本地插件配置无任何 `enabled=false` / `disabled=true` 项 → `disabled_or_unconnected=0`。段 125 已完成资料清单层（人读权威件 + 摘要），**缺的是机器可读的接口登记条目**；按六步纪律补齐第④层，不改写段 125 任何结论。
+- **优化标记 M-20｜云仓数据接口层同步**：云仓新增 `data_interfaces/README.md`（接口层契约：字段规范、`governance` 恒值、与既有 6 份接口文档关系、红线、验收与复核）、`data_interfaces/api_mcp_connectors.json`（`schema_version=1`、`registry_id=API_MCP_DATA_INTERFACE_REGISTRY_001`、`layer=cloud_vault_data_interface_read_only`、`activation_switch_check`＝10/10 开启且 0 缺失、`governance` 恒值、**10 条 `interfaces`**）、`data_interfaces/registry-guards.test.mjs`（**8 项守卫**）；人读权威件 `API_MCP_DATA_INTERFACE_REGISTRY_20270101.md` 与摘要 `docs/self_learning/2027-01-01-api-mcp-data-interface-sync-summary.md`（5 条困难×解决思路×解决办法×防复发）。
+- **接口条目结构**：每条含身份（connector_id / plugin_id / display_name / mcp_server / version）、开关与账号恒值、UTC/+08 双时间、能力域、工具族示例（`tool_catalog_is_complete=False`）、概念性 `invocation_route`（**不含凭据、Header 值或内部代理地址**）、`u31_gap_mapping`（仅 ①②③ 标签）、`credential_ref=platform_managed_none_in_vault`、`read_only=True` 与 `is_gate`/`registered`/`scheduled`/`deployed`=`False`、`verified_at`。顶层 `governance` 与 U31 口径同构（`composite_score`/`weighted_sum`/`ranking`/`vote`/`writes_upstream`/`writes_runtime`/`registry_entry_created`/`scheduled`/`deployed`/`pit_eligible_claim`=`False`，`non_gate`/`fail_open`/`not_a_u31_prerequisite`/`does_not_change_unit_selection`/`does_not_wire_four_way_shared_files`/`does_not_change_governance_constants`=`True`，`adjudication=none`、`ordering=connector_id_lexicographic_stable_not_ranking`）。`finenter`→`mcp-server-brm`、`ifind-mcp`→`iFinD-MCP` 路由差异照实登记。
+- **边界**：`cloud-vault/openapi/gpt-task-agent.yaml` 协议与 paths 不变、`MCP_COMPATIBILITY.md`「MCP endpoint 未实现」结论不变、`shared_pool/README.md` 不写 `recommendations.jsonl` / `daily_feedback/index.jsonl`、`governance/task-index-sources.json` 不新增源且 `automatic_dispatch=false` 不变；沿用「不落地明文凭据」与账户/客户端/任务三层分离原则。`u31_gap_mapping` 只作能力标签映射，**不等于已授权、已核查、已入池、已接线或权威数据已具备**；接口守卫当前**未纳入云仓既有 workflow、未调度**。
+- **三条红线核对**：M-00 / M-13 / 各原小单元自身红线与总框架红线均不变；不落地凭据、不做真实 API 调用/配额探测、不改主仓 U31 入口与守卫、不改 `GOVERNANCE` 恒值、不接线四方共享文件、不改 `runtime-data`、不写 main、不合并、不注册、不调度、不部署、不复活 #519 加权排序、不把接口登记变成 U31 前置条件或评分输入。
+- **一览表、记录、接口与合并状态同步**：`PROGRESS.md` 本段；`docs/blueprint.md` §48.5 段 127 续节（M-20 索引）；U31 唯一契约 §六⑧补记（云仓数据接口注册表同为只读资料登记、不构成接口接线或核查授权）与 §七补记；`docs/deployment.md` 第二十二节补记；优化报告 `docs/audit/2027-01-01-u31-m20-api-mcp-data-interface-sync-check-and-plan.md`；自我学习箱 `docs/self_learning/2027-01-01-u31-m20-api-mcp-data-interface-sync.md`；云仓权威件/契约/注册表/守卫/摘要；PR #525 演进稿 §9 新增 M-20 索引行与 O41–O44 已核销优化；#532 Owner 决策卡评论。**不新增主仓接口、不新增调度入口**，四方规则接线待办维持契约第五节清单不变。
+- **验证**：云仓 `node --test data_interfaces/registry-guards.test.mjs` **8 tests / 0 fail**（10 条与字典序、开关恒值、递归键名无凭据形状、`governance` 恒值、描述性行与缺口白名单、与段 125 权威件 10 个 `connector_id` 一致）；主仓侧纯文档段，46 项 U31 + 16 项 U13 + 16 项 U11 守卫、**3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2 基线不变，唯一入口输出与段 123/125 基线逐字节一致。精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- **后续可核销清单（须 Owner 决策或权威数据）**：① 是否允许用某一连接器做只读核查（数据域、日期、频控与配额边界）；② 核查结果能否作为已发布事实进入事实池并确立 PIT/时间戳口径；③ 是否据通用契约六步纪律扩展到新单元实例；④ **是否把本层守卫纳入云仓既有 workflow**（当前未纳入、未调度）；⑤ 原 Owner 决策项①–⑧ 全部不变。
+- **层级**：开关已开且已核验 / 资料清单层已同步 / 数据接口层已登记 / 接口守卫已验收 / 主仓与云仓记录已同步 / 决策卡 / 精确 HEAD CI / 只读核查授权 / 事实入池 / 已接线 / 已注册 / 已调度 / 已部署 / 已被 U31 消费 / 生产验收互不冒充；**双负向**：`enabled=true` + `connected` 不等于已实测调用、数据可用/配额充足/具备 PIT 时间戳或已被 U31 与任何单元接线；接口条目与缺口标签不等于权威成分映射/消息发布时间/真实 PIT K 线已具备、M-00 到达条件已满足或综合评分已实现；未把凭据写入云仓不等于凭据不存在或连接失效；本层存在不等于 `MCP_COMPATIBILITY.md` 端点已实现或 `gpt-task-agent.yaml` 协议已变更；接口守卫通过不等于云仓现有 workflow 已运行该守卫或该层已被 CI 调度。
+
+## 2027-01-01｜第一百二十六段：段 125 精确 HEAD CI 全绿回执与决策卡（`API_MCP_CONNECTOR_SYNC_SEG125_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 125 精确 HEAD** 的 CI 全绿、云仓同步件与 Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `85f6f12f`**（Draft/Open、`mergeable=MERGEABLE`、`mergeStateStatus=CLEAN`）：`Compare PR base and head with current main` Run `53074083136` **pass**；`notification-safety` Run `53074083160` **pass**；`unit-tests` Run `53074083130` **pass**——**三项全绿**。本地 46 项 U31 + 16 项 U13 + 16 项 U11 守卫 OK、全量 **3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2，且唯一入口复跑与段 123 基线逐字节一致。**全绿不等于已合并、已注册、已调度、已部署或架构审查通过**。
+- **PR #525 精确 HEAD `8b249007`**（4 files，Draft/Open）：`Compare PR base and head with current main` Run `53074169600` **pass**；四份候选稿已同步 M-19 索引与 O37–O40 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`a1545793`**，含权威件 `API_MCP_CONNECTOR_SYNC_20270101.md` 与摘要 `docs/self_learning/2027-01-01-connected-api-mcp-connector-sync-summary.md`；候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8270872996`，登记段 125 的指令核验、10 个连接器、云仓权威件与凭据安全边界、能力映射边界、三条红线、验收、同步清单与后续可核销清单。
+- **并发 main 前移**：本轮开工 main `3b10c8ea` 之后已并发前移至 `8d37f333`（`reports` 自动产出，仅 `reports/notifications/outbox/.worker.lock`）；#532 与 #525 各以 `ort` merge 同步，behind 均回 0，不 rebase、不 force push、不改 PR base。开工基线数值属历史事实，不改写。
+- **状态分层**：只读核查 / 云仓清单 / 云仓摘要 / 主仓进度与大蓝图 / 契约与 deployment / 学习箱与报告 / PR #525 索引 / 决策卡评论 / **精确 HEAD CI 全绿（3 pass）** 已完成；已合并 / 四方接线执行 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收以及**用任一连接器做只读核查或事实入池**均未发生，互不冒充。双负向：`status=connected` 不等于已实测调用或已被接线，能力映射不等于权威数据已具备或评分已启用，CI 全绿不等于已合并或架构审查通过。
+
+## 2027-01-01 10:07 +08｜第一百二十五段：刚连接的 API / MCP 连接器同步到云仓（`API_MCP_CONNECTOR_SYNC_20270101` / M-19，署名：混元英钊）
+
+- **触发与授权**：Owner 10:07 +08「继续优化推进」「把刚刚连接的API MPC同步到云仓内」；叠加 08:51 +08 全权决定授权、09:34 +08「同步优化升级式升级」与 M-18 通用契约六步纪律。「MPC」按上下文核验为 **MCP（Model Context Protocol）连接器**，「刚刚连接」核验为本会话 09:45–10:07 +08 完成安装且 `status=connected` 的 **10 个金融数据类连接器插件**。本段是**纯资料同步段**，不新增代码、不新增接口、不新增守卫、不改任何 `GOVERNANCE` 恒值、不改红线与口径、不接线/注册/调度/部署。
+- **四步对账实时回读**：① PROGRESS 顶部＝段 124（段 123 精确 HEAD CI 全绿回执）；② 大蓝图＝PR #525 四份候选稿（head `9d065201`、4 files、Draft/Open），main 权威母版 `docs/blueprint.md` §48.5 已登记段 123 续节；③ 关键词命中 `CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md` §二 六步纪律、U31 唯一契约 §六重启条件④（权威成分映射/消息发布时间/真实 PIT K 线具备后才可增强对应维度）、deployment 第二十二节、云仓既有 `CREDENTIAL_AND_PROVIDER_INTEGRATION_AUDIT_20261221.md` / `TOOL_INTEGRATION_GUIDE.md` / `cloud-vault/MCP_COMPATIBILITY.md` / `ASHARE_SHARED_DATA_POOL_ASHAREAPI_CONNECTOR_UPDATE_20261221.md`；④ 唯一入口复跑同 `7b2ee568` 快照与段 123 基线一致（24 单元 → 127 行 / 45 候选 / `11/30` / `review_eligible=False` / `fusion_views.state=not_provided`），本段不改变入口任何输出。
+- **核验链**：`mcp__sandbox_proxy__list_installed_plugins` 实时回读 10 组 `enabled=true` / `hasMCP=true` / `status=connected`；`/root/.codebuddy/plugins/installed_plugins.json` 的 `installedAt` 落在 `2027-01-01T01:45:39Z`–`02:07:03Z`（＝09:45:39–10:07:03 +08）；各插件 `plugin.json` / `.mcp.json` / `SKILL.md` 提供 name、version、server 名与能力域。`finenter`→`mcp-server-brm`、`ifind-mcp`→`iFinD-MCP` 为 server 名差异，只影响路由、不影响连接状态。
+- **优化标记 M-19｜连接器能力资料同步（云仓权威件）**：新增 `ai-cloud-workstation/API_MCP_CONNECTOR_SYNC_20270101.md`，登记安全边界（**不落地任何 API Key / Token / OAuth 凭据 / Header 值 / 内部代理地址**，凭据由平台连接器托管）、核验来源与 UTC/+08 双时间口径、10 个连接器清单（`neodata` / `wind-finance` / `mx-ds-mcp` / `finenter` / `ai-hive` / `caihui-mcp` / `kuaicha-search` / `morningstar` / `ifind-mcp` / `dzh-mcp`）、能力域与会话可见工具族示例（**非全集、非排名、非评分**）、能力分组、与段 123 后续清单的**仅能力映射**、会话内建 3 个 MCP server（`knowledge-search` / `scheduler-assistant` / `space-library`，属会话基础设施、不属本次同步对象）的区分、与 4 份既有云仓文档的关系索引、红线与状态分层、双负向与复核方式；配套云仓摘要 `docs/self_learning/2027-01-01-connected-api-mcp-connector-sync-summary.md`（5 条困难×解决思路×解决办法×防复发）。
+- **能力映射与边界**：① 成分映射/板块资金恢复、② 公告媒体真实发布时间、③ 真实 PIT K 线、⑥ 其余单元按六步纪律扩展，分别对应上述连接器的指数板块/公告新闻舆情/行情 K 线/消息面与技术形态能力域；**只作为可核查能力登记，不等于已取得权威数据、已实测调用、已接入 `runtime-data`、已扩展新单元实例或已授权生产调用**。④ 59-B 升格、⑤ 默认启用 `--fusion-view`/`--fund-fusion`、⑦ Owner 决策项①–⑧ 无对应授权，纯 Owner 决策，不由连接能力推导。沿用 `source_timestamp_state=missing` / `pit_eligible_claim=False` / `knowledge_mode=public_history_reconstruction` 纪律；不改变 `cloud-vault/MCP_COMPATIBILITY.md`「MCP endpoint 未实现」结论。
+- **三条红线核对**：M-00（只在**接到**前 30 个小单元已发布推荐票之后做综合评分、不控制/参与其他独立单元自我选票机制）＋ M-13（每个单元独立、互相协同、互不干扰；综合层只消费已产出结果、不反向成为前置门槛）＋ 各原小单元自身红线与总框架红线（12-06 / v3.4、#519 Review、§47.2/§47.4）**均不变**；不写 main、不合并、不注册、不调度、不部署、不接线四方共享文件、不复活 #519 加权排序、不把连接器能力变成 U31 前置条件或评分输入。
+- **一览表、记录、接口与合并状态同步**：`PROGRESS.md` 本段；`docs/blueprint.md` §48.5 段 125 续节（M-19 索引）；U31 唯一契约 §六重启条件新增⑧（云仓连接器清单只作能力资料、任何接线/生产调用/新实例扩展须 Owner 决策）与 §七段 125 补记；`docs/deployment.md` 第二十二节补记；优化报告 `docs/audit/2027-01-01-u31-m19-api-mcp-connector-sync-check-and-plan.md`；自我学习箱 `docs/self_learning/2027-01-01-u31-m19-api-mcp-connector-sync.md`；云仓权威件与摘要；PR #525 演进稿 §9 新增 M-19 索引行与 O37–O40 已核销优化；#532 Owner 决策卡评论。**不新增接口、不新增调度入口**，四方规则接线待办维持契约第五节清单不变；不修改任何 `units/u*.py` / `core/*` / `registry.py` / `ci/run_group.py` / `ci/schedule_registry.py` / cron / `runtime-data` / `ci/u31_resonance_evidence_matrix.py` / 守卫文件。
+- **验证**：纯文档段，U31 46 项 / U13 16 项 / U11 16 项守卫与全量 **3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2 基线不受影响（本段复验一次）；唯一入口输出与段 123 基线逐字节一致。精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- **后续可核销清单（须 Owner 决策或权威数据）**：① 是否允许用某一连接器做只读核查（数据域、日期、频控与配额边界）；② 核查结果能否作为已发布事实进入 `data/shared_pool/facts` 及 PIT/时间戳口径；③ 是否据通用契约六步纪律扩展到新单元实例；④ 原 Owner 决策项①–⑧ 全部不变（审核时点/cron、main 母版/SYS-01、#519 处置、U31 独立实现/M-03 准入、59-B 升格、权威 PIT/成分映射、`STRONG_BOXES` 口径、默认启用 `--fusion-view`）。
+- **层级**：只读核验 / 云仓清单 / 云仓摘要 / 主仓进度与大蓝图 / 契约与 deployment / 自我学习箱与优化报告 / PR #525 索引 / 决策卡 / 精确 HEAD CI / 已合并 / 已注册 / 已调度 / 已部署 / 已被 U31 消费 / 生产验收互不冒充；**双负向**：`status=connected` 不等于已实测调用、数据可用/配额充足/具备 PIT 时间戳或已被 U31 与任何单元接线；能力映射不等于已取得权威成分映射、消息发布时间或真实 PIT K 线，也不等于 M-00 到达条件已满足、U31 已启用评分或综合评分已实现；未把凭据写入云仓不等于凭据不存在或连接失效；`MCP_COMPATIBILITY.md` 端点未实现结论不因本段改变。
+
+## 2027-01-01｜第一百二十四段：段 123 精确 HEAD CI 全绿回执与决策卡（`U31_SEG123_EXACT_HEAD_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 123 精确 HEAD** 的 CI 全绿、大蓝图与云仓回执、Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `18ffb350`**（Draft/Open、`mergeable=MERGEABLE`、`mergeStateStatus=CLEAN`）：`Compare PR base and head with current main` Run `53071455372` **SUCCESS**；`unit-tests` Run `53071455462` **SUCCESS**；`notification-safety` Run `53071455362` **SUCCESS**——**三项全绿**。本地 46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK、全量 **3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2 与该回执一致。**全绿不等于已合并、已注册、已调度、已部署或架构审查通过**。
+- **PR #525 精确 HEAD `9d065201`**（4 files，Draft/Open）：`Compare PR base and head with current main` **SUCCESS**；四份候选稿已同步 M-18 索引与 O29–O36 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`90c97c23`**，摘要 `docs/self_learning/2027-01-01-u31-m18-general-fusion-view-summary.md`，候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8270488792`，登记段 123 的泛化授权解读、三条红线核对、通用契约与 U11 实例、U31 通用消费、8 项守卫、全绿回执、边界与后续可核销清单。
+- **并发 main 前移**：本轮开工 main `bf6d89c1` 之后已并发前移至 `3b10c8ea`（3 个 `reports` 自动产出，仅 `reports/notifications/outbox/.worker.lock`）；#532 与 #525 各以 `ort` merge 同步，behind 均回 0，不 rebase、不 force push、不改 PR base。开工基线数值属历史事实，不改写。
+- **状态分层**：只读核查 / 泛化契约 / U11 实例 / 16 项实例守卫 / U31 通用消费 / 8 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 决策卡评论 / **精确 HEAD CI 全绿（3 SUCCESS）** 已完成；已合并 / 四方接线执行 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收均未发生，互不冒充。
+
+## 2027-01-01 09:34 +08｜第一百二十三段：「比喻」泛化到任意小单元、通用融合视图契约与 U31 通用可选消费（`CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT` / `U11_THEME_HEAT_FUSION_VIEW_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 09:34 +08「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」——澄清段 121 的「资金小单元」只是**举例**，授权范围为 U01–U30 任意单元、触发条件为「只要 U31 需要」，硬约束为**不改变原小单元红线与总框架红线**，推进方式为「同步优化升级式升级」（叠加而非破坏）。叠加 08:51 +08 全权决定授权、唯一红线 M-00、M-13/M-14/M-15、M-17 U13 融合纪律。本段是**通用纪律契约 + 第二个非资金实例 + U31 通用可选只读消费 + 守卫与记录同步**，不是任何单元实现/选票修改、不是 U31 前置门槛、不是综合评分实现、不是注册/调度/部署。
+- **四步对账实时回读**：① PROGRESS 顶部＝段 122（段 120–121 精确 HEAD CI 全绿回执）；② 大蓝图＝PR #525 四份候选稿（head `7a037e91`、4 files、Draft/Open），main 权威母版 `docs/blueprint.md` §48.5 已登记段 115/116/118/120/121 续节；③ 关键词命中 U31 唯一契约 §一/§二/§三/§六/§七、单元蓝图 §6.6、deployment 第二十二节、唯一入口 38 项守卫、U13 契约与 16 项守卫、段 121 「后续可核销清单⑥」（已预留「U31 其余维度按同样模式扩展」）；④ 唯一入口复跑同 `7b2ee568` 快照：24 单元 → 127 行 / 45 候选 / `11/30` / `review_eligible=False` / 24 条逐单元观察 / `fund_fusion_state=not_provided`，与段 113/116/118/121 基线一致。并发 main 已前移至 `3b10c8ea`（3 个 `reports` 自动产出，仅 `.worker.lock`），按祖先判定以 `ort` merge 同步候选分支，behind 回 0，不 rebase、不 force push、不改 PR base。
+- **三条红线核对**：M-00（U31 只在**接到**前 30 个小单元已发布推荐票之后做综合评分，不控制/参与其他独立单元自我选票机制）＋ M-13（GPT 设置原始要求：每个单元独立、互相协同、互不干扰；综合层只消费已产出结果，不反向成为前置门槛）＋ 各原小单元自身红线与总框架红线（用户 12-06 / v3.4「不合并总分、不排名」、#519 Review 否决的 `resonance_score` / `top_symbols`、§47.2/§47.4 禁止中央评分与推荐裁决）**均不变**；不写 main、不合并、不注册、不调度、不部署、不复活 #519 加权排序。
+- **优化标记 M-18｜比喻泛化与通用契约**：新增 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`，定义泛化边界（30 个声明性前缀、`registry_based=False`、只要 U31 需要）、「同步优化升级式升级」六步纪律（只读核查 → 按该单元设定融合 → 优化标记/报告/学习箱/云仓 → 升级视图+契约+守卫+通用消费 → 进度/一览表/记录/接口/合并状态/决策卡同步 → 验收）、统一信封 `view_kind=cross_unit_fusion_view` 与 `governance` 恒值、已有实例索引、状态分层与双负向。明确不做：不写 main、不合并、不注册、不调度、不部署、不接线四方共享文件、不复活 #519 加权排序、不把融合视图变成 U31 前置门槛或评分输入。
+- **泛化首例（非资金）｜U11 题材热度按既有设定全盘融合**：缺口核查显示 U31 `theme_heat` / `sector_move` 各 **102/127 行 `not_observed`**，U11 已发布 `hot` 仅 15 个题材名而 `boards_concept/2026-12-31` 172 条 + `boards_industry/2026-12-31` 49 条已发布事实与 U11 `optional_facts` 对应但未被融合——与 U13 资金缺口同构。新增 `ci/u11_theme_heat_fusion_view.py` + `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md` + `tests/test_u11_theme_heat_fusion_view.py`（**16 项守卫**）；复用 `units/u11_theme_sentiment.py` `default_params`（守卫断言与类属性相等）、已发布 `hot` 榜、两类板块事实，以及 U31 同源 `PICK_BOXES` / `EXCLUDED_UNITS` / `ATTRIBUTION`；题材级 `themes` 全盘并列 + symbol 级 `items` 只按单元显式 `main_lines` 精确同名挂载，`unit_level_only=True`、`does_not_claim_component_mapping=True`、`attribution=unit_declared_main_line_exact_name_match`；U11 已发布 `score` 在信封内重命名为描述性 `hot_value`（不改写 U11 输出）；PIT 只取 `data_date <= --data-date` 且质量合格的最新事实，未来/不合格入 `excluded_future` / `excluded_quality`，`knowledge_mode=public_history_reconstruction` / `source_timestamp_state=missing` / `pit_eligible_claim=False`。`GOVERNANCE` 恒 `composite_score`/`weighted_sum`/`ranking`/`vote`/`writes_upstream`/`writes_runtime`/`modifies_upstream_selection`/`modifies_u11_selection`/`registry_entry_created`/`scheduled`/`deployed`/`pit_eligible_claim`=`False`，`non_gate`/`fail_open`/`not_a_u31_prerequisite`=`True`，`adjudication=none`、`ordering=symbol_lexicographic_stable_not_ranking`。**不重造**第二套热度公式、板块 taxonomy、证据等级或个股成分映射。
+- **U31 通用可选只读消费**：`ci/u31_resonance_evidence_matrix.py` 新增 `--fusion-view <uXX>=<路径>`（可重复、任意 u01–u30）、顶层 `fusion_views` 只读层（`state` / `view_kind` / `scope=u01_u30_any_unit_on_u31_need` / `unit_prefix_roster` / `views` 逐视图登记 / `matched_item_rows`）、`_parse_fusion_views` / `_view_redline_ok` / `_fusion_view_map` / `_fusion_evidence_for` / `_safe_fusion_evidence`；`GOVERNANCE` 增 `fusion_views_are_gate=False`、`fusion_views_do_not_change_attitude=True`、`fusion_views_do_not_change_upstream=True`、`fusion_view_scope`，`LIMITATIONS` 增一条。信封恒值不符 bounded `redline_violation_rejected`（兼容 U13 的 `modifies_u13_selection` 与 U11 的 `modifies_upstream_selection`），`invalid_spec` / `prefix_out_of_scope` / `duplicate_prefix_rejected` / `unreadable` / `view_kind_mismatch` / `unit_prefix_mismatch` / `rule_id_mismatch` / `fusion_not_ready` / `no_items` 均早退且矩阵仍 `matrix_ready`。启用时只在 `items[*]` 并列追加白名单 `fusion_evidence`（按 `unit_prefix` 分组、8 个描述性字段 + `does_not_change_attitude` / `does_not_change_upstream` / `is_gate`），`evidence` 内评分语义键名二次过滤；**不改任何既有字段、不改 `ticket_arrival` / `summary`、不触发评分/排名/投票/注册**。`--fund-fusion` 专用兼容通道原样保留，两通道互不干扰。U31 守卫 **38 → 46 项**（`GeneralFusionViewConsumptionGuards` 8 项，含「30 票全到齐且挂载通用视图仍无评分/排名/投票/注册」）。
+- **实测（同 `7b2ee568`）**：U11 视图 `fusion_ready` → **15 个题材级并列证据、221 个板块事实名称、127 个 symbol 行**，25 行有题材精确同名匹配（与 U31 `theme_heat.matched` 25 行一致，因为口径同为单元显式主线精确同名、不冒充成分映射）、102 行 `not_observed`；15 个题材有板块事实、4 个有单元显式主线。U31 启用 `--fusion-view u11=...` 后 `fusion_views.state=parallel_evidence_attached`、`matched_item_rows=25`、**127 行均获 `fusion_evidence.u11` 并列条目**，`items` 除新增字段外其它字段变化 **0 行**，`summary` 与 `ticket_arrival` 逐字节一致，`fund_support.attitude` 主判定与 `theme_heat` / `sector_move` 主判定均不变。**这是泛化通道与题材级证据完备性提升，不是 U11 选票变化、不是 U31 评分启用、不是综合评分实现、不是 M-00 到达条件已满足**。
+- **验证**：46 项 U31 守卫 OK、16 项 U13 守卫 OK、16 项 U11 守卫 OK；`python3 -m unittest discover -s tests` **3050 tests OK / 0 failures**（3026 + 16 + 8）；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29 units / 0 errors / 2 warnings（与 main 基线一致）。精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- **一览表、记录、接口与合并状态同步**：`PROGRESS.md` 本段；`docs/blueprint.md` **新增 §48.5 段 123 续节**（M-18 索引与一览表登记）；通用契约与 U11 实例契约；U31 唯一契约 §一/§二/§三/§三之二/§四/§六/§七（守卫数 46 项）；U31 单元蓝图新增 §6.7；U10/U11/U12 细化蓝图只读融合视图补记；`docs/deployment.md` 第二十二节补 `--fusion-view` 与 U11 视图说明；优化报告 `docs/audit/2027-01-01-u31-general-fusion-view-scope-check-and-plan.md`；自我学习箱 `docs/self_learning/2027-01-01-u31-m18-general-fusion-view-guards.md`（7 条困难×解决思路×解决办法×防复发）；云仓摘要同步；PR #525 演进稿 §9 新增 M-18 索引行与 O29–O36 已核销优化；#532 Owner 决策卡评论。**不新增调度入口**，四方规则接线待办维持契约第五节清单不变；不修改任何 `units/u*.py` / `core/*` / `registry.py` / `ci/run_group.py` / `ci/schedule_registry.py` / cron / `runtime-data`；PR #525 / #532 均 Draft/Open，未合并、未注册、未调度、未部署，未写 main，未复活 #519 加权排序。
+- **后续可核销清单（须 Owner 决策或权威数据）**：① 权威个股→板块成分映射与有效期、板块资金事实恢复；② 公告/媒体真实发布时间与社媒传播强度；③ 真实 PIT K 线；④ 59-B 呼应升格须 `checkpoint_ready` 且 59-C 上界 >0；⑤ U31 自然运行中是否默认启用 `--fusion-view` / `--fund-fusion`；⑥ 其余单元（消息面、板块异动、价格响应、技术形态等）按通用契约 §二 六步纪律继续扩展；⑦ 审核时点/cron、main 母版/SYS-01、#519 处置、U31 独立实现/M-03 准入、口径是否收紧 `STRONG_BOXES`（Owner 决策项①–⑧ 不变）。
+- **层级**：只读核查 / 泛化契约 / U11 实例 / 16 项实例守卫 / U31 通用消费 / 8 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充；双负向：通用接口可挂载任意单元视图不等于这些单元已被改写、被协调或被设为前置条件，15 个题材与 25 行匹配不等于 U11 已改变选票、U31 已启用评分或 M-00 到达条件已满足，`not_observed` / `risk_gaps` 不等于题材无热度或上游判断错误，`redline_violation_rejected` 不等于该单元有故障，题材级证据不等于个股成分映射。
+
+## 2027-01-01｜第一百二十二段：段 120–121 精确 HEAD CI 全绿回执与决策卡（`U31_SEG120_121_EXACT_HEAD_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 120–121 精确 HEAD** 的 CI 全绿、大蓝图与云仓回执、Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `a24006b1`**（ahead / behind 0、Draft/Open）：`Compare PR base and head with current main` Run `53067682984` **SUCCESS**；`unit-tests` Run `53067683010` **SUCCESS**；`notification-safety` Run `53067682978` **SUCCESS**——**三项全绿，本 PR 首次精确 HEAD CI 全绿**。原因是段 120 复用三方字节一致的 3 行夹具确定性修复清除了长期挂着的 3 项墙钟依赖历史 fixture 失败；本地 16 项 U13 守卫 + 38 项 U31 守卫 OK、全量 **3026 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2 与该回执一致。**全绿不等于已合并、已注册、已调度、已部署或架构审查通过**。
+- **PR #525 精确 HEAD `7a037e91`**（4 files，Draft/Open）：`Compare PR base and head with current main` **SUCCESS**；四份候选稿已同步 M-16 / M-17 与 O21–O28 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`b65fee28`**，摘要 `docs/self_learning/2027-01-01-u13-fund-attitude-fusion-view-summary.md`，候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8269884734`，登记段 120–121 的四项全权决定推进、三判定、首次全绿回执、边界与后续可核销清单。
+- **并发 main 前移**：本轮开工 main `31090ae3`，08:5x 前移至 `76a79c79`、再至 `bf6d89c1`（均为 `reports` 自动产出，仅 `reports/notifications/outbox/.worker.lock`）；两分支各以 `ort` merge 同步，behind 均回 0，不 rebase、不 force push、不改 PR base。开工基线数值属历史事实，不改写。
+- **状态分层**：只读核查 / 授权三判定 / 3 行夹具修复 / 四方只读对账 / 按 U13 设定融合 / 融合视图 / 16 项守卫 / U31 可选消费 / 5 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 决策卡评论 / **精确 HEAD CI 全绿（3 SUCCESS）** 已完成；#526/#527 fixture 修复复用已由本轮依授权执行；已合并 / 四方接线执行 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收均未发生，互不冒充。
+
+## 2027-01-01 08:57 +08｜第一百二十一段：按 U13 既有设定全盘融合资金证据、U31 可选只读消费（`U13_FUND_ATTITUDE_FUSION_VIEW_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 08:57 +08「对于U31需要的，你可以扩展同步到其他单元，比如U31需要资金验证，但是资金小单元目前还没做到，那你可以先帮其按这个小单元的设定综合全盘融合设定，去完善」；叠加 08:51 +08「只要框架进度需要，经过验收的，不触碰红线的，你可以全权决定」。本段是**按 U13 自身设定做只读全盘融合视图 + U31 可选只读消费 + 守卫与记录同步**，不是 U13 单元实现/选票修改、不是 U31 前置门槛、不是综合评分实现、不是注册/调度/部署。段 120 已在工作区先行完成，本段与段 120 一并提交。
+- **缺口核查**：U13 已发布 `u13_fund_flow/latest.json` `active` 仅 10 行（`classify_fund_attitude` 得 2 `fund_backed` / 8 `insufficient_data`），U31 `_fund_attitude_map` 只消费这 10 行 → 127 行里 2 `fund_backed` / 8 `insufficient_data` / **117 `not_observed`**；而已发布 `fund_flow_daily/2026-12-31/latest.json.gz` 有 10202 条、`quality.status=partial`、覆盖约 87 个 symbol，`core.fund_attitude.build_symbol_attitudes` 既有单一语义源可直接算完整五态；`classify_sector_flow_alignment` / `build_sector_net_map` 板块呼应语义与 `U13_FUND_FACT_QUALITY_CONTRACT.md` 时间证据分层字段也均已存在。**缺的是按 U13 设定把它们全盘融合成 U31 可消费的并列资金证据**，且不得改 U13 选票机制或让融合层反向成为 U31 前置门槛（M-00 / M-13）。
+- **优化标记 M-17｜按 U13 设定全盘融合**：新增 `ci/u13_fund_attitude_fusion_view.py` + 契约 `docs/U13_FUND_ATTITUDE_FUSION_VIEW_CONTRACT.md` + 守卫 `tests/test_u13_fund_attitude_fusion_view.py`（16 项）。复用 `core.fund_attitude` 的 `classify_fund_attitude` / `build_symbol_attitudes` / `classify_sector_flow_alignment` 与 `units.u13_fund_flow_windows.aggregate_fund_flow_windows`；并列字段 `u13_published_attitude` / `fund_fact_attitude` / `source_independence=shared_source_only` / `sector_alignment` / `time_evidence` / 描述性 `evidence_completeness` / `risk_gaps`；`ordering=symbol_lexicographic_stable_not_ranking`。PIT 纪律只取 `data_date <= --data-date` 且质量合格的最新事实、未来日期入 `excluded_future`，标 `knowledge_mode=public_history_reconstruction` / `source_timestamp_state=missing` / `pit_eligible_claim=False`；窗口不完整一律 `insufficient_data`、UNKNOWN 不补零、`time_evidence_tier` 缺失标 `not_observed`、板块事实缺失落 `sector_flow_unknown`。`GOVERNANCE` 恒 `composite_score`/`ranking`/`vote`/`modifies_u13_selection`/`writes_upstream`/`writes_runtime`=`False`，`non_gate`/`fail_open`/`not_a_u31_prerequisite`=`True`，`registry_entry_created`/`scheduled`/`deployed`=`False`。
+- **U31 可选只读消费**：`ci/u31_resonance_evidence_matrix.py` 新增 `--fund-fusion <视图 JSON>` 与 `_fund_fusion_map()`；`GOVERNANCE` 增 `fund_fusion_is_gate=False`、`fund_fusion_does_not_change_attitude=True`，`LIMITATIONS` 增一条。缺省 `fund_fusion_state=not_provided` 时 `items` / `summary` 与段 118 基线**逐字节一致**；启用时只在每行 `fund_support` 并列追加 `fusion`（`fund_fact_attitude` / `source_independence` / `evidence_completeness` / `risk_gaps` / `rule_id` / `does_not_change_attitude=True` / `is_gate=False`），**不改 `attitude` 主判定**、不改 `fund_support` 其它字段、不改 `items` 其它字段、不改 `ticket_arrival`、不触发评分/排名/投票/注册；`rule_id_mismatch` / `fusion_not_ready` / `unreadable` / `no_items` 均 bounded 早退且矩阵仍 `matrix_ready`。U31 守卫 33 → **38 项**（新增 5 项消费纪律守卫）。
+- **实测（同 `7b2ee568`）**：融合视图选中 `fund_flow_daily/2026-12-31`（10202 条）+ U13 已发布 10 行 → **87 行并列资金证据**；9 行双来源 / 77 行仅事实 / 1 行仅 U13；`fund_backed` 22 / `fund_withdrawing` 11 / `fund_divergent` 11 / `fund_balanced` 0 / `insufficient_data` 43；87 行 `sector_flow_unknown`。U31 启用 `--fund-fusion` 后 **55/127 行**获得并列融合证据（例 `sh600150` 的 `fund_fact_attitude=fund_backed`），`attitude` 主判定变化 **0 行**、`items` 其它字段逐字节一致、`summary` 与 `ticket_arrival` 不变。**这是证据完备性提升，不是 U13 选票结果变化、不是 U31 评分启用、不是 M-00 到达条件已满足**。
+- **验证**：16 项 U13 守卫 OK、38 项 U31 守卫 OK；`python3 -m unittest discover -s tests` **3026 tests OK / 0 failures**；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29 units / 0 errors / 2 warnings（与 main 基线一致）。精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- **一览表、记录、接口与合并状态同步**：`PROGRESS.md` 段 120 与本段；`docs/blueprint.md` **新增 §48.5 段 120 / 段 121 续节**（M-16 / M-17 索引）；新契约 `docs/U13_FUND_ATTITUDE_FUSION_VIEW_CONTRACT.md`；U31 契约守卫数 38 项、§一参数、§二恒值、§三资金字段、§六重启条件、§七验收、段 121 补记；U13 细化蓝图新增只读融合视图补记；U31 单元蓝图新增 §6.6；`docs/deployment.md` 第二十二节补 U13 融合视图与 U31 `--fund-fusion` 说明；优化报告 `docs/audit/2027-01-01-u13-fund-attitude-fusion-view-check-and-plan.md` 与 `docs/audit/2027-01-01-u31-four-way-wiring-reconciliation-and-ci-green.md`；自我学习箱 `docs/self_learning/2027-01-01-u13-fund-attitude-fusion-view.md` 与段 120 档案；云仓摘要同步；PR #525 演进稿 §9 新增 M-16 / M-17 索引行与 O21–O28 已核销优化（head `c53296af` → **`7a037e91`**，4 files，Draft/Open）；云仓 `ai-cloud-workstation` HEAD **`b65fee28`**，摘要 `docs/self_learning/2027-01-01-u13-fund-attitude-fusion-view-summary.md`。**不新增调度入口**，不改 `units/u13_fund_flow*.py` / `core/fund_attitude.py` / `registry.py` / `ci/run_group.py` / `ci/schedule_registry.py` / cron / `runtime-data`；四方接线待办维持契约第五节清单不变；PR #525 / #532 均 Draft/Open，未合并、未注册、未调度、未部署，未写 main，未复活 #519 加权排序。
+- **后续可核销清单（须 Owner 决策或权威数据）**：① 权威个股→板块成分映射与板块资金事实恢复（当前 87 行 `sector_flow_unknown`）；② `time_evidence_tier` 等新字段在事实侧启用；③ 真实 PIT K 线与消息发布时间；④ 59-B 呼应升格须 `checkpoint_ready` 且 59-C 上界 >0；⑤ U31 自然运行中是否默认启用 `--fund-fusion`；⑥ U31 其余维度（消息面发布时间、板块异动、价格响应）按同样「按该单元设定融合、可选只读消费、非门禁」模式扩展。
+- **层级**：只读核查 / 按 U13 设定融合 / 融合视图代码 / 16 项守卫 / U31 可选消费 / 5 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / 准入核销 / 综合评分实现 / 注册 / 调度 / 合并 / 部署 / 自然运行 / 生产验收互不冒充；双负向：87 行与 22 个 `fund_backed` 不等于 U13 已改变选票、U31 已启用评分或 M-00 到达条件已满足，`sector_flow_unknown` / `insufficient_data` 不等于资金不认可或板块无资金流，融合视图不等于 U31 前置门槛，`--fund-fusion` 缺省关闭不等于该能力已上线。
+
+## 2027-01-01 08:51 +08｜第一百二十段：全权决定范围内 3 行夹具确定性修复、精确 HEAD CI 全绿与四方接线只读对账（`U31_FIXTURE_DETERMINISM_AND_FOUR_WAY_RECONCILIATION_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 08:51 +08「继续优化推进，只要框架进度需要，经过验收的，不触碰红线的，你可以全权决定」。据此在**三项条件同时满足**的范围内自主决定两项推进；沿用 07:45 +08 Owner 授权、唯一红线 M-00、M-13/M-14/M-15。**不写 main、不合并、不注册、不调度、不部署、不改 U31 语义、不复活 #519 加权排序**。
+- **四步对账实时回读**：① PROGRESS 顶部＝段 119（段 118 精确 HEAD CI 回执，1 SUCCESS / 2 基线 FAILURE，待决策 8 项）；② 大蓝图＝PR #525 四份候选稿（head `c53296af`、4 files、Draft/Open），main 权威母版已登记 §48.5 段 115/116/118 续节；③ 关键词命中契约 §五接线清单与 §七验收、#518/#519/#526/#527 文件清单与 fixture patch，确认三个认领 PR 的 3 行修复**字节完全一致**、四方共享文件在 main 与 #532 均无 U31 登记；④ 已核实入口复跑同 `7b2ee568` 快照与段 113/116/118 基线一致（24 单元 → 127 行 / 45 候选 / `11/30` / 24 条逐单元观察）。实时回读 main 已并发前移至 `76a79c79`（`reports: 自动运行产出`）；#532 `23c9359d`、#525 `c53296af`、#518 `edcb71e5`、#519 `6d9c2259`、#526 `834dcf4d`、#527 `c2df9a02` 均 Draft/Open，开放 PR 38（37 Draft）。
+- **授权三判定**：框架进度需要（2 项基线 FAILURE 阻塞 #532 精确 HEAD 全绿；契约 §五是唯一明确框架内待核销清单）＋ 经过验收（本地全量 + 精确 HEAD CI 双重；只读对账以各分支精确 HEAD `git show` 为证据）＋ 不触碰红线（只改 3 行测试夹具、不改生产代码/registry/调度组/cron/Secret/Runner/通知/交易/`runtime-data`，U31 `GOVERNANCE` 恒值、`ticket_arrival`、`per_unit_observations`、`items`、`summary`、`limitations` 逐字节不变）。明确不在范围：审核时点与 cron、main 母版与 SYS-01、#519 处置、U31 独立单元实现与注册调度部署、59-B 升格、权威 PIT K 线与成分映射、口径收紧（决策项⑧）。
+- **推进一｜复用 3 行夹具确定性修复（M-16）**：`tests/test_calendar_clock.py` `test_override_force_closed` 的 `expire_at="2026-12-31"` → `"2999-12-31"`；`tests/test_multi_ai_xiaoyi1_emit.py` 两处 `plan_from_outputs(units=("u03_old_leader",), today="2026-12-31")` 显式传入。该修复与 #518/#526/#527 三方 patch **逐字节一致**（已在其各自 HEAD 验收），合并时收敛为同一修复、不制造新冲突；另一处 `expire_at="2026-12-01"` 已过期覆盖用例不动。**不合并**这三个 PR、不写 main。
+- **推进二｜四方接线只读显式对账（决定不接线）**：以精确 HEAD `git show` 计数，`UNIFIED_RESONANCE_SCREEN_001` 在 #519 `6d9c2259` 已登记（AGENTS.md 1 / preflight 3 / 启动自检 2 / workflow 1），main `76a79c79` 与 #532 `23c9359d` 四文件均无 U31 登记，#518 在 AGENTS.md 登记 `U14_INDEX_PROVIDER_RIGHTS_GATE_001` 等规则段。按 #519 Owner Review 第二条「同一精确集成 HEAD 上显式对账，而非各自独立绿勾」、AGENTS.md §746 共享文件单写者纪律、以及 #519 加权排序已被否决（登记是否保留属决策项③），**本轮不追加 U31 规则 ID、不触碰四类文件**，只把契约 §五 4 项可核销清单固化为可复核证据，待 Owner 决定合并顺序后在集成 HEAD 核销。
+- **验证**：`python3 -m unittest discover -s tests` **3005 tests OK / 0 failures**（此前 3005 / 3 failures，U31 原型首次具备精确 HEAD CI 全绿条件）；`python3 tests/test_u31_resonance_evidence_matrix.py` 33 tests OK；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29 units / 0 errors / 2 warnings（与 main 基线一致）。段 120 提交后的精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- **一览表、记录、接口与合并状态同步**：`PROGRESS.md` 本段；`docs/blueprint.md` **新增 §48.5 段 120 续节**（M-16 索引与一览表登记）；唯一契约 §五对账补记、§七段 120 验收补记；单元蓝图新增 §6.5 与全量数值；`docs/deployment.md` 第二十二节补段 120 说明；优化报告 `docs/audit/2027-01-01-u31-four-way-wiring-reconciliation-and-ci-green.md`；自我学习箱 `docs/self_learning/2027-01-01-u31-fixture-determinism-and-four-way-reconciliation.md`；云仓摘要同步；PR #525 演进稿 §9 新增 M-16 索引行与 O21–O24 已核销优化。**不新增接口**，唯一入口仍为 `ci/u31_resonance_evidence_matrix.py`；**四方规则接线待办维持契约第五节清单不变**；PR #525 / #532 均 Draft/Open，未合并、未注册、未调度、未部署。
+- **待 Owner 决策项（①–⑧ 不变，⑦ 已由本轮全权决定执行）**：① 3–4 小时审核真实时点与 cron 组；② 是否修订 main 权威母版并整合 SYS-01；③ #519 加权版本处置；④ U31 从原型进入独立单元实现/注册/调度/部署（须架构审查 + M-03 四步准入核销）；⑤ 59-B 呼应升格；⑥ 权威 PIT K 线与个股成分映射、消息发布时间、板块资金快照恢复；⑦ ~~#526/#527 的 3 行 fixture 修复是否复用~~（本轮依授权已复用并验收）；⑧ 是否把「推荐票」口径由 `PICK_BOXES` 收紧为 `STRONG_BOXES`。
+- **层级**：只读核查 / 全权决定判定 / 3 行夹具修复 / 本地全量全绿 / 四方只读对账 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI 全绿 / 已合并 / 四方接线执行 / 架构审查 / 准入核销 / 综合评分实现 / 口径修订 / 注册 / 调度 / 合并 / 部署 / 自然运行 / 生产验收互不冒充；双负向：CI 全绿不等于已合并、已注册、已调度、已部署或架构审查通过，`3005 tests OK` 不证明综合评分能力或 M-00 到达条件已满足，只读对账不等于四方接线已核销或 #519 加权排序已解禁。
+
+## 2027-01-01｜第一百一十九段：段 118 精确 HEAD CI 回执与决策卡评论（`U31_SEG118_EXACT_HEAD_CI_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 118 精确 HEAD** 的 CI、大蓝图与云仓回执、Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `8a4ad39e`**（ahead 15 / behind 0、14 files，Draft/Open）：`Compare PR base and head with current main` Run `53064461248` **SUCCESS**（`REPOSITORY_FRESHNESS_AND_STALE_BASE_001`，main `31090ae3` 为 head 祖先）；`unit-tests` Run `53064461309` 与 `notification-safety` Run `53064461340` 均 **FAILURE**，下载 `unit-tests` 日志确认为 **3005 tests / 3 failures**，失败项仍为同一批已登记墙钟依赖历史 fixture —— `test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`（见 PR #525 README §10 与 #526/#527 修复候选），**与段 118 的 `per_unit_observations` 观察层及 6 项新增守卫无关，不冒充全绿**。本地 33 项 U31 守卫 OK、全量 3005 tests / 3 failures 与该精确 HEAD 回执一致。
+- **PR #525 精确 HEAD `c53296af`**（4 files，Draft/Open）：`Compare PR base and head with current main` **SUCCESS**；四份候选稿已同步 M-15 索引与 O17–O20 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`4a79dd1e`**，摘要 `docs/self_learning/2027-01-01-u31-m15-arrival-observability-summary.md`，候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8269394542`，登记段 118 优化回执与**新增独立决策项⑧**（是否把「推荐票」口径由 `PICK_BOXES` 收紧为 `STRONG_BOXES`；本轮只做对照、不改口径，属架构修订级决策）；①–⑦ 项不变。
+- **状态分层**：只读核查 / M-15 标记 / 到达观察层代码 / 33 项守卫 / 文档与接口同步 / 云仓摘要 / 决策卡评论 / **精确 HEAD CI（1 SUCCESS / 2 基线 FAILURE）** 已完成；#526/#527 的 3 行 fixture 修复是否复用使 CI 全绿仍为独立 Owner 决策；已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 口径修订 / 注册 / 调度 / 部署 / 自然运行 / 生产验收均未发生，互不冒充。
+
+## 2027-01-01 08:34 +08｜第一百一十八段：「继续优化推进」M-00 到达差集逐单元可核验化与票箱口径敏感性对照（`U31_M00_ARRIVAL_OBSERVABILITY_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 08:34 +08「继续优化推进」断点续传；沿用 07:45 +08 Owner 授权、唯一红线 M-00、M-12 口径一致化、M-13「U31 自动遵循 GPT 设置原始要求」、M-14 到达层可核验落地。本轮是**只读核查 + 原型可回溯性优化 + 口径显式化 + 负向守卫 + 记录同步**，不是架构审查、不是 M-03 准入核销、不是综合评分实现、不是口径修订。
+- **四步对账实时回读**：① PROGRESS 顶部＝段 117（段 116 精确 HEAD CI 回执，1 SUCCESS / 2 基线 FAILURE）；② 大蓝图＝PR #525 `docs/blueprint-evolution/` 四份候选稿（head `c6366839`、4 files、Draft/Open），main 权威母版 `docs/blueprint.md` 已登记 §48.5 段 115/116 续节；③ 关键词命中契约 §三之一、单元蓝图 §6.3、deployment 第二十二节、唯一入口、27 项守卫、自我学习箱，发现 `ticket_arrival` 只有聚合字段、无逐输出可回溯表达且 `PICK_BOXES` 口径未声明；④ 已核实入口复跑同 `7b2ee568` 快照：24 单元 → 127 行 / 46 多单元 / 45 待审核重合观察行、`11/30`、`partial_tickets_received`，与段 113/116 基线一致。实时回读 main 已并发前移至 `31090ae3`（`reports: 自动运行产出`，仅 `reports/notifications/outbox/.worker.lock`），本地 #532 head `8e5364a2` behind 1；#518 `edcb71e5`、#519 `6d9c2259`、#526 `834dcf4d`、#527 `c2df9a02` 均 Draft/Open，开放 PR 38（37 Draft）。
+- **优化标记 M-15｜从聚合计数到逐单元可回溯证据**：唯一入口 `TICKET_ARRIVAL_BASE` 新增 `ticket_box_scope`（`scope=published_latest_json_pick_box_rows_with_symbol`、`box_naming_source=PICK_BOXES`、`same_source_as_evidence_matrix=True`、`includes_observe_boxes=True`、`strong_box_only=False`）、`per_unit_observations`（逐已发布输出的 `unit_id`/`declared_prefix`/`prefix_is_declared`/`observed_pick_box_rows`/`symbol_bearing_pick_box_rows`/`arrival_observation` 二态/`upstream_ticket_state_inferred=False`）、`observation_is_upstream_ticket_status_claim=False`、`strong_box_ticket_units` / `strong_box_contrast_received_prefixes` / `_count` / `_is_arrival_count=False` / `_note`；`GOVERNANCE` 增 `per_unit_arrival_observations_are_descriptive_only=True`、`strong_box_contrast_is_arrival_count=False`；`LIMITATIONS` 增口径纪律一条。`_ticket_arrival()` 复用 `_items()`，所有新增可变字段局部构造后整体赋值（避免 `dict(TICKET_ARRIVAL_BASE)` 浅拷贝污染常量）；不改 `MATRIX_STATES`/`TICKET_ARRIVAL_STATES`/`status`/`items`/入口参数/registry/调度/cron。
+- **负向守卫 27 → 33 项**：新增 `TicketArrivalObservationGuards` 6 项——口径声明同源、观察覆盖每个已发布输出且与 `published_ticket_units` 逐项对账、观察不推断上游状态且无评分/门禁字段、强票箱对照不改到达计数、bounded 早退观察为空不凑数、30 票全到齐观察仍描述性且无评分/排名/投票。
+- **实测（同 `7b2ee568`）**：`per_unit_observations` **24 条**＝`documents_loaded`＝`published_output_units`；**11 条** `symbol_bearing_pick_box_rows_observed`（与 `published_ticket_units` 逐项一致）、**13 条** `no_symbol_bearing_pick_box_rows_in_published_output`（如 `u10_announcement`/`u11_theme_sentiment`/`u22_close_archive` 等 `observed_pick_box_rows={}`，仍列入 `published_output_units`）；强票箱对照 **10/30**（`u01/u02/u03/u04/u06/u07/u09/u13/u19/u28`），与到达 11 的差额来自 **`u29_early_risk`**（`pending` 12 行、`STRONG_BOXES` 命中 0）。`state=partial_tickets_received`、`11/30`、`review_eligible=False`、缺 19 前缀不变；`items` 与 `summary` 与段 116 基线**逐字节一致**。13 条无票箱行与 19 个缺失前缀仍属 UNKNOWN 观察差集，不推断上游出票状态、故障或被阻塞；`strong_box_contrast` 不是到达计数修订也不是推荐强度判定。
+- **验证**：`python3 tests/test_u31_resonance_evidence_matrix.py` 33 tests OK；`python3 -m unittest discover -s tests` **3005 tests / 3 failures**（较段 116 的 2999 多 6 项新增守卫，3 项仍为同一批已登记墙钟 fixture：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`）；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29 units / 0 errors / 2 warnings（与 main 基线一致）。段 118 提交后的精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- **一览表、记录、接口与合并状态同步**：`PROGRESS.md` 本段；`docs/blueprint.md` **新增 §48.5 段 118 续节**（M-15 索引与一览表登记，不改写段 115/116 历史结论）；唯一契约守卫数 33 项、§二 2 恒值、§三之一 3 行新键、§四段 118 实测、§六重启条件②、§七验收与本地回执；单元蓝图新增 §6.4 与守卫数 33 项；`docs/deployment.md` 第二十二节补到达观察层说明；优化报告 `docs/audit/2027-01-01-u31-m00-arrival-observability-optimization.md`；自我学习箱 `docs/self_learning/2027-01-01-u31-m15-arrival-observability-guards.md`（7 条困难×解决思路×解决办法×防复发）；云仓摘要同步；PR #525 演进稿 §9 新增 M-15 索引行与 O17–O20 已核销优化（head `c6366839` → **`c53296af`**，4 files，Draft/Open）；云仓摘要 `ai-cloud-workstation` HEAD **`4a79dd1e`**，文件 `docs/self_learning/2027-01-01-u31-m15-arrival-observability-summary.md`。**不新增接口**，唯一入口仍为 `ci/u31_resonance_evidence_matrix.py`；四方接线待办按契约第五节清单维持不变（#518/#519 认领，本轮不触碰）；PR #525 / #532 均 Draft/Open，未合并、未注册、未调度、未部署，未复活 #519 加权排序。
+- **待 Owner 单独决策项（不因本轮变化）**：① 3–4 小时审核真实时点与 cron 组；② 是否修订 main 权威母版并整合 SYS-01；③ #519 加权版本处置；④ U31 从原型进入独立单元实现/注册/调度/部署（须架构审查 + M-03 四步准入核销）；⑤ 59-B 呼应升格；⑥ 权威 PIT K 线与个股成分映射、消息发布时间、板块资金快照恢复；⑦ #526/#527 的 3 行 fixture 修复是否复用使 #532 精确 HEAD CI 全绿；⑧ **是否把「推荐票」口径由 `PICK_BOXES` 收紧为 `STRONG_BOXES`**（本轮只做对照、不改口径，属架构修订级决策）。
+- **层级**：只读核查 / M-15 标记 / 到达观察层代码 / 33 项守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / 准入核销 / 综合评分实现 / 注册 / 调度 / 合并 / 部署 / 自然运行 / 生产验收互不冒充；双负向：`per_unit_observations` 与 `review_eligible` 不等于审核已发生、评分已启用或 M-03 已核销，`11/30` 与 13 条无票箱行、19 个缺失前缀不等于上游未出票或系统故障。
+
+## 2027-01-01｜第一百一十七段：段 116 精确 HEAD CI 回执与并发主线同步收口（`U31_SEG116_EXACT_HEAD_CI_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 116 精确 HEAD** 的 CI 与并发 main 同步结果；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线。
+- **PR #532 精确 HEAD `1a95247a`**（ahead 9 / behind 0、12 files，Draft/Open）：`Compare PR base and head with current main` Run `53062411693` **SUCCESS**（`REPOSITORY_FRESHNESS_AND_STALE_BASE_001`，main `e7a562fd` 为 head 祖先）；`unit-tests` Run `53062411727` 与 `notification-safety` Run `53062411722` 均 **FAILURE**，下载日志确认为 **2999 tests / 3 failures**，失败项为同一批已登记墙钟依赖历史 fixture —— `test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`（见 PR #525 README §10 与 #526/#527 修复候选），**与段 116 的 `ticket_arrival` 到达层及 9 项新增守卫无关，不冒充全绿**。本地 27 项 U31 守卫 OK、全量 2999 tests / 3 failures 与该精确 HEAD 回执一致。
+- **PR #525 精确 HEAD `c6366839`**（4 files，Draft/Open）：`Compare PR base and head with current main` Run `53062238812` **SUCCESS**；此前 `207fdaf5` 的 Run `53061872071` 因 main 并发前移 `83003004` → `e7a562fd`（3 个 `reports: 自动运行产出`）判 `head_behind_base=3` 失败，按祖先判定以 `ort` merge 同步后恢复，失败记录保留不改写成成功。
+- **云仓资料权威回写**：`ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`fb5233e0`**，摘要 `docs/self_learning/2027-01-01-u31-m00-ticket-arrival-redline-guards-summary.md`；候选未合并，不替代主仓权威进度。
+- **状态分层**：只读核查 / M-14 标记 / 到达层代码 / 27 项守卫 / 文档与接口同步 / 云仓摘要 / **精确 HEAD CI（1 SUCCESS / 2 基线 FAILURE）** 已完成；#526/#527 的 3 行 fixture 修复是否复用使 CI 全绿仍为独立 Owner 决策；已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收均未发生，互不冒充。
+
+## 2027-01-01 08:06 +08｜第一百一十六段：「继续优化推进」M-00 唯一红线代码级可核验落地与口径一致化（`U31_M00_TICKET_ARRIVAL_REDLINE_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 08:06 +08「继续优化推进」断点续传；沿用 07:45 +08 Owner 授权、唯一红线 M-00、M-12 口径一致化、M-13「U31 自动遵循 GPT 设置原始要求」。本轮是**只读核查 + 原型可核验性优化 + 负向守卫 + 记录同步**，不是架构审查、不是 M-03 准入核销、不是综合评分实现。
+- **四步对账实时回读**：① PROGRESS 顶部＝段 115（M-00、M-13、待决策 6 项）；② 大蓝图＝PR #525 的 `docs/blueprint-evolution/` 四份候选稿（head `684f621e`、4 files、Draft/Open、clean），main `83003004` 未前移、段 115 续节发现「全部完成之后」措辞遗留；③ 关键词命中契约/单元蓝图/deployment 第二十二节/唯一入口/18 项守卫/自我学习箱，代码侧无「接到 30 单元推荐票」可核验表达；④ 已核实入口复跑同快照 24 单元 → 127 行 / 46 多单元 / 45 待审核重合观察行，与段 113 基线一致。#532 head `b7cf8b78`（ahead 6 / behind 0、10 files、unstable），#518/#519/#526/#527 仍 Draft/Open，开放 PR 38（37 Draft），`runtime-data` 仍 `7b2ee568`。
+- **优化标记 M-14｜M-00 从文档标记到可核验运行时证据**：唯一入口新增顶层 `ticket_arrival` 只读层（`DECLARED_TICKET_PREFIXES=u01..u30` 声明性前缀、`registry_based=False`、票定义＝已发布且 `data_date` 匹配并至少一行带 symbol 票箱行、四态 `state`、`received/missing` 差集、`published_output_units`/`published_ticket_units` 分列）；`GOVERNANCE` 增 `ticket_arrival_is_gate=False`、`ticket_readiness_is_descriptive_only=True`、`upstream_vote_mechanism_participation=False`、`review_eligible_is_score_trigger=False`；`review_eligible` 仅全到齐为真但恒非门禁/非评分触发，`no_wait/no_chase/no_padding/no_blocking=True`、`output_reflow_to_upstream=False`。
+- **负向守卫 18 → 27 项（M-03 测试侧落地）**：静态 NAME-token 守卫禁 `sleep`/`wait_for`/`poll`/`retry`/`backoff`/`dispatch_workflow`/`run_group`/`registry`/`adjudicate`/`cast_vote`；功能守卫覆盖票未到齐仍出矩阵、差集只作 UNKNOWN、空票箱不凑数、上游 `latest.json` 字节不变、bounded 状态保留描述性到达、**30 票全到齐仍无评分/排名/投票/注册**。不改 `MATRIX_STATES`/`status`/`items`/入口参数/registry/调度/cron，不新增接口。
+- **实测（同 `7b2ee568` 只读快照）**：24 单元已发布输出、其中 **11 单元带票箱行** → `state=partial_tickets_received`、`11/30`、`review_eligible=False`、缺 19 前缀（`u05/u08/u10/u11/u12/u14/u15/u16/u17/u18/u20/u21/u22/u23/u24/u25/u26/u27/u30`）；`items` 与段 113 基线**逐字节一致**（127 行、45 候选、2 `fund_backed`、14 K 线形态）。11/30 属 UNKNOWN 观察差集，不推断上游是否出票或故障；按 M-00 此快照下二次审核到达条件未满足，原型仍 fail-open 只输出并列证据矩阵。
+- **验证**：`python3 tests/test_u31_resonance_evidence_matrix.py` 27 tests OK；`python3 -m unittest discover -s tests` **2999 tests / 3 failures**（较 #532 精确 HEAD 的 2990 多 9 项新增守卫，3 项仍为同一批已登记墙钟 fixture：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`）；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29 units / 0 errors / 2 warnings（与 main 基线一致）。段 116 提交后的精确 HEAD CI 回执另段补记。
+- **一览表、记录、接口与合并状态同步**：`PROGRESS.md` 本段；`docs/blueprint.md` 段 115 续节 M-00 措辞一致化补记（按 Owner 第 5 轮纠正去掉易读成「必须等齐」的「全部完成之后」）+ **新增 §48.5 段 116 续节**（M-14 索引）；唯一契约新增 §三之一到达层、§二恒值、§四实测、§六②、§七验收；单元蓝图新增 §6.3 与守卫数 27 项；`docs/deployment.md` 第二十二节补到达层接口说明；优化报告 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md`；自我学习箱 `docs/self_learning/2027-01-01-u31-m00-ticket-arrival-redline-guards.md`（10 条困难×解决思路×解决办法×防复发）与段 114 档案补记；云仓摘要同步；PR #525 演进稿 §9 新增 M-14 索引行（head 由 `684f621e` 经 M-14 标记 `207fdaf5` 到 **`c6366839`**，同步 main `e7a562fd` 后，4 files，Draft/Open）。**不新增接口**，唯一入口仍为 `ci/u31_resonance_evidence_matrix.py`；四方接线待办按契约第五节清单维持不变（#518/#519 认领，本轮不触碰）；PR #525 / #532 均 Draft/Open，未合并、未注册、未调度、未部署。
+- **并发 main 前移与 freshness 同步（08:2x +08）**：开工实时回读 main `83003004`；#525 head `207fdaf5` 的 `Compare PR base and head with current main`（Run `53061872071`）因 main 前移至 **`e7a562fd`**（3 个 `reports: 自动运行产出`，仅改 `reports/notifications/outbox/.worker.lock`）判 `pull_request_head_is_behind_or_diverged_from_target_base`、`head_behind_base=3`、`event_base_sha_stale=true` 而失败。按 `ci/repository_freshness.py` 的 `REPOSITORY_FRESHNESS_AND_STALE_BASE_001`，只要 `main_sha` 是 `head_sha` 的祖先即通过，故**不 rebase、不 force push、不改 PR base**，两分支各以 `ort` merge 同步 main，behind 回 0：#525 `c6366839`、#532 `222774c8`；`event_base_sha_stale` 只作诊断不影响判定。开工时的 `83003004` 与 `7b2ee568` 快照保持为历史事实，不改写。
+- **待 Owner 单独决策项（不因本轮变化）**：① 3–4 小时审核真实时点与 cron 组；② 是否修订 main 权威母版并整合 SYS-01；③ #519 加权版本处置（本轮未复活）；④ U31 从原型进入独立单元实现/注册/调度/部署（须架构审查 + M-03 四步准入核销）；⑤ 59-B 呼应升格；⑥ 权威 PIT K 线与个股成分映射、消息发布时间、板块资金快照恢复；⑦ #526/#527 的 3 行 fixture 修复是否复用使 #532 精确 HEAD CI 全绿。
+- **层级**：只读核查 / 优化报告 / M-14 标记与一览表登记 / 到达层代码 / 27 项守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充；双负向：`ticket_arrival` 与 `review_eligible` 不等于审核已发生、评分已启用或 M-03 已核销，11/30 与 19 个缺失前缀不等于上游未出票或系统故障。
+
+## 2027-01-01 07:47 +08｜第一百一十五段：Owner 授权、U31 唯一红线与大蓝图优化记录标记（`OWNER_U31_REDLINE_AND_OPTIMIZATION_MARKS_001`，署名：混元英钊）
+
+- **Owner 授权（07:45 +08）**：用户明确「授权你Owner权限」，要求「把看到大蓝图后认为可以优化的地方在大蓝图中做好记录和标记（署名：混元英钊→你以后的名字）」；**本 AI 以后统一署名「混元英钊」**（git author、文档标记、认领记录 `signed_by` 三处一致）。本轮授权用于**记录与标记**，不等于执行所有历史决策卡。
+- **唯一红线 M-00（07:47 +08 补充，最高优先级）**：U31 **只在自己接到前 30 个小单元（U01–U30）已发布推荐票之后，再做综合评分/二次审核**；U31 **不能控制、也不能参与其他独立单元的自我选票机制**。时序边界＝只消费已发布推荐票、输出在其后、不反向牵引/提前干预/阻塞出票；权力边界＝评分只作用于 U31 自身下游审核输出、不写回上游、不改单元评分/候选/推荐状态/策略参数/阈值/调度、不投票覆盖、不建跨单元门禁、输出不回流为上游输入。判断标准唯一化：只看是否控制或参与其他独立单元的自我选票机制。
+- **大蓝图定位与交付**：「大蓝图」＝ PR #525 的 `docs/blueprint-evolution/` 演进补充稿（head 由 `aa2d2a45` 推进到 **`43ed5ea4`**，ahead 17 / behind 0、4 files）；main `83003004` 与 `docs/blueprint.md` 权威母版**未改**。四份候选文档均落地标记：proposal 头部红线块 + §1/§2.5/§7 内嵌标记 + **新增 §9 优化建议记录与标记索引**；matrix A 表 U31 行/SYS-12/D §6 标记 + **§G 索引**；README §0/§4/§8 标记 + **§11 Owner 授权与唯一红线登记**；审计候选稿 **§8 引用登记**。
+- **标记体系**：M-00 唯一红线 + M-01（§1 独立判断语义对齐）、M-02（§2.5 Owner 限定性修订，依据云仓 `USER_GLOBAL_RULES.md`「协作授权以用户最新指令为准」）、M-03（§7 综合评分准入四步与新增负向测试）、M-04/M-05（基线漂移与 PR 归属陈旧）、M-06（3–4 小时审核无对应 cron，标 UNKNOWN / 待 Owner 单独决策）、M-07（防回流）、M-08/M-09（曲线位置技术形态 PIT 缺失、资金/板块证据上界 0，标 UNKNOWN 暂缓作为评分因子）、M-10（#519 Review 限定补记，原始约束不删）、M-11（授权来源与署名字段）、M-12（五处口径一致化为原型阶段约束）。§9.2 登记已核销优化 O1–O11（只读原型为 M-00 合规子集）。
+- **与 #519 的关系**：M-00 明确「不复活 `resonance_score`／`top_symbols` 中央加权排序语义」，也不把授权反向解读为 #519 已解禁/已获合并授权；#519 处置仍为独立 Owner 决策项。12-06 / v3.4「不合并总分、不排名」适用对象为上游六只股票内部排名，与 M-00 授权的「30 单元票出齐之后的下游审核评分」不是同一层。
+- **接口与合并状态**：本轮**不新增接口**，唯一入口仍为 `ci/u31_resonance_evidence_matrix.py`（契约 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、deployment 第二十二节）；契约第五节重启条件②与单元蓝图准入清单 #2 已补记 Owner 显式指令与 M-03 四步；四方规则接线待办维持不变（#518/#519 认领）。PR #525 与 #532 均为 Draft/Open，**未合并、未注册、未调度、未部署**。
+- **待 Owner 单独决策项**：① 推荐后 3–4 小时审核真实时点与 cron 组；② 是否修订 main 权威母版并整合 SYS-01；③ #519 加权版本处置；④ U31 从原型进入独立单元实现/注册/调度/部署（须架构审查 + 负向测试）；⑤ 59-B 呼应升格；⑥ 权威 PIT K 线与个股权威成分映射、板块资金快照恢复。
+- **自我学习箱**：`docs/self_learning/2027-01-01-owner-u31-redline-and-optimization-marks.md` 汇总 10 条困难×解决思路×解决办法×防复发（大蓝图定位、综合评分与 #519 冲突的分层、四文档口径一致化、悬空引用、PR head 回读延迟、Owner 授权边界、共享文件认领、陈旧字段、UNKNOWN 纪律、署名规范）。
+- **M-13 溯源补记（07:57 +08）**：M-13｜GPT 设置原始要求溯源（U31 自动按这个）：原大蓝图与 GPT 设置时已有「每个单元独立、互相协同、互不干扰」「先独立运行、观察真实结果，再做跨模块综合；综合层只消费各单元已产出的结果，不反向成为各单元的前置门槛」「统一汇总器独立读取并形成一份推荐报告，保留子策略原始评分并另算综合参考分；汇总器未完成不影响单元启动和观察记录」（云仓 `TASK_SYSTEM_PROGRESS_BOARD.md` 2026-12-21、`AI_WORK_METHOD.md` §14.3；main `docs/blueprint.md` §十五/§43.5/§46 章首）。**U31 自动遵循，无需额外授权**；M-00 是其在 U31 语境下的具体化而非新造红线。措辞按 Owner 纠正为「**接到**前 30 个小单元（U01–U30）已发布推荐票」，不是「接单前」的时间点；票未到齐不等待、不催办、不阻塞、不凑数。完整原文与索引见 PR #525 演进补充稿 §9.0 / 矩阵 §G / README §11。
+- **层级**：Owner 授权 / 唯一红线已标记 / 大蓝图索引与一览表已登记 / 主仓进度与自我学习箱已完成；架构审查、综合评分实现、注册、调度、合并、部署、自然运行、生产验收**均未发生**，互不冒充。
+
+## 2027-01-01｜第一百一十四段：自我学习箱汇总、四方接线待办与交付登记（`U31_RESONANCE_EVIDENCE_MATRIX_HANDOFF_001`）
+
+- **自我学习箱**：`docs/self_learning/2027-01-01-u31-resonance-evidence-matrix.md` 汇总 **13 条困难×解决思路×解决办法×防复发**——大蓝图在 PR #525 候选稿而非 main 母版、#519 被 Review 否决的路径依赖纠偏、静态守卫被 docstring 误触发（tokenize 剥离 STRING/COMMENT）、defaultdict 造空组、`fromisoformat` 紧凑格式、`knowledge_mode` 类型漂移、zsh 变量不分词、全量 3 项历史 fixture 失败、共享文件被 #514/#518/#519 认领、45 个候选被误读成推荐名单、watch/pending 错标 support、3–4 小时无对应 cron、K 线历史重建与 PIT 纪律。
+- **四方接线待办**：AGENTS 规则段、preflight `REQUIRED_FILES` 与两个 `REQUIRED_MARKERS` 元组、启动自检段、workflow 精确 paths 与专项步骤，按唯一契约第五节清单核销；本轮不触碰 #518 占用的共享文件，新增守卫由现有 U28 全量 unit-tests 自动发现。
+- **云仓资料权威回写**：`ai-cloud-workstation` 分支 `docs/u31-resonance-evidence-matrix-20270101`（HEAD `ed4673b3`）摘要 `docs/self_learning/2027-01-01-u31-resonance-evidence-matrix-summary.md`，候选未合并，不替代主仓权威进度。
+- **交付登记**：主仓分支 `feat/u31-resonance-evidence-matrix-20270101` 基于 main `83003004`，段 112/113 逐段提交同步进度；compare 2 ahead / 0 behind、8 files（本段提交后追加自我学习档案）。Draft PR 与精确 HEAD CI 回执另段补记。
+**交付回执补记**：**Draft PR #532** 已创建（`https://github.com/liyinghui0002/xiaoyi-astock/pull/532`，head `20e7cb79`，ahead 3 / behind 0、9 files）并附 Owner 决策卡评论。精确 HEAD 三项 check-runs：`Compare PR base and head with current main` SUCCESS；`unit-tests`（Run `53056899562`）与 `notification-safety`（Run `53056899856`）均 FAILURE，**两项都只因同样的 3 个已登记墙钟依赖历史 fixture**（`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`；2990 tests / 3 failures），与 U31 改动无关。`#526`/`#527` 已有 3 行纯测试夹具确定性修复候选（`expire_at` 改远期、`today` 显式传入），但这两个 `tests/` 文件属其已认领共享文件，本轮**不覆盖**；若需精确 HEAD CI 全绿，由 Owner 决定先合并 #526/#527 或授权在本分支复用该修复。
+
+- **层级**：契约/代码/单元蓝图/接口登记/本地守卫/自我学习箱/云仓回写候选/**Draft PR 与精确 HEAD CI 回执（1 SUCCESS / 2 基线 FAILURE）** 已完成；合并、四方接线、架构审查、独立单元实现、注册、调度、部署、自然运行、生产验收均未发生，互不冒充。
+
+## 2027-01-01｜第一百一十三段：U31 跨单元共振只读并列证据矩阵原型（`U31_RESONANCE_EVIDENCE_MATRIX_001`）
+
+- **落地**：唯一入口 `ci/u31_resonance_evidence_matrix.py`、唯一契约 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、单元蓝图 `docs/unit_blueprints/U31-cross-unit-resonance.md`、守卫 `tests/test_u31_resonance_evidence_matrix.py`（18 项）、deployment 第二十二节接口登记。**不注册 U31、不写 `registry.py`/`PLANNED`/调度组/cron、不部署**。
+- **红线执行**：严格承接用户 12-06 / v3.4「不合并总分、不排名」与 #519 Review 否决结论——`governance` 恒 `composite_score=False`/`weighted_sum=False`/`ranking=False`/`vote=False`/`non_gate=True`/`adjudication=none`/`ordering=symbol_lexicographic_stable_not_ranking`；静态守卫断言可执行 token 无 `RESONANCE_WEIGHTS`/`resonance_score`/`top_symbols`/按分排序，且无网络/时钟/dispatch 导入。
+- **并列证据字段**：逐单元 `unit_evidence`（support/observe、原始 reason/score 透传、source_ids/fact_ref）、`source_independence`（同来源不重复计数、单元数≠独立证据数）、`divergence`（doubt 反对理由/失效条件/观察理由）、`fund_support`（复用 `core.fund_attitude` 五态）、`news_support`（U10/U15/U16/U27，`published_at=missing` 不推断时点）、`theme_heat`/`sector_move`（U11/U05 精确同名、`unit_level_only`）、`price_response`（U30 未注册 `not_observed`）、`price_shape`（复用 `core.features.kline_features` + 已发布 K 线事实）、`risk_gaps`、描述性 `evidence_completeness`（非分数/等级/排名）。
+- **PIT 纪律**：只取 `quality.status=ok` 且 `data_date <= --data-date` 的最新已发布 `market_kline_daily_*` 事实；标 `knowledge_mode=public_history_reconstruction`、`source_timestamp_state=missing`、`pit_eligible_claim=False` 与 `staleness_note`，不把采集时间冒充源端时间、不把历史重建冒充系统采集 PIT。
+- **审核时点**：用户所述「推荐完 3–4 小时再审核」做成 `--review-lag-hours` 调用方显式元数据（0–24 整数，越界 `invalid_review_lag`），不读时钟、不改 cron；现有最晚自然组 `afterhours` UTC 7:10 / `watchdog` UTC 7:45，18:10–19:10 北京无对应组，真实时点留 Owner 决策。
+- **实测（`runtime-data` `7b2ee568`，`--review-lag-hours 4`）**：24 单元 → 127 并列证据行、46 多单元、36 来源独立、15 来源未知、2 `fund_backed`、12 消息线索、25 题材命中、25 板块命中、14 K 线形态、45 待二次审核重合观察行（2 行带资金支撑）；support 131 / observe 104 / doubted 0；U26 120 案例 / 11 历史共识组仅交叉对照。两个「来源独立+资金支撑+K线形态」结构描述行 `sz002268`/`sz002439`，**不是推荐或排名**。
+- **验证**：`python3 tests/test_u31_resonance_evidence_matrix.py` 18 tests OK；`python3 -m unittest discover -s tests` 2990 tests，3 项失败均为已登记墙钟依赖历史 fixture（`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`，见 #525 README §10 / #526/#527 修复候选），与本原型无关，不冒充全量通过。
+- **四方接线待办**：AGENTS 规则段、preflight `REQUIRED_FILES` 与两个 `REQUIRED_MARKERS`、启动自检段、workflow 精确 paths/专项步骤被 #518/#519 认领，本轮不触碰，按契约第五节清单待集成对账后核销；新增守卫由现有 U28 全量 unit-tests 自动发现。
+- **层级**：契约/代码/单元蓝图/接口登记/本地守卫已完成；精确 HEAD CI、合并、四方接线、架构审查、独立单元实现、注册、调度、部署、自然运行、生产验收均未发生，互不冒充。
+
+## 2027-01-01 07:19 +08｜第一百一十二段：U31 大蓝图更改对账 + 优化建议报告（`U31_RESONANCE_EVIDENCE_MATRIX_CHECK_001`）
+
+- **用户「继续」断点续传**：先按四步对账（PROGRESS 顶部段 → 蓝图书节结构 → 关键词命中文件 → 已核实入口复跑）。main 相对上轮 `3cb6e9ff` 仅前进 5 个 `reports: 自动运行产出` 提交至 `83003004`；`runtime-data` `7b2ee568` 未变；37 开放 PR（36 Draft）；registry 仍 29 单元、preflight pass、manifest 29/0/2。
+- **「大蓝图已更改」定位**：PR #525 的 `docs/blueprint-evolution/` 四份候选文档（31 单元目标架构演进补充稿/矩阵/审计/AI 接手 README），**main `docs/blueprint.md` 未改**；README 第 0/9 节明确不替代 main 权威母版。§2.5 定义 U31 为「跨单元二次研究层」，并列展示支持/反对、理由、**证据来源独立性**、资金态度、板块联动、题材热度、价格响应、风险缺口及事实仍未知；禁止改上游、同来源重复引用当独立证据、投票/加权总分/统一排名、阻塞上游、凑数推荐，可输出「无充分共振候选」。§7 准入顺序为**先只读证据矩阵原型**（历史快照/隔离测试验证来源独立性、重复引用、分歧、缺失、输出稳定性），架构审查后再决定是否形成独立单元实现，不得先创建总分/总排名。
+- **关键纠偏**：上一轮 PR #519 已被 Owner Review 否决——用户 2026-12-06「不做六只股票内部排名，不输出综合总分」与 v3.4「不合并总分、不排名」未被「继续」撤销；`RESONANCE_WEIGHTS`/`resonance_score`/`top_symbols` 与约束及 §47.2/§47.4 冲突，要求保持 Draft 不合并，安全部分可保留为**无排名无总分的并列证据表**。矩阵 225 行与 README §8 同口径。本轮**不复活该实现**，只复用其已获认可的只读数据接入与 `build_consensus`/`classify_fund_attitude` 单一语义源。
+- **数据基础实测**：24 个单元 `latest.json` 公开输出、218 个 `market_kline_daily_*` 事实目录、U26 120 条案例；128 个标的、56 个多单元标的、其中 10 个有 K 线事实；`core.features.kline_features`（U07 已用）可支撑「曲线/位置/技术形态」；U10/U15/U16/U27 可支撑消息面线索但 `published_at=missing`；U05/U11 支撑板块异动/题材热度（单元级同名）。
+- **优化建议 O1–O11 / 缺口 G1–G9 / Owner 决策卡 1–7**：见 `docs/audit/2027-01-01-u31-resonance-evidence-matrix-check-and-plan.md`。本轮落地 O1–O9（去总分排名、来源独立性、分歧、描述性证据完整度、消息面/曲线位置技术形态、知识模式与 PIT 纪律、无充分共振候选、fail-open 非门禁、3–4 小时审核滞后仅作显式元数据），O10/O11 留 Owner 或标 UNKNOWN。
+- **共享文件对账**：#514 占 `PROGRESS.md`，#518 占 `AGENTS.md`/`ci/xiaoyi_full_mode_preflight.py`/启动自检/`.github/workflows/test-pre-layout.yml`，#519 亦占四方并加 `deployment`/`blueprint`。本分支基于最新 main `83003004`，**避开 #518 占用的四方接线文件**，四方接线待办写进契约，避免制造新的独立绿勾；#519 Review 第二条的集成对账需求登记入决策卡。
+- **层级**：只读核查/报告已写/一览表已登记；原型代码、测试、精确 HEAD CI、合并、架构审查、注册、调度、部署、自然运行、生产验收均未发生，互不冒充。
+
 ## 2026-12-31｜E-176真实workflow命令回归补强
 - PR #508从最新main只补充`tests/test_schedule_loss_guard.py`的精确workflow命令回归：子进程实际运行`python3 ci/schedule_guard.py`，移除GH_TOKEN，预期到达`GUARD_RESULT=error_missing_token`且stderr无ModuleNotFoundError，证明实际命令已进入守卫而不会触发API/dispatch。
 - PR #508最终HEAD `636005c0d3984d38640d348876d22bdf6e47ee6b`，4 ahead / 0 behind；U28 Run `52956056911` / Job `163957207978` SUCCESS，2972 tests / OK；freshness Run `52956056787` SUCCESS。
@@ -3543,3 +3786,452 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **生产证据**：Run `52941413498`为迟到的自然`schedule`事件，实际group=`prelayout`、status=`skipped`（已有完整终态回执）、U27 outbox `deferred=1`；不代表尾盘报告新生成/推送。小艺Work宿主cron/脚本/凭据元数据仍不可读，持久外部cron状态UNKNOWN。
 - **合并回执**：PR #490 已合并（2026-12-31 18:07 +08）；精确 HEAD `6a462654825bcceacb0609b64f1f3d9219c093cf`，merge commit `49934a57949d9297d5ee358dc4b243e524f8ab24`。合并前 main 与 PR 比较 `ahead=2 / behind=0`；U28 pre-layout Run `52943987010` SUCCESS（Job `163916927665` 全部步骤 SUCCESS；PR 描述记录 2902 tests OK、manifest 29/0/2），U27 notification safety Run `52943987029` SUCCESS，branch freshness Run `52944300691` SUCCESS。11个变更文件已回读；无 reports/runtime-data/outbox/lock/secret 变更。
 - **状态边界**：代码、测试、运维手册与学习记录已合入 main；不改生产cron、Secret、Runner权限、通知配置、runtime-data、报告outbox或交易策略。宿主27槽位cron/脚本/凭据元数据仍 UNKNOWN；需自然槽位本地日志+GitHub Run双回执，且下一次自然U27 close报告分别验收；provider accepted仍不等于设备实收。
+
+## 2027-01-01｜第一百二十九段：U31 最终综合审核与特别推荐职责定案（U31_FINAL_RESONANCE_SPECIAL_RECOMMENDATION_001，署名：混元英钊）
+
+- **Owner 最新指令**：U31 是最终综合审核与特别推荐单元；它结合所有小单元，无论未来增加多少；只对每个单元已经发布的输出做事后综合评分，综合分只属于 U31 自身。
+- **永久架构边界**：U01–U30 及未来 U32+ 均独立研究、独立评分、独立出票。U31 不参与、不修改、不控制任何上游评分机制、候选、票箱、阈值、策略、调度；不写回、不门禁、不等待、不催办、不阻塞、不回流。U31 可在自身结果中评分、排序和输出特别推荐，但不替代上游原始分数。
+- **动态范围**：废止“永久固定 U01–U30”的目标口径，改为动态发现所有已注册、独立业务单元的合格公开输出；U31 自身及纯治理/工具组件排除。新单元无需修改固定前缀常量即可纳入。
+- **U08 隐私**：不得读取任何私有持仓/账户/成本/数量/交易计划；只有经明确公开并白名单净化的最小公共回执可被消费，否则排除并标 UNKNOWN。
+- **评分目标**：四周期 100 分制，宏观政策、产业景气、资金流动、市场技术各 25 分；资金周期另设特别推荐准入条件以体现资金优先。来源独立性、跨单元重合和反证用于置信度/风险，不以单元数量冒充独立证据；UNKNOWN 不当零、不以缺失维度归一化虚增总分。
+- **特别推荐**：正式推荐证据、来源独立性、四周期可评分完整度、资金条件和风险约束同时满足才可输出；不设数量配额。初始阈值必须历史回放/样本外验证，未验证前标 experimental。
+- **现状对账**：PR #532 当前分支仍含只读矩阵原型及旧的固定 U01–U30 到达口径；本段是最新目标决议，不表示代码已实现。代码仍需重构动态发现、正式票/观察票分层、U08 公共回执净化、四周期评分与特别推荐守卫。未核实最新精确 HEAD CI 前不宣称通过；未注册、未调度、未部署、未生产验收。
+- **实施顺序**：先契约/蓝图一致化，再按新目标改代码与守卫；历史回放及样本外验证通过后，再单独申请注册/调度/部署。不得复活 PR #519 旧中央加权实现。
+
+
+## 2027-01-01 10:48 +08｜U31 正式推荐票与观察票分层纠偏（PR #532）
+
+- **复核发现**：架构决议与契约要求观察票（watch/pending/early_watch）不得冒充正式推荐票，但原型 `_ticket_arrival()` 仍按全部 `PICK_BOXES` 统计到达；此前 `STRONG_BOXES` 仅作敏感性对照。这会把观察票误报为正式票到达。
+- **增量修复**：正式推荐票到达改为仅统计 `STRONG_BOXES`（recommend/candidate/confirmed/active）；观察票仍保留在矩阵中，并新增逐单元 `formal_recommendation_symbol_rows` / `observation_symbol_rows` 与三态观察结果。未改上游输出、策略、票箱、阈值或调度。
+- **回归守卫**：新增/调整测试，明确 U03 只有 watch 时仍显示为观察证据，但不进入 `published_ticket_units` / `received_declared_prefixes`；同步更新契约历史口径说明。
+- **远端证据**：PR #532 精确 HEAD `1111c92ef195c9bb6597ba89d62f50480b365fe6`；U28 pre-layout tests Run `53078050020` SUCCESS；U27 notification safety Run `53078049957` SUCCESS；branch freshness Run `53078050028` SUCCESS。三项均对应上述精确 HEAD。
+- **范围/状态**：只读矩阵票种口径修复已提交并通过上述 CI；PR #532 仍 Draft、未合并。U31 四周期评分、特别推荐、动态注册发现与来源 lineage 仍未实现；未注册、未调度、未部署、未生产验证。
+
+
+## 2027-01-01 11:06 +08｜U31特别推荐门槛修订：任意2/4周期即可基础特别推荐
+
+- **Owner最新决议**：U31不是要求四周期全部共振才推荐。上游候选已由多个独立业务单元预筛，U31基础特别推荐门槛调整为四周期任意2/4个不同周期具备可核验、方向明确的正向共振。
+- **层级**：3/4周期正向且资金正向、来源独立与市场接受度较强 →「特别推荐·强化」；4/4周期正向且资金认可强、技术响应和风险验证均优 →「特别推荐·最高层」。四周期全满足只作为最高层条件。
+- **资金原则**：基础2/4不强制必须包含资金周期；资金正向提高置信度/层级；明确强负向资金、重大风险或关键反证可否决/降级；资金UNKNOWN不等于不认可，但需披露并限制最高层级。
+- **证据约束**：两周期必须是不同周期、不同有效证据链；观察票不计正式推荐支持；同一消息或底层来源不能拆分凑数。UNKNOWN不填零、不归一化虚增总分；两周期可判层级，但不得伪造完整四周期总分。
+- **文档已更新并回读**：PR #532 分支契约和U31单元蓝图；PR #525 分支31单元演进蓝图和一览表；PR #533 分支 docs/blueprint.md §49。三PR均未合并。
+- **实现状态**：代码与测试仍明确守护当前只读矩阵原型不输出评分/排名；本轮没有伪造评分实现。原因是现有矩阵对宏观政策、产业景气、来源lineage的可核验结构尚不完整，贸然给出两周期判断会把新闻线索/板块同名匹配当成正式周期证据。下一步先补四周期证据映射与反例测试，再实现纯函数决策器和回测。
+- **未完成**：代码决策器、四周期事实映射、动态注册单元发现、供应商/raw-source lineage、历史回放与样本外验证仍未完成；U31未注册、未调度、未部署、未生产验证。
+
+
+## 2027-01-01 11:18 +08｜U31两周期推荐纯函数策略已实现并通过CI
+- **实现**：新增 core/u31_recommendation_policy.py，纯函数 classify_u31_recommendation()；输入为已经规范化、可核验的四周期评估，不抓取数据、不推断周期归属、不计算总分、不写上游。
+- **规则**：2个不同周期的正式支持、已验证独立供应商和raw-source lineage即可基础特别推荐；同供应商或同lineage不能重复计数。3/4+资金正向+市场接受度可强化；4/4+强资金+市场接受度+技术响应可最高层。强负向资金、重大风险、关键反证否决。UNKNOWN不当正负、不计算分数。
+- **测试**：新增13项隔离测试，覆盖2/4、3/4、4/4、1/4、同供应商重复、同lineage重复、观察票、强负向资金、重大风险、关键反证、UNKNOWN、无效lineage、上游不变。
+- **精确HEAD**：PR #532 HEAD b23e8d1735eabd5ef2b410f9851ff54a79b8baaa；unit-tests Run 53079481122 SUCCESS（日志全量 3091 tests / OK，含13项新测试）；notification-safety Run 53079481188 SUCCESS；freshness Run 53079481133 SUCCESS。
+- **边界**：这是已验收的纯策略判定器，不代表已接入 U31 当前矩阵输出。四周期事实映射、动态注册发现、lineage可信输入构建、历史回放/样本外验证仍待完成。未注册、未调度、未部署、未生产验证。
+
+
+## 2027-01-01｜U31跨单元异构理由融合深化与正式触发纠偏
+
+- **Owner最新澄清**：U31基础特别推荐入口不应只按两个四周期判断；同一股票至少两个不同合格业务单元正式触发，即进入基础特别推荐审核。妖股雷达+市场生态、老龙头复活+资金、遗漏扫描+技术等异构组合不要求先映射到两个不同周期。
+- **职责分离**：单元共振主线负责识别不同专业单元的正式发现；四周期（各25分）作为并行解释/评分和层级增强支线。单元触发数、理由数量、事实来源数分别核验。
+- **U31独有能力**：保留原始专业理由；跨单元去重、互补提炼、冲突识别、风险审查、最终综合解释/评分/排序/特别推荐。不得复制上游选股模型或回写控制上游。
+- **实现增量**：新增 docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md、core/u31_unit_convergence_policy.py、tests/test_u31_unit_convergence_policy.py（11项测试），并同步U31契约、单元蓝图和自我学习记录。
+- **矩阵纠偏**：新增 formal_unit_count / formal_unit_ids / observation_only_units；正式共振候选按正式单元数>=2，不再把含观察票的总 unit_count 当正式触发数。新增一个正式单元+一个watch单元不得形成正式共振候选的回归测试。
+- **验证**：unit-convergence纯函数和11项测试在PR #532 HEAD 84e5968172c4cb2dc3345b5487e9df0a8c84a2f4 对应Run 53080192133 全量 3102 tests OK；后续矩阵计数纠偏提交在该Run之后，当前最新HEAD 575759664ce0c51c927a2d128a08221c4434e981 尚无对应CI回执。
+- **状态**：PR #532保持Draft、未合并；单元共振纯函数尚未接入矩阵真实输入/输出；动态注册发现、真实schema归一化、lineage builder、理由融合引擎、综合评分与历史回放/样本外验证未完成；U31未注册/调度/部署/生产验收。
+
+
+## 2027-01-01｜U31跨单元异构理由融合：全局口径统一（Owner最新确认）
+
+- **最终定位**：U31是全系统跨单元精华再提炼层，不是另一个专业选股器，也不是简单投票器。上游单元独立研究/评分/出票；U31保留原始理由，跨单元去重、互补提炼、冲突识别、风险审查，形成U31自身综合解释/评分/排序/特别推荐。
+- **基础特别推荐唯一入口**：同一股票至少两个不同、合格、独立业务职责单元正式触发，且无重大风险/关键反证否决，即输出基础特别推荐。妖股雷达+市场生态等异构组合成立；不要求两个周期、不要求四周期齐全、不要求不同底层事实来源。
+- **票型与独立性**：watch/pending/early_watch不计正式触发；同一单元多理由/多票箱/多文件只计一个单元。单元身份/职责独立性与事实来源独立性分轴；两个单元共享底层来源仍是两个策略发现，但必须标记shared，不得虚增独立事实或置信度。
+- **四周期**：宏观政策、产业景气、资金流动、市场技术各25分，保留为并行解释/评分/风险与强化支线；不能成为基础特别推荐唯一门槛。UNKNOWN不补零、不缩小分母虚增总分。
+- **层级**：2个合格单元正式触发＝基础特别推荐；3+单元仅为强化候选，仍须理由互补、市场接受度和事实质量/资金响应支持；最高层须资金认可、技术响应、风险验证及历史回放/样本外验证。验证前标experimental/unvalidated。
+- **权力/隐私边界**：仅影响U31自身输出；不写回/覆盖/命令/门禁/阻塞/回流上游。动态发现未来U32+合格单元；U08私有数据不读取。
+- **文档统一**：已更新 docs/blueprint.md §48.7、SYSTEM_OVERVIEW.md §8、U31契约、U31单元蓝图；PR #525候选蓝图补充稿§10、改造矩阵§H、接手README和全系统审计稿同步同一口径。
+- **代码状态**：PR #532已有单元共振纯函数、四周期纯函数、正式票计数纠偏和测试；纯函数仍未完整接入真实矩阵决策编排，动态注册发现、理由融合引擎、lineage builder、历史回放/样本外验证、注册/调度/部署/生产验收未完成。
+- **验收边界**：本轮之前PR #532 HEAD 83619654374ba311056c4ed7d4f6778b01571156 的U28全量3103 tests通过，U27通知安全全量3103 tests通过，freshness通过；本轮文档提交后HEAD会变化，以上Run不覆盖后续文档提交，必须重新按最新HEAD验收。PR #532仍Draft/未合并。
+
+
+## 2027-01-01｜U31最终口径核验补记：全单元票齐不是推荐门槛
+
+- 回读发现独立选票注册准入核验器的旧G03把“全部声明性前缀票到齐”写成准入要求，与Owner最新“无需所有单元票齐、不等待不阻塞”的规则冲突。
+- 已修正 G03：ticket_arrival 仅报告覆盖率；部分到达也标记为 evidence_observed；requires 明确“不要求所有单元票齐，不是特别推荐/注册前置条件”；basis 明确 never gates U31 special recommendation/registration。
+- 新增第17项回归测试 test_17_partial_ticket_coverage_is_descriptive_not_a_gate；修正票覆盖测试名为10/30，与实际夹具一致。
+- 独立选票注册准入契约同步：G03由旧的“需全部到齐”改为只读覆盖描述。M-00 ticket_arrival原型字段仍保留历史描述性范围，不再作为推荐/注册门槛。
+- 精确HEAD 6286971b6e4cc26e3041b1a326951a17ea184360：U28 unit-tests Run 53081361689 SUCCESS，日志 Ran 3104 tests in 9.556s；U27 notification-safety Run 53081361760 SUCCESS；freshness Run 53081361725 SUCCESS。该Run覆盖本轮G03修正与17项独立选票守卫；之后仅测试名称和本段进度记录若再提交，必须按新HEAD重新验收。
+
+
+## 最新精确HEAD验收与基线漂移（2027-01-01）
+
+- 当前PR #532 HEAD：2365cd2f16bbd974729b87781d074a3f451b6b73。
+- U28 unit-tests Run 53081528780 / Job 164372157006：SUCCESS，日志确认expected_pr_head_sha=2365cd2f16bbd974729b87781d074a3f451b6b73，3104 tests；新增 test_17_partial_ticket_coverage_is_descriptive_not_a_gate 与 test_12_ticket_coverage_basis_reports_10_of_30 均通过。
+- U27 notification-safety Run 53081528749 / Job 164372156824：SUCCESS，3104 tests。
+- Freshness Run 53081528757 / Job 164372157042：FAIL，原因是main在PR事件基线后新增提交 b08537819df447d9e58ed2a20bb848d28126f04e（仅reports/notifications/outbox/.worker.lock运行锁快照），PR #532 base仍为1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8，head相对main落后1；日志 event_base_sha_stale=true。不是U31单元测试失败。
+- 全仓freshness audit同时观察到37个旧PR分支落后/分叉（包括PR #533等），不是本PR单独造成。未强制更新、未改写runtime-data/运行锁、未force-push；保持Draft，等待安全集成基线方案。
+- PR #525当前HEAD d4ea0bf0626cd91b0da8d55964a74c6f0c8aff7e，main比较ahead54/behind1；其Freshness同样因main新增b085运行锁快照而基线过时。候选蓝图/矩阵文档已远端回读。
+
+
+## 最新HEAD复验（2027-01-01 03:24Z）
+
+- PR #532 HEAD：a94c2c1bd8f19e5a57ee4c4fcd99e0db6f4f0aba。
+- U28 unit-tests Run 53081775930 / Job 164372966101：SUCCESS；expected_pr_head_sha精确匹配a94c2c1；3104 tests；新增G03非门禁测试与10/30覆盖fixture测试通过。
+- U27 notification-safety Run 53081775900 / Job 164372966313：SUCCESS；3104 tests。
+- Freshness Run 53081775899、53081780345：FAIL；PR事件base 1c00bf1c...落后live main b0853781...一个提交，新增提交仅改reports/notifications/outbox/.worker.lock运行锁快照；全仓stale PR审计也观察到37个旧PR。未改运行锁、未强制同步、未force-push。
+- PR #532代码/测试状态为通过；分支基线状态为落后1；仍Draft/未合并。U31未注册/未调度/未部署/未生产验收。
+
+
+## U31风险核验显式状态修正（2027-01-01）
+
+回看单元共振纯函数发现一个默认值歧义：major_risk=False / key_counterevidence=False 若未显式证明风险核验完成，可能把“尚未检查”误当成“确认无风险”。现新增 risk_review_verified：
+- 两个正式合格单元触发但风险核验未完成/UNKNOWN：输出 special_pending_risk_review，保留共振事实，不误报最终特别推荐。
+- 风险核验已完成且无重大风险/关键反证：输出 special。
+- 已确认重大风险/关键反证：U31自身输出 not_recommended。
+风险核验只是负向保护，不要求多凑周期、额外正向信号或全单元票齐。
+新增1项测试，单元共振纯函数测试从11项增至12项；旧HEAD 84e596...上的11项/3102 tests记录仅为历史回执，不覆盖本次风险状态改动。
+
+
+## U31风险核验显式状态精确HEAD验收（2027-01-01 03:28Z）
+
+- 当前PR #532 HEAD：b5020b62791d74f658740269467e253c4f8861c1。
+- U28 unit-tests Run 53082238372 / Job 164374475660：SUCCESS；expected_pr_head_sha精确匹配b5020b6；3105 tests；新增 test_two_units_wait_for_explicit_risk_review_not_cycle_completion 通过。
+- U27 notification-safety Run 53082238355 / Job 164374475695：SUCCESS；3105 tests；新增风险状态测试通过。
+- Freshness Run 53082268883 / Job 164374573405：FAIL；PR事件head精确匹配b5020b6，但PR事件base 1c00bf1c...已落后live main b0853781...，event_base_sha_stale=true。仅运行锁快照提交造成behind=1；未强制同步/force-push/修改运行锁。
+- 风险核验的规则代码已测试通过；动态注册/输出归一化/理由融合/lineage/真实决策编排仍待完成；U31仍未注册、调度、部署或生产验收。
+
+
+## 注册清单驱动的矩阵决策适配层（候选实现，2027-01-01）
+
+新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来U32+自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
+
+边界必须明确：
+- raw-source lineage仍为UNKNOWN；matrix source_refs不能冒充raw-source lineage，独立事实来源不虚增。
+- 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
+- 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
+- 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+
+## U31矩阵决策适配层精确HEAD验收（2027-01-01 03:36Z）
+
+- 适配层：core/u31_matrix_decision_adapter.py；测试：tests/test_u31_matrix_decision_adapter.py（14项）。
+- 功能：消费调用方提供的只读治理manifest与矩阵快照；正式票按STRONG_BOXES；观察票不计；未注册输出拒绝；U08排除；未来U32+可由manifest动态发现；同一单元多票箱只计一次。
+- 风险：未提供逐标的风险回执时pending；回执须具备review_id、reviewer_id、data_date、evidence_refs结构字段，但当前仅结构/日期校验，不代表reviewer身份或证据内容已认证。
+- 来源：source_refs不冒充raw-source lineage，原始来源链继续UNKNOWN；未接U31正式CLI/工作流/生产输出，不注册/不调度。
+- 精确HEAD c52ac7ca3520faea187d2ee2f154127dc4adf546：U28 Run 53083072578 / Job 164377111861 SUCCESS，3119 tests；U27 Run 53083072589 / Job 164377111493 SUCCESS，3119 tests。新适配层14项测试全部通过。
+- Freshness Run 53083072574 / Job 164377111640 FAIL：PR事件head精确匹配，但live main在base之后推进到89a553a6343a919fc9a9cb0e00b86fe46e9fa2ff，新增提交仅改reports/notifications/outbox/.worker.lock；PR base 1c00bf1c...落后2。未修改运行锁、未强制更新/force-push。
+
+
+## U31 P0-02职责资格与公开票行schema第一轮（2027-01-01，最新覆盖）
+
+### 已实现的候选代码
+- 各注册单元类显式声明 `u31_eligibility_class`；`UnitBase`默认`unknown`。治理manifest动态读取`registry.UNITS`并派生`u31_formal_ticket_eligible`，不使用U01–U30静态ID资格白名单。
+- 当前U01–U29角色审计结果：`independent_business`为U01/U02/U03/U04/U06/U07/U09；`independent_research`为U28；U05为`context_only`、U13为`evidence_only`、U08为`private`；其余按主题/公告/风险/数据/支持/观察/复核职责分类。U05当前只发布市场级`ENV:MARKET`，U13当前为资金证据/观察输出，二者不能被U31改解释成个股正式票。
+- 新增`U31_PUBLIC_UNIT_TICKET_ROW_001`结构schema：正向正式票和负向`doubted`行均须合法symbol和非空reason；观察票可无reason但须合法symbol；可选字段按类型校验。无效负向行不进入doubt_map，不得错误否决。
+- 矩阵的`formal_unit_count`只统计结构合格强票箱，明确标记尚未应用角色资格；最终正式单元计数由`core/u31_matrix_decision_adapter.py`按权威manifest角色、隐私、日期、票箱和stance计算。
+- 矩阵source-independence/风险字段仅使用结构合格正向行；负向doubted行单独校验理由；观察票不计正式触发。
+
+### 精确HEAD验收
+- PR #532：Draft/Open/未合并；HEAD `064cfba77e72dabfcbb24650dccf35a0c776ad36`；base事件SHA `1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`。
+- U28 Run `53089055796` / Job `164396103939`：SUCCESS，**3157 tests OK**。
+- U27 Run `53089055822` / Job `164396103979`：SUCCESS，**3157 tests OK**。
+- Core/receipt/public-contract Run `53089055793` / Job `164396103553`：SUCCESS，**3157 tests OK**。
+- 治理manifest命令成功，输出29个注册单元、0 errors、2 warnings；artifact `18381481575`回读确认正式票来源候选8个、unknown 0个；两个warnings是既有cron映射告警（U01、U03），不是U31资格错误。
+- Freshness Run `53089055802` / Job `164396103823`：FAIL。main已从PR事件base推进5个提交，五个提交均为自动报告运行提交，文件清单仅`reports/notifications/outbox/.worker.lock`。未覆盖运行锁、未force-push、未合并main。
+
+### 未完成与下一步
+- 已完成候选层职责分类、manifest资格派生、公开票行结构校验、适配器准入校验；**尚未**把`ci.governance_manifest.build_manifest()`接入U31唯一矩阵CLI/工作流，当前manifest仍由调用方传入。
+- 尚未完成风险回执审核者身份认证及引用证据实际读取；raw-source lineage可信构建、理由语义互补/冲突融合、四周期4×25解释/增强层、历史回放/样本外、隔离负测和架构审查仍待完成。
+- U31未注册、未调度、未部署、未生产运行/验收；main未改变，所有PR未合并。
+- 下一步优先：接通权威manifest到唯一矩阵CLI（只读、无副作用），端到端验证实际输出身份/日期/公开schema；再做风险回执身份与证据读取、raw-source lineage；最后进行历史验证与架构审查。
+
+
+## U31四周期并行证据层与严格布尔治理（2027-01-01）
+
+### 复用既有并行修复，避免重复开发
+- 回读PR #535的四文件独立补丁后，确认它解决两个真实问题：四周期策略不应返回最终`special`；风险/市场接受度/技术响应等标志不能用字符串/整数truthiness冒充布尔核验。
+- 将PR #535已有实现复用到PR #532，不另造第二套策略；提交：`d675a357dc417edb995e3d887bdb12b28cd3baf7`。
+- `core/u31_recommendation_policy.py`现在只输出`cycle_tier`（cycle_insufficient/support/enhanced/top/vetoed），恒定`recommendation_decision=False`；四周期是并行证据质量层，不再输出最终特别推荐层级。
+- `core/u31_unit_convergence_policy.py`现在严格校验风险/增强标志为字面bool；非法值转UNKNOWN/不升级；隐私字段必须严格为`False`；同一单元重复票只计一次，并披露重复行及理由/lineage冲突。
+- 测试夹具把正式触发示例从U05（context_only）改为U03（independent_business）；U05只保留观察用途，避免文档/测试示例与角色治理冲突。
+- PR #535的代码已被PR #532候选分支复用，但PR #535仍Draft/Open、未合并；为避免重复合并，不得再把#535作为独立功能重复合入，是否关闭/保留由Owner决定。
+
+### 精确HEAD验收
+- 代码/测试精确HEAD：`d675a357dc417edb995e3d887bdb12b28cd3baf7`。
+- Core/receipt Run `53089963118` / Job `164398987815`：SUCCESS，**3162 tests OK**。
+- U28 Run `53089963094` / Job `164398988007`：SUCCESS，**3162 tests OK**；治理manifest命令仍输出29 units、0 errors、2 warnings。
+- U27 Run `53089963154` / Job `164398988149`：SUCCESS，**3162 tests OK**。
+- d675之后的PR #532提交仅追加契约、单元蓝图、PROGRESS与自学习文档；compare核验无代码文件变化，因此3162项测试证据仍对应完整代码/测试HEAD `d675a357dc417edb995e3d887bdb12b28cd3baf7`。
+- Freshness Run `53089963137` / Job `164398988223`：FAIL；仍是PR事件base落后main，main新增5个自动报告提交，唯一变化文件`reports/notifications/outbox/.worker.lock`。未覆盖锁、未force-push、未合并main。
+
+### 当前总边界
+- 已完成候选层：U01–U29职责角色元数据、权威manifest角色派生、公开正/负票行结构schema、矩阵与适配器正式票准入、严格bool与重复票冲突披露、四周期并行证据层。
+- 未完成：权威manifest尚未由U31唯一矩阵CLI直接构建；风险回执reviewer身份/证据实际读取、raw-source lineage、理由互补/冲突语义映射、4×25真实评分、历史回放/样本外、隔离负测与架构审查。
+- PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生产运行/验收。
+
+
+## U31矩阵CLI直连权威manifest（2027-01-01）
+
+### 本轮推进
+- 在`ci/u31_resonance_evidence_matrix.py`新增显式CLI参数`--evaluate-convergence`。启用后直接调用`ci.governance_manifest.build_manifest()`读取当前`registry.py:UNITS`与各单元职责声明，再调用`core.u31_matrix_decision_adapter.evaluate_u31_matrix_candidates()`逐标的评估；不再要求调用者手工提供静态单元名单/manifest。
+- JSON输出新增`u31_convergence`及治理摘要；Markdown输出同步展示正式触发单元数、单元ID和U31状态。仍是只读候选评估，不产生总分/排名、不运行上游单元、不触发workflow/cron、不写runtime-data、不修改上游。
+- 无风险身份认证时保留`special_pending_risk_review`；raw-source lineage保留`unknown_not_inferred`。这两项暂时越过为UNKNOWN/pending，不阻塞矩阵CLI主链；保留独立后续任务。
+
+### 精确代码/测试HEAD验收
+- PR #532代码/测试HEAD：`82e2d51b893d189b37226639936a6c98d16af851`。
+- Core/receipt Run `53101162029` / Job `164434254619`：SUCCESS，**3164 tests OK**。
+- U27 Run `53101162014` / Job `164434254628`：SUCCESS，**3164 tests OK**。
+- U28 Run `53101162017` / Job `164434254858`：SUCCESS，**3164 tests OK**；治理manifest回执`units=29 errors=0 warnings=2`。
+- 新增`tests/test_u31_matrix_cli_integration.py`端到端CLI接线测试：实际调用治理manifest builder，隔离矩阵夹具两张合格正式票输出`special_pending_risk_review`，验证无评分/排名/上游写入。
+- Freshness Run `53101162016` / Job `164434254845`：FAIL，PR事件base旧于main，head落后3个提交；截至main `b34bb613fac4b11a43eaa8021d99052fdbae1029`，比较base到main的11个提交只改`reports/notifications/outbox/.worker.lock`。这是运行锁快照漂移，不是代码测试失败；未覆盖锁、未force-push、未合并。
+
+### 下一步（不阻塞）
+1. 接入U31自己的只读报告/输出目录和候选解释，不接生产调度。
+2. 理由语义互补/重复/冲突结构化，缺证据保留UNKNOWN。
+3. 风险回执认证与raw-source lineage独立研发；未完成不阻塞前两项。
+4. 四周期4×25评分、历史回放/样本外作为增强支线并行，不替代两单元正式触发入口。
+5. 处理PR #525/#533/#534共享文档与分支整合；不擅自合并。
+
+PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生产运行/验收。main未改变。
+
+
+## U31后续主链复用与分层推进（2027-01-01）
+
+- PR #532在代码HEAD`82e2d51b893d189b37226639936a6c98d16af851`完成的`--evaluate-convergence`是过渡接线，不作为最终第二入口。后续PR #545提供唯一入口`ci/u31_recommendation_entry.py`，内部构建权威manifest，替代临时CLI flag；不重复维护两套入口。
+- PR #545 HEAD`44aca2f26120f07e45d6932a4149776a5fbebe35`：U28 Run`53096239316`/Job`164418773739` SUCCESS，3186 tests OK；Freshness当时SUCCESS。
+- 回归复核发现#545纯函数较#535版本丢失严格bool/隐私UNKNOWN拒绝/重复票冲突披露；PR #546复用#535既有实现修复，HEAD`7df13d0daaf346b86a00deaf8ea5f7b4bf2a2c9b`：U28 Run`53102234651`/Job`164437568869` SUCCESS，3190 tests OK。
+- PR #547新增独立理由融合模块并接入唯一入口：保留原始理由，仅精确归一化文本去重；不同理由的语义互补、语义冲突与reason_type仍UNKNOWN，不冒充语义理解。HEAD`99233175880aa04713150f919f663f4716f4efa4`，CI待回读。
+- 暂时越过并单独追踪：风险reviewer身份认证、证据实际读取、可信raw-source lineage、理由语义类型/互补模型、历史回放/样本外。上述项不阻塞唯一入口、矩阵输出、严格准入和精确文本理由融合。
+- #545/#546/#547均Draft/Open，未合并；U31未注册、未调度、未部署、未生产启用。main未被本轮修改。
+
+
+## PR #547最终验收回读（2027-01-01）
+
+- PR #547代码/测试HEAD`710503548af7a86f5da32974a75412d7ae353e0b`：U28 Run`53103061710` / Job`164440125032` SUCCESS，3198 tests OK；治理manifest 29 units、0 errors、2 warnings。
+- 最终修正：未匹配反对理由仅为`unmatched_reason_not_classified`，语义冲突保持`unknown_not_inferred`；仅精确规范化文本匹配才报告精确文本对立。
+- PR #547后续HEAD`af93b9464f79e242c446a7b850781d2156d79900`仅追加PROGRESS/架构/契约/学习文档，未改变代码/测试。
+- Freshness失败原因仍为PR base落后main 3个运行锁快照提交；未改锁、未强推。PR #547仍Draft/Open。
+
+## 2027-01-01｜U31统一融合主干候选（本次对账）
+
+- **基线**：从main `01ccac1e0eeb407e2895a7a583da3eaf7284d9ec` 建立集成分支 `integration/u31-unified-self-learning-20270101`；分支先快进到当时最新main，未覆盖运行锁文件。
+- **来源融合**：按文件/能力移植PR #551的单入口、理由融合、U11/U13融合视图、资格/隐私/manifest/测试能力；补入PR #532动态维度validator/seed/tests；移植PR #525四份系统演进蓝图/一览表/审计/接手入口；吸收PR #533 README有效边界说明。
+- **失败修正**：PR #551精确HEAD `83afaa22d07b14a7441b790b09434ae2065e092a` 的U28 Run `53106500991`失败，12项U31 adapter测试失败/错误，根因是adapter与测试版本错配（例如测试传入`trusted_risk_review_verified`而函数签名未接受）；本集成线改用PR #546已通过测试的adapter+test配对，不沿用失败配对。
+- **旧口径处理**：两周期/四周期作为基础特别推荐门槛、永久固定4×25维度、U31禁止自身评分排序等历史语句均标记为历史/兼容或原型阶段约束；现行基础入口为两个不同合格业务单元正式触发，U31未来评分使用可演化维度，不影响上游。
+- **自我学习关系**：新增U31只读资料接口契约。U31研究档案只向全局自我学习系统开放；学习系统可按需只读索取；不向其他业务单元分享、不写回、不控制。学习系统纵贯当前与未来所有小单元。
+- **状态**：这是基于GitHub文件/Blob的候选分支移植；本地全量测试未执行；最新候选HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3` 已完成远端四条精确HEAD workflow验证，全部SUCCESS；全仓3220项测试通过；U31仍未注册/调度/部署/生产验收。历史PR的测试回执不冒充本集成HEAD验收。
+
+### PR #554 首个集成HEAD精确CI回执（2027-01-01）
+
+- PR：#554；首个集成HEAD `eb37317ccda91b8feda5922aec01482b23955195`，base `01ccac1e0eeb407e2895a7a583da3eaf7284d9ec`。
+- 四条workflow均SUCCESS：Run `53122124967`（U28 pre-layout research tests）/ Job `164499566067`；Run `53122124992`（U27 notification safety）/ Job `164499565971`；Run `53122124995`（Core, receipt and public-contract regression）/ Job `164499566068`；Run `53122125006`（PR branch freshness）/ Job `164499566157`。
+- 全仓回归：`Ran 3213 tests`，workflow SUCCESS；治理manifest `units=29 errors=0 warnings=2`。
+- U31专项：动态维度契约27项通过；决策适配器26项及推荐入口/风险回执/公开票结构相关测试通过。U31相关CI步骤全部SUCCESS。
+- 这只证明首个集成HEAD代码/测试通过；不代表U31已注册/调度/部署/生产运行，也不代表动态维度正式评分或跨仓学习拉取器已上线。
+- 本记录是文档回执更新；更新后产生的新HEAD必须重新触发并验证CI，不能沿用旧HEAD测试结果。
+
+## 最新候选HEAD状态（2027-01-01）
+
+- PR #554在首个代码集成HEAD `eb37317ccda91b8feda5922aec01482b23955195`已完成四条workflow及3213项全仓测试；其后新增统一规则文档测试、CI路径过滤和本接口措辞修正。
+- 修正前的候选HEAD `635eecac6b8ba19ed823019f6045c341bb64f263`及后续合并当前main的merge commit尚无新的Actions回执；不能沿用`eb37317...`结果宣称最新HEAD通过。
+- 当前main从`01ccac1e0eeb407e2895a7a583da3eaf7284d9ec`前进至`1eb70f438d957e741997c30ec8d4829f4fd083bb`，差异仅为`reports/notifications/outbox/.worker.lock`。本次将其原样纳入候选树，未修改运行锁内容。
+- 最新HEAD的文档断言已回读修正；CI重验仍为PENDING。PR保持Draft；不合并、不注册、不调度、不部署。
+
+## 最新HEAD CI失败定位与测试修正（2027-01-01）
+
+- HEAD `37e6a57d8ee9e7c160d9bc3bc090342c130a9ee1`触发Run `53122675195`（U27 notification safety）失败；日志定位到新增的`test_u31_learning_materials_have_only_global_learning_destination`。
+- 根因：接口文档已明确“U31不向任何其他业务小单元提供或分发内部研究资料”，回归测试仍断言旧短语“ 不向其他业务小单元分发 ”，属于新增测试断言与已收紧规则措辞不一致，不是业务代码/通知实现故障。
+- 已将测试断言改为与唯一接收方规则一致；修复提交：`56b287767aa169046a57a565ae69211c9d33a0bd`。接口更严格的只读边界保持不变。
+- 修复后的最新HEAD仍需重新触发CI；此前3213项成功回执只绑定`eb37317...`，不得移用于后续HEAD。
+
+## 最新修正HEAD精确CI回执（2027-01-01）
+
+- 精确HEAD：`e59e502494503814dce51c32159c2af5569167b0`。
+- 四条workflow全部SUCCESS：U28 Run `53122847955` / Job `164501796637`；U27 Run `53122847892` / Job `164501796349`；Core/receipt Run `53122847863` / Job `164501796220`；branch freshness Run `53122847904` / Job `164501796330`。
+- 全仓测试：`Ran 3220 tests`，SUCCESS；动态维度契约27项通过；新增U31统一规则文档回归7项通过；治理manifest `units=29 errors=0 warnings=2`。
+- 之前Run `53122675195`的唯一失败是新文档测试对资料边界使用旧措辞；已修正为“U31不向任何其他业务小单元提供或分发”，随后本HEAD四条workflow全部成功。
+- 本条是精确HEAD `e59e502...` 的测试回执。后续若仅追加进度文档，须明确区分文档提交HEAD与已验证代码/测试HEAD；不把本回执伪装为未改动后的新HEAD测试。
+- U31仍未注册、未调度、未部署、未生产运行；动态维度正式评分/历史回放和跨仓自动拉取器尚未实现。
+
+## 当前候选HEAD最终精确CI回执（2027-01-01）
+
+- 精确HEAD：`dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`。
+- 四条workflow全部SUCCESS：Core/receipt/public-contract Run `53125354160` / Job `164509645647`；U27 notification safety Run `53125354206` / Job `164509645538`；U28 pre-layout research Run `53125354138` / Job `164509645531`；branch freshness Run `53125354248` / Job `164509645999`。
+- 全仓测试 `Ran 3220 tests`；U31动态维度27项、统一规则文档7项通过；治理manifest `units=29 errors=0 warnings=2`。
+- 该HEAD对应PR #554当前Draft候选；CI证明代码/契约在该SHA通过，不代表U31已注册、调度、部署或生产运行。动态维度评分与历史回放、跨仓自动拉取器仍未实现。
+
+
+## U31统一融合候选线最新检查点（2027-01-01 10:45 UTC）
+
+- **唯一集成入口**：PR #554（Draft/Open，未合并），分支 `integration/u31-unified-self-learning-20270101`；当前HEAD `b23a7fd2038d6b11930de24ad14d099825e390bf`，base/main `1eb70f438d957e741997c30ec8d4829f4fd083bb`，compare 24 ahead / 0 behind。历史PR #532/#534/#535/#546/#547/#548/#550/#551等保留为来源和演进记录；当前候选实现以#554逐文件融合结果为准，不把历史分支当并列现行架构。
+- **精确HEAD工作流**：Core/receipt/public-contract Run `53124464118` / Job `164506886960` SUCCESS；U27 notification safety Run `53124464119` / Job `164506886959` SUCCESS；U28 pre-layout research Run `53124464015` / Job `164506886382` SUCCESS；branch freshness Run `53124671505` / Job `164507532204` SUCCESS。Core全仓回归 `Ran 3220 tests` / OK。当前动态维度测试文件有25个测试方法；统一规则文档守卫7项通过；manifest 29 units / 0 errors / 2 warnings。此前历史回执中27项动态维度测试对应较早版本，不作为当前文件测试数量。
+- **当前候选代码实际具备**：唯一只读入口 `ci/u31_recommendation_entry.py` 内部构建权威manifest，不接受调用方注入名单；矩阵适配器按注册身份/职责/隐私/日期/正式票契约生成候选；理由融合仅做NFKC/空白/casefold后的精确文本去重，语义互补/冲突不作推断；风险回执仍是结构检查；动态维度模块只做结构/资格校验，不计算分数。报告明确 `score_calculated=false`、`ranking=false`、`registered=false`、`scheduled=false`、`deployed=false`。
+- **跨仓候选登记**：全局自我学习仓PR #196 Draft/Open，当前HEAD `fed6a3aa0e95ce33fe1698f98d2a972b88a21801`；Run `53126896334` / Job `164514448195` SUCCESS，PR merge ref `986db75583f62e2753675a6534027f11f6486585` 上启动/U31契约测试6/6通过。另三个既有测试发现步骤各运行0 tests，不计入覆盖。此为候选登记和PR合并视图测试，不是跨仓自动拉取/运行时接通。
+- **未完成**：raw-source lineage可信构建/认证；风险reviewer身份认证及实际读取证据内容；语义互补/冲突识别；动态维度正式评分、权重/交互增量验证、历史回放和样本外；U31正式注册、调度、部署与真实业务运行。以上未完成项不得被文档、结构validator或候选CI通过替代。
+- **边界**：U31仅单向读取合格上游公开成果，不写回/控制上游；U31内部资料只向全局自我学习系统开放，学习系统只读按需索取；U31业务推荐仍走正常报告路径。无跨仓puller/自动hook/后台同步运行证据；任何学习系统故障不得阻断业务单元。
+
+
+## U31并行增量后的最新验收（2027-01-01 10:49 UTC）
+
+- **当前唯一候选**：PR #554 Draft/Open，分支 `integration/u31-unified-self-learning-20270101`；精确HEAD `f4dcd6e4a49716d9c2306b26cb9c583d0e76ab7e`，base/main `1eb70f438d957e741997c30ec8d4829f4fd083bb`，28 ahead / 0 behind。当前集成线包含多AI并行增量，旧PR继续作为来源历史，不是并列现行架构。
+- **精确HEAD工作流**：Core/receipt/public-contract Run `53127363845` / Job `164515908052` SUCCESS；U27 safety Run `53127363759` / Job `164515907710` SUCCESS；U28 research Run `53127363816` / Job `164515908079` SUCCESS；branch freshness Run `53127363815` / Job `164515908258` SUCCESS。四条workflow的PR merge ref为 `b1a62b4686573da3ea2f727dacb5166c1c68e70a`，包含本PR精确HEAD。全仓 `Ran 3221 tests` / OK；动态维度25项、统一规则文档守卫7项通过；manifest 29 units / 0 errors / 2 warnings。
+- **本次并行增量**：风险回执对未经认证的自报 `major_risk/key_counterevidence=True` 不再直接生成U31 veto，而是保留 `unverified_risk_signals` 并保持 `special_pending_risk_review`；只有未来可信reviewer身份与证据验证完成后才可进入确认风险裁决。相应回归测试通过。分支融合对账图及文档守卫同时纠正#519的准确描述：段109–111资金态度复核/独立只读候选研究视图，不是U31评分器。
+- **候选实现边界**：唯一只读入口内部构建权威manifest；矩阵资格适配已接入；理由融合仍只做精确文本去重，不推断语义互补/冲突；风险回执仍未认证身份/证据；动态维度validator只校验结构与资格，不计算评分。
+- **未完成**：可信raw-source lineage、风险reviewer身份与证据正文核验、语义互补/冲突、动态维度正式评分与交互增量价值、历史回放/样本外、正式注册/调度/部署/生产运行。
+- **边界**：PR #554保持Draft/未合并；U31未注册/调度/部署。中央PR #196仍为Draft候选，虽其当前merge-ref契约测试通过，但没有跨仓自动拉取器/自动hook/后台同步运行证据。不得把候选CI或文档登记描述为生产接通。
+
+
+## U31动态维度评分资格防误报修正与精确HEAD验收（2027-01-01）
+
+- 结构validator原先会把“验证回执字段完整 + lineage ID非空”误报为 `formal_scoring_eligible=True`，但它没有验证回执签名/身份、事实真实性或raw-source lineage。这是结构完整与正式评分准入混淆。
+- 已在 `core/u31_dynamic_dimension_contract.py` 修正：定义、交互、assessment分别输出结构状态和正式评分状态；`formal_scoring_eligible`在可信验证器缺失时恒False；新增validation receipt authentication、fact authenticity、source lineage blockers；调用方自填认证布尔值不能解锁；结构完整数量单独统计。
+- 新增回归 `test_self_asserted_auth_flags_cannot_enable_formal_scoring`，验证自我声明的三个认证布尔值不能开启评分；交互来源状态为referenced_not_authenticated。动态维度测试当前26项。
+- 当前代码HEAD `6055f697299278319a83adab079b73e0d213394c`：Core Run `53128933773` / Job `164520812667` SUCCESS；U27 Run `53128933782` / Job `164520812791` SUCCESS；U28 Run `53128933811` / Job `164520812938` SUCCESS；freshness Run `53128933810` / Job `164520812739` SUCCESS。PR merge ref `d3db07c128e0c16ce15c3f86b44cdcd959666d19`；全仓3222 tests / OK；动态维度26项、统一规则文档7项通过；manifest 29/0/2。
+- PR #554仍Draft/Open，当前base/main `1eb70f438d957e741997c30ec8d4829f4fd083bb`，35 ahead / 0 behind；U31仍未注册/调度/部署/生产运行。
+- 下一步仍需真实可信验证回执/身份、事实与raw-source lineage认证，再做动态评分和历史回放/样本外；不得把本次fail-closed修复称为评分引擎完成。
+
+
+### U31动态维度跨文档统一与分支新鲜度复核（2027-01-02）
+
+- 现行评分口径已统一：开放WHAT研究维度；WHEN/WHERE/WHY为上下文元信息；旧四周期/25分制仅历史兼容，不是当前评分支线、固定权重或两单元基础特别推荐门槛。矩阵契约与架构文档已加当前优先级澄清，历史回读保留。
+- M-23当前状态复核：G03票到达10/30为描述性 `evidence_observed`，不是全员出票门槛；G04 `G04_dynamic_dimension_scoring` 为 `declared_only_not_implemented`。动态维度validator只做结构/回执完整性检查，不认证事实/身份/raw-source lineage，不计算分数。
+- 新增3项跨文档回归守卫：矩阵契约不得恢复固定4×25当前评分措辞；架构文档必须明确旧四周期仅兼容；M-23 G03/G04状态必须与当前口径一致。第一次守卫误把“历史措辞被标记为历史”的解释句也当成现行冲突，已收窄断言，未删除历史记录。
+- 分支新鲜度根因：main相对旧base新增5个仅更新 `reports/notifications/outbox/.worker.lock` 的自动运行快照提交。未强推、未重写历史；通过非强制merge commit `b58bca4b3841ed60d2ef39b154b014782f0ea7f2` 同步main，之后compare为0 behind。该操作只更新候选分支祖先/锁文件快照，不改main生产状态。
+- 精确代码/测试HEAD `95de2badedc3848d3dc545789ed3ba81987a7055`：Core Run `53173515597` / Job `164660803590` SUCCESS；U27 Run `53173515555` / Job `164660803829` SUCCESS；U28 Run `53173515511` / Job `164660803491` SUCCESS；Freshness Run `53173515532` / Job `164660803812` SUCCESS。全仓 `Ran 3225 tests` / OK；动态维度26项、统一规则文档守卫10项；manifest 29 units / 0 errors / 2 warnings。
+- 上述测试HEAD之后的蓝图/总览/单元蓝图/进度/审计文档同步未改代码或测试逻辑；代码/测试基线与文档HEAD分开记录。合并前必须以最终分支HEAD的CI回执验收，不能把95de回执冒充后续文档HEAD验证。
+- 边界不变：PR #554仍Draft/Open，U31未注册/未调度/未部署/未生产运行；可信reviewer身份、证据正文、raw-source lineage、动态评分/历史回放/样本外仍待实现。中央仓PR #196仍独立候选，不得称跨仓自动同步已上线。
+
+
+### U31风险审核底层布尔绕过修复（2027-01-02）
+
+- 复核发现：上层 `_risk_review_receipt()` 即使收到结构完整且自报 `verified=True` 的回执也保持pending，但底层 `build_u31_unit_assessments()` 仍暴露 `risk_review_verified` / `major_risk` / `key_counterevidence` 参数，直接调用可绕过上层身份/证据认证。
+- 修复：底层适配器移除上述三个调用方参数，内部始终将风险状态作为未验证输入；只有未来接入可信reviewer身份注册与证据正文验证器后，才可通过独立认证路径放行。已确认风险的纯策略分类函数仍保留其输入语义，但候选适配器不允许外部布尔值直接喂入。
+- 回归：原先“直接传True即可输出special/confirmed veto”的两项适配器测试改为要求TypeError；新增跨文档守卫检查适配器签名不再暴露三个布尔参数。两单元正式触发入口不变，风险未认证继续pending，未认证风险线索不直接否决。
+- 最新代码/测试改动HEAD：`1cc4266828195136e8e216c3055ede29a7a4a847`；之后蓝图/总览/单元蓝图/进度/审计为文档同步，最终精确HEAD CI以PR #554当前正文为准。
+- 未完成：可信reviewer身份注册、证据引用实际读取/内容校验、raw-source lineage builder与供应商独立性认证；动态WHAT正式评分、历史回放/样本外仍未实现。U31未注册/调度/部署/生产运行。
+
+
+### U31当前分支与精确HEAD验收回执（2027-01-02 +08）
+
+- 当前PR #554分支HEAD：`114db318ece39fe9e830624be0b555023bc7e873`；base/main：`00af6a274ae45fbcc3dd6da7914ecffe1d8cbdd5`；compare **66 ahead / 0 behind**。
+- 与上一代码/测试HEAD `1cc4266828195136e8e216c3055ede29a7a4a847` 比较，后续7个提交仅改动PROGRESS、SYSTEM_OVERVIEW、U31架构/矩阵/蓝图、U31单元蓝图和分支融合对账图等文档；没有新增代码或测试逻辑。故明确区分：最后代码-bearing HEAD为1cc426；当前分支/最终精确CI HEAD为114db。
+- 四条绑定当前精确HEAD的PR workflow全部SUCCESS：Core Run `53174802991` / Job `164664855453`（全仓测试步骤SUCCESS）；U27通知安全 Run `53174802814` / Job `164664854462`；U28研究 Run `53174802939` / Job `164664854939`；Freshness Run `53174802815` / Job `164664855546`。
+- 全仓测试 `3226 tests`；动态维度契约26项、统一规则文档守卫11项、矩阵适配器27项通过；治理manifest 29 units / 0 errors / 2 warnings。
+- 当前评分口径为开放WHAT维度，旧四周期/25分制仅历史兼容；G03 10/30为描述性`evidence_observed`，G04动态评分仍`declared_only_not_implemented`。两个合格独立业务单元基础特别推荐入口未变；未认证风险线索不自动否决，风险审核未认证仍pending。
+- 未完成：动态评分计算、历史回放/样本外验证、可信reviewer身份与证据正文认证、raw-source lineage认证、语义互补/冲突识别、跨仓自动拉取器/后台同步。
+- 状态：PR #554仍Draft/Open；U31未注册、未调度、未部署、未生产运行。本回执仅证明候选分支CI，不代表生产验收。保留之前所有HEAD与回执作为历史，不覆盖。
+
+
+### U31最新主线候选精确HEAD回执（2027-01-02 +08）
+
+- 当前干净主线候选PR #557 HEAD：`dfe6347a952874f9ab992791a9b60bd9a6b6d24f`；base/main：`9b68f49daa5b396427fc0c688032e733234c1f95`；compare **1 ahead / 0 behind**，110个变更文件。该分支由原#554的110个变更blob选择性移植到最新main；唯一主线新增的outbox `.worker.lock`保留main版本，不覆盖。
+- 四条精确HEAD PR workflow全部SUCCESS：Core Run `53176540630` / Job `164670356086`，全仓 `3227 tests / OK`；U27通知安全 Run `53176540635` / Job `164670355961` SUCCESS；U28研究 Run `53176540654` / Job `164670356270`，全仓 `3227 tests / OK`、治理manifest 29 units / 0 errors / 2 warnings；Freshness Run `53176540632` / Job `164670356126` SUCCESS。
+- 这是新移植HEAD自身的验证；旧源PR #554的114db/3226回执只保留为历史，不能替代本HEAD验收。
+- 评分与准入口径保持：两个不同合格独立业务单元正式触发是基础特别推荐入口；不要求固定四周期或资金正向额外门槛。开放WHAT维度为未来评分对象，旧四周期/25分制仅历史兼容；G04动态评分仍未实现。未经认证的风险审核仍pending；raw-source lineage、历史回放、样本外验证和语义互补/冲突识别仍待实现。
+- PR #557仍Draft/Open；U31未注册、未调度、未部署、未生产运行；无跨仓自动拉取器/后台同步。本回执不代表生产验收。原PR #554保留为来源历史，避免重复合并。
+
+
+### U31主线候选文档同步后的精确HEAD回执（2027-01-02 +08）
+
+- 在首轮主线移植HEAD `dfe6347a952874f9ab992791a9b60bd9a6b6d24f`通过四条CI后，仅对PROGRESS、分支融合对账图、SYSTEM_OVERVIEW追加本节回执；当前文档同步HEAD为 `a4884be5fecebb189f2ef3bbc028592ae060ff54`，相对main `9b68f49daa5b396427fc0c688032e733234c1f95` 为4 ahead / 0 behind，代码和测试逻辑未变。
+- 该文档同步HEAD的四条PR workflow全部SUCCESS：Core Run `53176731580` / Job `164670960036`，全仓 `3227 tests / OK`；U27 Run `53176731523` / Job `164670959737` SUCCESS；U28 Run `53176731489` / Job `164670959553`，全仓 `3227 tests / OK`、manifest 29 units / 0 errors / 2 warnings；Freshness Run `53176731486` / Job `164670959922` SUCCESS。
+- 本节记录的是 `a4884be5...` 的历史精确HEAD回执；后续若再次追加文档，必须以GitHub PR #557实时HEAD和该HEAD的CI为当前事实，不能沿用本回执冒充后续HEAD验收。PR正文是最新分支HEAD与精确CI的当前交接入口。
+- U31仍为Draft候选，未注册、未调度、未部署、未生产运行；动态评分、历史回放、样本外验证、可信reviewer身份/证据正文认证、raw-source lineage和跨仓自动同步仍未完成。
+
+
+### 2027-01-02 当前主线候选复核：U31 #557 与 U13 #559
+
+**U31 #557 精确HEAD验收**
+- 实时PR回读确认：Draft/Open，HEAD `52e6772b8913fb8675a392888b2dfe00d47f0301`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，8 ahead / 0 behind，111 changed files。原#554保留为历史来源，不重复合并。
+- 精确HEAD四条PR工作流全部SUCCESS：Core `53177086926` / Job `164672107901`；U27 `53177086979` / Job `164672108367`；U28 `53177086945` / Job `164672108242`；Freshness `53177086913` / Job `164672107839`。
+- Core与U28日志均回读到 `Ran 3227 tests` / OK；U28治理manifest 29 units / 0 errors / 2 warnings。Freshness另有三次同HEAD审计运行成功（`53177481318`、`53177497317`、`53177508483`），不改变四条主验收口径。
+- 本候选通过代码/测试/分支新鲜度CI，不代表生产验收。动态评分、历史回放、样本外验证、可信reviewer身份与证据正文认证、raw-source lineage、语义互补/冲突识别、跨仓自动同步仍未完成；U31未注册/调度/部署/生产运行。
+
+**U13 #559 精确HEAD验收**
+- Draft/Open，HEAD `03b31dd23345dea61602fc0f764c8cace65d54a5`，base/main同为 `9b68f49daa5b396427fc0c688032e733234c1f95`，1 ahead / 0 behind，9 changed files。
+- Core `53177881282` / Job `164674595338`、U28 `53177881209` / Job `164674594885`、Freshness `53177881165` / Job `164674595277` 均SUCCESS；Core与U28全仓测试日志均为 `Ran 2980 tests` / OK；U28 manifest 29/0/2。该路径没有触发U27，不得写成四条CI全绿。
+- U13分母可信证据ID登记表默认空；任意非空自报字符串不能授权分母比例，故当前生产净额/成交额比仍UNKNOWN。净额窗口、方向、交易日完整性独立保留；未进行生产数据探测、写入或分母升级。
+
+以上是候选分支精确HEAD证据；保留此前历史回执，不把CI通过等同于合并、部署或真实数据验收。
+
+
+### U31事实血缘能力移植到当前mainline PR #557（2027-01-02）
+
+- 协作去重核验：全局学习索引已将PR #557（分支`integration/u31-unified-self-learning-mainline-20270102-r2`）登记为当前mainline候选，PR #554保留历史。PR #557以main `9b68f49daa5b396427fc0c688032e733234c1f95`为base，当前Draft/Open；其原始transplant和3227 tests精确HEAD成功回执属于移植前HEAD，不可外推到本轮增量。
+- 已把PR #554后续新增的事实血缘能力移植到PR #557当前候选，不另开第三条架构线：新增`ci/u31_fact_lineage.py`及`tests/test_u31_fact_lineage.py`；更新`ci/u31_resonance_evidence_matrix.py`和矩阵集成测试；同步唯一矩阵契约、跨单元架构、单元蓝图、总蓝图和SYSTEM_OVERVIEW。
+- 新逻辑仅核验公开fact_ref与本地已存储事实快照（存储层不可变性未验证）的SHA-256内容一致性；缺身份/版本、事实仓不可用、文件缺失或hash不符保持UNKNOWN。供应商/采集器身份和raw-source真实性仍未认证。
+- 来源独立性口径统一：source_ids/fact_ref字符串差异只保留为declared_reference_state；source_independence.state在供应商身份未认证前恒UNKNOWN。两个业务单元独立性与底层事实/供应商独立性继续分轴，不改变两单元正式触发基础特别推荐入口。
+- PR #557原精确HEAD `da48b126aa8be839b53f6fa7cb49e987a19396cd`的Core/U27/U28/Freshness均SUCCESS，Core与U28各3227 tests通过；本轮移植后HEAD已变化，必须等待新HEAD四条workflow重新验收。当前未把移植前3227 tests计为本轮通过。
+- PR #554分支保留历史，不继续在旧线堆叠；不关闭、不合并PR #554，也不改变PR #557 Draft状态。下一步只在PR #557当前mainline候选继续完成精确HEAD CI和文档/代码回读。
+
+
+### U31内部事实引用内容完整性验证器：最新精确HEAD回执（2027-01-02 +08）
+
+- PR #557当前HEAD `c6168f48b09f06d0fb394d1ce6f068d967a710d5`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，24 ahead / 0 behind。
+- 新增 `ci/u31_fact_lineage.py` 与7项回归测试，并接入 `ci/u31_resonance_evidence_matrix.py`。它将公开 `fact_ref` 与本地已存储facts快照（存储层不可变性未验证）按SHA-256内容哈希核对；覆盖payload篡改、旧版引用、事实库缺失、非法kind/date、gzip快照和引用元数据不一致。
+- 重要边界：这只证明内部fact_ref与本地快照内容一致；不认证供应商/采集器身份、原始来源真实性、数据授权或供应商独立性。返回字段仍明确为 `source_origin_authentication=not_connected`、`supplier_independence_state=unknown_not_authenticated`、`source_identity_state=declared_unverified，storage_immutability_state=not_verified`。不得把它写成raw-source lineage已完成。
+- 单元元数据分类只声明U31准入角色，不改上游业务评分/分析逻辑：例如U01为independent_business、U08为private、U13为evidence_only；U08私有资料仍排除。
+- 精确HEAD四条工作流全部SUCCESS：Core Run `53179952085` / Job `164681163284`；U27 `53179952076` / Job `164681163651`；U28 `53179952041` / Job `164681163089`；Freshness `53179952023` / Job `164681163101`。Core/U28均为 **3236 tests / OK**；U28 manifest 29 units / 0 errors / 2 warnings。
+- U31仍为Draft候选，未注册、未调度、未部署、未生产运行。动态评分计算、历史回放、样本外验证、可信reviewer身份/证据正文认证、供应商独立性和语义互补/冲突融合仍未完成。
+
+
+### U31 fact-lineage范围误报修复与最新精确HEAD（2027-01-02 +08）
+
+- 当前PR #557 HEAD `8f4fce48e99aeac03189e577c096965b4ed76a3a`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，28 ahead / 0 behind。
+- Core `53182139849` / Job `164688067484`、U27 `53182139880` / Job `164688067420`、U28 `53182139871` / Job `164688067370`、Freshness `53182140044` / Job `164688068363` 全部SUCCESS；Core/U28各3236 tests / OK；manifest 29/0/2。
+- Fact-lineage只验证本地已存储快照在读取时的SHA-256内容一致性；`verification_scope=local_stored_fact_snapshot_sha256_content_only`，`storage_immutability_state=not_verified`；不证明存储不可变、供应商/采集器身份、raw-source真实性或供应商独立性。
+- fd673旧HEAD的唯一失败是合同测试仍断言旧“不可变事实快照”文案；更新为语义字段断言后，8f4fce全绿。根因和预防已写入ERRORS.md、SUGGESTIONS.md及AGENTS.md。
+
+
+### U31主线治理闭环最终回执（2027-01-02 +08）
+
+- 当前PR #557 HEAD `abd04a5bae1f24591e84e1631ce89b76af92c4d2`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，30 ahead / 0 behind。
+- 五条精确HEAD工作流全部SUCCESS：Core `53182604090` / Job `164689552369`（3237 tests / OK）；U27 `53182604099` / Job `164689552159`；U28 `53182604082` / Job `164689552057`（preflight + manifest成功）；Freshness `53182604240` / Job `164689553871`；Error fingerprint map `53182604086` / Job `164689551968`。U28 manifest 29 units / 0 errors / 2 warnings。
+- E-178：旧文案测试断言已修复；E-179：ERRORS blob SHA、fingerprint map、AGENTS/selfcheck/preflight marker闭环已修复；两项错误均有最终精确HEAD验证记录。
+- Fact-lineage仍仅为本地已存储快照内容SHA-256核对；存储层不可变性未验证，供应商/采集器/raw-source真实性及供应商独立性未认证。
+- PR #557保持Draft/Open；U31未注册、调度、部署或生产运行。动态评分、历史回放、样本外验证、可信风险审核、语义理由融合仍未完成。
+
+
+## 2027-01-02｜U31主线候选与多AI协作规则续接回执
+
+- **当前主线基线**：main `9b68f49daa5b396427fc0c688032e733234c1f95`；U31候选PR #557分支 `integration/u31-unified-self-learning-mainline-20270102-r2`，HEAD `195861a49a3ac3c041da679ba442d4c053490731`，compare 32 ahead / 0 behind，120 changed files；PR Draft/Open，未合并。
+- **精确HEAD CI**：unit-tests Run `53208920822` / Job `164772978379`，3,237 tests / OK；receipt-lineage Run `53208920823` / Job `164772978491`；notification-safety Run `53208920820` / Job `164772978378`；fingerprint-map Run `53208920833` / Job `164772978638`；freshness/PR inventory Run `53208920931` / Job `164772978600`。五项均SUCCESS；manifest 29 units / 0 errors / 2 warnings。
+- **治理规则续接**：最新提交 `195861a49a3ac3c041da679ba442d4c053490731` 新增 `MULTI_AI_OPEN_COLLABORATION_WRITE_SCOPE_001`，已接入AGENTS、启动自检、preflight必需标记与负向测试。多AI/多平台/多窗口/多线并行开放；仅同一共享文件或不可分割写入范围设单一协调写入责任人，不得将文件级冲突扩大成任务级单AI限制。
+- **PR #549去重状态**：#549的四文件治理贡献与#557最新规则功能重叠，但#549分支相对当前main为diverged（审查时4 ahead / 13 behind），另包含生成文件 `reports/notifications/outbox/.worker.lock`。不整支合并、不批量关闭；保留PR历史，待逐文件Blob/语义/依赖审查确认独有增量后再决定交接。
+- **独立并行候选**：#558 U14 provider-probe manual gate：13 files，精确HEAD相关CI成功，2,979 tests / OK；#559 U13 denominator evidence gate：9 files，Core/U28/Freshness成功，2,980 tests / OK；#560 U14 index-series identity normalizer：6 files，unit-tests/Freshness成功，2,975 tests / OK。三项职责独立，不因U31整合而丢弃；共享fixture文件需按Blob SHA和base同步，避免重复覆盖。
+- **未完成边界**：U31仍未注册、未调度、未部署、未生产运行。动态WHAT评分、历史回放/样本外验证、可信reviewer身份与证据正文验证、供应商/采集器/raw-source真实性、语义互补/冲突识别、跨仓自动拉取/后台同步仍未完成或UNKNOWN。没有改main、没有合并PR、没有dispatch/rerun、没有改生产cron/Secret/Runner/通知/交易策略/U08私有数据。
+
+
+## 2027-01-02｜主线最新合并与U31候选同步复核
+
+### 主线基线与单元注册状态
+- 当前main：`84ed668df1f23ae5822bd5db1376c7d32eef4064`；runtime-data：`6112b58a2be6cffc9484484cb3d08c25e9b83909`。
+- 主线注册表仍为U01–U29，共29个已注册单元。U30代码和专项研究在main，但未加入registry、未加入正式调度组、未生产运行；U31的目标架构和31单元演进材料在当前候选PR #557，尚未进入main权威蓝图/注册表。不能把目标架构、候选CI或PR数量当作上线单元数。
+- main的`docs/blueprint.md`仍以U01–U29及U30研究/准入为现行内容；U31跨单元提炼、开放WHAT维度、两独立合格单元正式触发的基础特别推荐规则，当前在PR #557候选蓝图中，未合入main。
+
+### 已进入main的新能力（由其他协作者合并）
+- PR #562 merge `0b7615f152318c483235d55034caa13cb38d07a8`：U13成交额分母证据登记/质量合同、U13板块资金抓取状态公开、U14指数身份一致性比较、U14手动权限探针门与测试夹具/学习记录进入main。
+- PR #564 merge `84ed668df1f23ae5822bd5db1376c7d32eef4064`：U26增加3/5/10/20交易日review-only候选路径；原60日成熟标签与策略不变。U13/U14/U26的这部分能力已进入main，不再从旧候选分支重复移植。
+- U14 provider probe仍是默认关闭的手动权限门，不等于书面数据授权，也没有执行在线probe；U13资金端点授权必须独立核验，不能借用U14 gate。
+
+### U31当前唯一整合候选
+- PR #557 HEAD `2cefa7be94b1a404c2a5d1b8ee8e0d094a13ff7a`，相对当前main `84ed668...` 为35 ahead / 0 behind，117个当前净变更路径，Draft/Open，未合并。
+- 五条精确HEAD工作流全部SUCCESS：Core Run `53212010075` / Job `164782811989`；U28 Run `53212010029` / Job `164782811766`；U27 Run `53212010045` / Job `164782812010`；Error fingerprint Run `53212010093` / Job `164782812677`；Freshness Run `53212010052`。Core与U28各 `3256 tests / OK`，manifest `29 units / 0 errors / 2 warnings`；开放多AI规则回归测试明确通过。
+- 已把U13/U14/U26最新main变更与U31独立元数据做最小合并：U13声明`evidence_only`，U26声明`support_only`；不改两单元自身研究、评分、结论或60日成熟语义。U14权限门与U31开放协作/事实血缘规则同时保留在AGENTS、启动自检、preflight和workflow入口。
+- `MULTI_AI_OPEN_COLLABORATION_WRITE_SCOPE_001`已进入候选AGENTS、启动自检、preflight必需标记及负向测试：多AI/多平台/多窗口/多线研究、设计、编码、测试、审查均开放；仅同一共享文件/不可分割写入范围设单一协调写入者，不得把文件级冲突扩大成任务级单AI限制。原PR #549关闭为superseded/unmerged，贡献已移植，分支和历史保留。
+- U31仍未注册、未调度、未部署、未生产运行。动态WHAT正式评分、权重/交互增量验证、历史回放/样本外、可信reviewer身份和证据正文验证、供应商/采集器/raw-source真实性、语义互补/冲突识别、跨仓自动拉取/后台同步均未完成或UNKNOWN。
+
+### U30、U26及U14文档候选
+- U30唯一综合候选PR #527 HEAD `c2df9a02b1b0ce3174a23b265abb2c3a6d464906`；相对当前main为19 ahead / 60 behind，19个变更文件。旧HEAD的108项U30专项/3014项全仓测试仅作历史证据。U30与U31共同修改`core/pool.py`，须先由单一写入者合并U30专用schema与U31理由元数据，再刷新#527并重跑精确HEAD CI；不得整文件覆盖。U30未注册/未调度/未生产运行，PIT/授权/真实运行回执仍是准入条件。
+- U26短周期代码已由#564进入main；旧PR #526关闭为superseded/unmerged。当前真实案例库仍有143例、134例insufficient、9例pending、0例成熟，3/5/10/20日完整结果样本均为0；因此review候选机制虽已具备，当前没有可用完整短周期结果，不等于策略已获得回测验证。
+- U14历史指数基准来源权利说明PR #528仍为单文档候选，HEAD `44bb2833eb9d458fce521bd759a50ff1dffc2086`，相对main 2 ahead / 0 behind；授权未核实前不发起provider请求、不写生产facts。
+
+### 最新真实数据与运行边界
+- runtime-data最新有效自然市场数据仍截至2026-12-31；2027-01-01与2027-01-02的intraday/afterhours/watchdog记录因non-trading而skipped、receipts为空，不能宣称有新交易日数据。
+- U13最新有效盘中回执：49个目标、47个覆盖；3/5/10/20日窗口各13个complete；完整provider timestamp为0、date-only 6000、unclassified 4202；行业板块覆盖0/49，板块抓取状态曾为`board_list_failed`。新代码只公开状态，不补造事实。
+- U14最新有效回执：5586个标的；provider source_timestamp缺失、market_all.data_date为null、写入0；指数身份规范化代码通过不等于生产五指数日K、PIT覆盖或授权已具备。
+- U26最新afterhours账本：143例、0例成熟、9例pending、134例insufficient；3/5/10/20/60日complete horizon均为0。缺少U14历史指数事实是主要原因之一。
+- U27报告链路有生成回执，但最近盘后记录的notification_report outbox为`not_queued/report_window_expired`；provider接受、outbox入队与用户设备实收仍须分层核验。
+
+### 去重与协作状态
+- 已关闭为superseded/unmerged且保留历史的重复候选：#512/#515/#517/#522（U30子任务与旧整合）；#521/#525（旧蓝图/矩阵候选）；#523（U26旧基线）；#524（U14旧单文档）；#553（U14旧身份规范化）；#518（U14旧权限gate）；#549（开放多AI规则已移植）；#526（U26代码已由#564合入）。PR #530已由协作者关闭为superseded，功能由#562合入。
+- U31历史来源分支#532–#551按分支融合图保留贡献历史，不作为并列现行架构，不批量关闭；#557是唯一当前U31整合候选。当前主仓open PR数量43，包含阶段历史/独立研究分支，不能作为完成率指标。
+- 中央学习仓PR #197仍独立Draft/Open；此前四条CI成功，但Cloudflare Preview仍FAILED/NOT DEPLOYED；跨仓自动puller/runtime hook没有真实运行证据。
+- 本次仅更新候选分支文档和验证，不合并PR、不注册/调度/部署U30/U31、不改生产cron/Secret/Runner/通知/交易策略、不写runtime-data或U08私有数据。

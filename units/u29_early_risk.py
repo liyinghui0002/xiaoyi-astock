@@ -125,6 +125,7 @@ def build_observations(source_records: dict[str, dict[str, Any]],
 
 
 class U29EarlyRisk(UnitBase):
+    u31_eligibility_class = "risk_only"
     unit_id = "u29_early_risk"
     name = "上市公司异常经营与重大风险早期观察"
     cycle = "daily"

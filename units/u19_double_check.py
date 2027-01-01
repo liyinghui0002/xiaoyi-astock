@@ -44,6 +44,7 @@ def _read_paired_fallback_net_map(mapping: dict) -> dict:
 
 
 class U19DoubleCheck(UnitBase):
+    u31_eligibility_class = "verification_only"
     unit_id = "u19_double_check"
     name = "二次扫描与复核单元"
     cycle = "intraday"

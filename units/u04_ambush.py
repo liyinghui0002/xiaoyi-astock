@@ -14,6 +14,7 @@ def _c(x, lo=0.0, hi=1.0):
 
 
 class U04Ambush(UnitBase):
+    u31_eligibility_class = "independent_business"
     unit_id = "u04_ambush"
     name = "潜伏机会策略单元"
     cycle = "daily"
