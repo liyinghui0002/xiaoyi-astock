@@ -1,8 +1,8 @@
 # 小艺选股31单元整体进化蓝图补充稿（候选）
 
 > 日期：2027-01-01  
-> 状态：候选蓝图补充稿，随 PR #521 分支提交；尚未合并，不替代 `docs/blueprint.md` 权威母版。  
-> 基线：main `310e863b8c1a225caddb9a4dbf4054f322925a10`（初稿基线；当前主线见文末「2027-01-01 当前主线同步说明」的 `83003004076ce72e877394e88519aa2b8c2ac612`）。  
+> 状态：候选蓝图补充稿，随 PR #525 分支 docs/31-unit-system-evolution-audit-20270101-r2 提交；尚未合并，不替代 `docs/blueprint.md` 权威母版。  
+> 当前基线：main `1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`；PR #525 branch `docs/31-unit-system-evolution-audit-20270101-r2`；PR最新HEAD以GitHub实时元数据为准。  
 > 本稿性质：在原业务蓝图之上做增量升级，不重写既有成熟设计，不改变生产行为。
 
 > **【混元英钊｜Owner 最高优先级红线 M-00｜2027-01-01 07:47 +08】**
