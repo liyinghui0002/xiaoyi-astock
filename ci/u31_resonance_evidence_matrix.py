@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import gzip
+import importlib
 import json
 import sys
 from collections import defaultdict
@@ -54,7 +55,6 @@ PICK_BOXES = (
 )
 STRONG_BOXES = frozenset({"recommend", "candidate", "confirmed", "active"})
 NEGATIVE_BOXES = ("doubted",)
-EXCLUDED_UNITS = frozenset({"u08_position_t"})
 
 MATRIX_STATES = (
     "date_unspecified", "invalid_date", "invalid_review_lag", "no_outputs",
@@ -216,23 +216,63 @@ def _valid_date(value: str | None) -> bool:
         return False
 
 
+def _authoritative_unit_scope() -> tuple[set[str], set[str], str]:
+    """Read registered IDs and privacy exclusions from their existing authorities.
+
+    Import by module name so this read-only consumer does not duplicate either
+    roster. Any missing/malformed authority fails closed for input eligibility.
+    """
+    try:
+        unit_map = getattr(importlib.import_module("registry"), "UNITS", None)
+        if not isinstance(unit_map, dict) or not unit_map:
+            return set(), set(), "unit_registry_unavailable"
+        registered = {
+            key for key, cls in unit_map.items()
+            if isinstance(key, str) and key and getattr(cls, "unit_id", None) == key
+        }
+        if not registered:
+            return set(), set(), "unit_registry_invalid"
+        excluded_raw = getattr(importlib.import_module("ci.snapshot"), "EXCLUDE_UNITS", None)
+        if not isinstance(excluded_raw, (set, frozenset, list, tuple)):
+            return set(), set(), "privacy_exclusion_unavailable"
+        excluded = {value for value in excluded_raw if isinstance(value, str) and value}
+        return registered, excluded, "authoritative_scope_ready"
+    except Exception:  # noqa: BLE001 - absent authority must never widen input scope
+        return set(), set(), "authoritative_scope_unavailable"
+
+
 def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     documents: list[dict[str, Any]] = []
+    registered_ids, excluded_ids, scope_state = _authoritative_unit_scope()
     meta: dict[str, Any] = {
         "outputs_dir": str(outputs_dir),
         "units_loaded": [], "units_skipped_date": [],
-        "units_excluded": [], "files_seen": 0,
+        "units_excluded": [], "units_unregistered": [],
+        "units_rejected_identity": [], "units_rejected_symlink": [],
+        "files_seen": 0, "authoritative_scope_state": scope_state,
+        "registered_unit_count": len(registered_ids),
     }
-    if not outputs_dir.is_dir():
+    if scope_state != "authoritative_scope_ready" or not outputs_dir.is_dir():
         return documents, meta
     for path in sorted(outputs_dir.glob("*/latest.json")):
         meta["files_seen"] += 1
         unit_id = path.parent.name
-        if unit_id in EXCLUDED_UNITS:
+        if path.is_symlink() or path.parent.is_symlink():
+            meta["units_rejected_symlink"].append(unit_id)
+            continue
+        if unit_id in excluded_ids:
             meta["units_excluded"].append(unit_id)
+            continue
+        if unit_id not in registered_ids:
+            meta["units_unregistered"].append(unit_id)
             continue
         doc = _load_json(path)
         if doc is None:
+            continue
+        # Directory identity is only a locator. The published document must
+        # independently declare the same authoritative unit ID.
+        if doc.get("unit_id") != unit_id:
+            meta["units_rejected_identity"].append(unit_id)
             continue
         if str(doc.get("data_date") or "") != data_date:
             meta["units_skipped_date"].append(unit_id)
@@ -248,7 +288,9 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
             "payload": payload,
         })
         meta["units_loaded"].append(unit_id)
-    for key in ("units_loaded", "units_skipped_date", "units_excluded"):
+    for key in ("units_loaded", "units_skipped_date", "units_excluded",
+                "units_unregistered", "units_rejected_identity",
+                "units_rejected_symlink"):
         meta[key] = sorted(set(meta[key]))
     return documents, meta
 
