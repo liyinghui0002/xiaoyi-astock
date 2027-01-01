@@ -15,3 +15,5 @@ Date, freshness, expiry, and session-boundary tests must not inherit the wall cl
 - `test_override_force_closed`: change the fixture expiry from 2026-12-31 to 2999-12-31 so the forced closure remains active independent of current date.
 - `test_outputs_plan_strong_boxes_with_reason` and `test_outputs_emit_keeps_reason_in_extra`: pin `today=2026-12-31` to match their 2026-12-28 historical output and three-day freshness window.
 - Only test fixtures changed; production calendar, freshness logic, recommendation logic, provider, runtime-data and scheduling are untouched.
+
+- For receipt-delta tests with a fixed `post_merge_since` and rolling `days` window, keep fixture `started_at` safely inside the window (or inject/freeze the clock); do not pin a timestamp at the moving cutoff boundary. The 2027-01-02 repair moves the synthetic receipt from 2026-12-30 to 2027-01-01 so the intended post-boundary receipt remains in the three-day sample.
