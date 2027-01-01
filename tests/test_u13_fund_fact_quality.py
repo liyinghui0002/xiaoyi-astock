@@ -213,9 +213,11 @@ class WindowQualityTests(unittest.TestCase):
 
     def test_complete_window_exposes_bounds_slope_and_momentum(self):
         rows = self._rows()
-        result = aggregate_fund_flow_windows(
-            rows, "2024-08-05T23:59:59+08:00",
-            expected_trading_days=[row["data_date"] for row in rows])
+        with patch("units.u13_fund_flow_windows.VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS",
+                   frozenset(("fixture_verified_cny",))):
+            result = aggregate_fund_flow_windows(
+                rows, "2024-08-05T23:59:59+08:00",
+                expected_trading_days=[row["data_date"] for row in rows])
         window = result["windows"]["5"]
         self.assertEqual(window["window_start_date"], rows[0]["data_date"])
         self.assertEqual(window["window_end_date"], rows[-1]["data_date"])
