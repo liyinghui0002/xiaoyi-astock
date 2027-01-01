@@ -171,7 +171,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 | P2 | 成员时间来源与有效区间schema（不含采集/持久化） | provider_data_date、source_timestamp、source_available_at、collected_at、first_seen_at/last_seen_at、valid_from/valid_to；禁止由采集时间推断成员生效时间 | 新增纯函数 evaluate_membership_temporal_provenance 与15项schema回归测试；当前Sina快照仍UNKNOWN/NON_PIT；许可未核实，持续采集/归档/持久化仍暂停 |
 | P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | U13公开3/5/10/20窗口只读消费端已接线；U14 K线响应矩阵现已通过PR #467接入分析链路，只读manifest索引的个股K线与上证基准事实，不取数/回填；当前U14 manifest只含股票、缺sh000001日K基准，真实矩阵窗口保持UNKNOWN；公开历史重建与保守EOD代理不构成严格PIT，完整资金—价格矩阵未成立 |
 | P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | PR #359已合入并通过当时精确HEAD CI；公开候选角色状态逻辑已实现，但U30未注册/未运行，真实运行态历史尚未产生 |
-| P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 共享PIT引擎核心已由PR #391合入main（merge `e795b879ac3de91a6a6de917ce78c52a124cd208`；源HEAD `1c6c964`；2311 tests / OK、manifest 29/0/2、Freshness SUCCESS）；仅引擎核心，不含账本/适配器/U30接线。PR #38旧分支已有E-101追加侧tamper校验/LOCK_EX修复但未入main；PR #396已合入main，补齐load端LOCK_SH、整本fail-closed和JSONL末行分隔符恢复（2324全量测试/10项ledger专项测试通过）；未移植旧U26身份键/生产接线。U30 adapter仍受当前ReplayContext缺少evidence_mode、UnitStore事件时间未使用replay as_of的兼容问题阻塞；P2/P3可信PIT数据资格仍未满足 |
+| P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 共享PIT引擎、OutcomeLedger和DataMode-aware adapter已分别由PR #391/#396/#403合入main；PR #399已分离replay event_time/collected_at并修复ReplayContext as_of映射；未移植旧U26身份键/生产接线。前向结果标签生成器仅作为独立outcome-only研究helper，代理入场不证明真实成交，`pit_eligible`仍为false；P2/P3可信PIT数据资格仍未满足 |
 | P6 | 独立mode=test试运行 | 独立状态目录、来源质量、连续运行和回执完整 | PR #364已通过CI执行U30CrossBoard(mode=test)合成fixture生命周期两次（临时state.test.sqlite/POOL_TEST）；首次newly_observed、二次role_expanded；1638 tests / OK。证明U30类本身可在合成输入下完成隔离运行、读取公开U13/U01/U02/U03输出并两次发布；不是实时数据/自然调度/生产运行；U30仍未注册/调度 |
 | P7 | 生产接线评审 | 证明增量价值、权限/隐私/数据质量、CI与Owner单独批准 | 未开始 |
 
@@ -667,10 +667,10 @@ U30的3/5/10/20日价格响应窗口不能仅凭基准K线“有N+1条记录”�
 - 该发布契约不改变U13/U14来源、不提升PIT、不产生综合分数/排名/投票/交易信号，也不注册或调度U30。
 
 
-### 30.13 U30诊断矩阵的共享池发布契约（2027-01-01）
+### 30.14 前向结果标签生成器（2027-01-02）
 
-- `price_response_matrix` 与 `fund_price_cross_validation` 不再只停留在 `analyze_u30_inputs()` 的内存结果；`U30CrossBoard.analyze()` 将两者显式挂入公开 `publish` payload。
-- 价格矩阵同时保留逐板块 `board_context`、`relative_comparison_status` 与逐板块超额差，避免混合行业/概念均值修正只在内存中生效。
-- `core.pool.safe_public_payload()` 仅开放明确的矩阵字段、3/5/10/20窗口键和受控嵌套字段；未知字段仍剔除。
-- `UnitBase.run → pool.publish → safe_public_payload → read_output` 端到端测试验证诊断矩阵与龙头观察连续性元数据实际可被消费者读取，同时验证未授权字段仍被过滤。
-- 该发布契约不改变U13/U14来源、不提升PIT、不产生综合分数/排名/投票/交易信号，也不注册或调度U30。
+- 复用已合入main的PITBacktestEngine、OutcomeLabel、DataMode和成熟度校验；只新增独立 `research/pit_backtest/outcome_labels.py` 纯函数，不复制引擎/账本/adapter。
+- 决策时间冻结在次交易日09:30–09:35；无分钟成交执行证据时只使用该日收盘价作为明确的代理入场，`entry_execution_is_proxy=true`、`actual_fill_proven=false`。
+- 结果窗口从随后交易日09:30开始，计算1/3/5/10/20交易日收益、MFE、MAE；标签成熟时间为结果区间结束后的下一交易日09:30。
+- 交易日历必须递增且唯一；缺失中间bar不跳过；时间戳无时区、价格非有限/非正、OHLC不一致均fail-closed。
+- 输出严格outcome-only，`not_passed_to_strategy=true`；不修改策略features、权重、阈值、推荐或交易行为。该helper不证明真实成交、source_available_at或provider许可，U30 `pit_eligible`仍保持false。
