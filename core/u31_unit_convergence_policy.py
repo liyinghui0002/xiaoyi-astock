@@ -7,6 +7,7 @@ from typing import Any
 def classify_u31_unit_convergence(
     unit_assessments: list[dict[str, Any]] | None,
     *,
+    risk_review_verified: bool = False,
     major_risk: bool = False,
     key_counterevidence: bool = False,
     complementary_reasons_verified: bool = False,
@@ -68,6 +69,8 @@ def classify_u31_unit_convergence(
         tier, reason = "not_recommended", "vetoed_by_material_risk_or_counterevidence"
     elif count < 2:
         tier, reason = "not_recommended", "fewer_than_two_distinct_formal_business_units"
+    elif not risk_review_verified:
+        tier, reason = "special_pending_risk_review", "two_unit_convergence_found_but_risk_review_not_verified"
     elif (count >= 4 and complementary_reasons_verified
           and independent_fact_sources_verified and market_acceptance_verified
           and strong_capital_verified and technical_response_verified
@@ -94,6 +97,7 @@ def classify_u31_unit_convergence(
         "strong_capital_verified": bool(strong_capital_verified),
         "technical_response_verified": bool(technical_response_verified),
         "historical_validation_passed": bool(historical_validation_passed),
+        "risk_review_verified": bool(risk_review_verified),
         "veto_reasons": veto,
         "upstream_modified": False,
         "score_calculated": False,
