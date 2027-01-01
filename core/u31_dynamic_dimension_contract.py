@@ -140,14 +140,26 @@ def validate_dimension_definition(row: Any) -> dict[str, Any]:
     receipt_errors = _validation_receipt_errors(row.get("validation_receipt"))
     if row.get("status") == "validated":
         errors.extend(receipt_errors)
-    scoring_eligible = (
+    receipt_structurally_complete = not receipt_errors
+    structurally_validated = (
         row.get("status") == "validated"
-        and not receipt_errors
+        and receipt_structurally_complete
         and not errors
     )
+    scoring_blockers: list[str] = []
+    if row.get("status") != "validated":
+        scoring_blockers.append("dimension_not_validated")
+    if receipt_errors:
+        scoring_blockers.append("validation_receipt_not_structurally_complete")
+    if structurally_validated:
+        scoring_blockers.append("validation_receipt_authentication_unavailable")
     return {
         "valid": not errors,
-        "formal_scoring_eligible": scoring_eligible,
+        "structurally_validated": structurally_validated,
+        "validation_receipt_structurally_complete": receipt_structurally_complete,
+        "validation_receipt_authenticated": False,
+        "formal_scoring_eligible": False,
+        "scoring_blockers": sorted(set(scoring_blockers)),
         "dimension_id": row.get("dimension_id") if _text(row.get("dimension_id")) else None,
         "version": row.get("version") if _text(row.get("version")) else None,
         "status": row.get("status") if isinstance(row.get("status"), str) and row.get("status") in DIMENSION_STATUSES else "unknown",
@@ -224,18 +236,35 @@ def validate_dimension_interaction(row: Any) -> dict[str, Any]:
         and bool(ids)
         and all(_string_list(evidence_map.get(dimension_id)) for dimension_id in ids)
     )
+    receipt_structurally_complete = not receipt_errors
+    structurally_validated = (
+        row.get("status") == "validated"
+        and receipt_structurally_complete
+        and not errors
+    )
+    scoring_blockers: list[str] = []
+    if row.get("status") != "validated":
+        scoring_blockers.append("interaction_not_validated")
+    if receipt_errors:
+        scoring_blockers.append("validation_receipt_not_structurally_complete")
+    if structurally_validated:
+        scoring_blockers.append("validation_receipt_authentication_unavailable")
     return {
         "valid": not errors,
-        "formal_scoring_eligible": (
-            row.get("status") == "validated" and not errors
-        ),
+        "structurally_validated": structurally_validated,
+        "validation_receipt_structurally_complete": receipt_structurally_complete,
+        "validation_receipt_authenticated": False,
+        "formal_scoring_eligible": False,
+        "scoring_blockers": sorted(set(scoring_blockers)),
         "interaction_id": row.get("interaction_id") if _text(row.get("interaction_id")) else None,
-        "evidence_state": "observed" if endpoint_evidence_present and bool(lineage_ids) else "unknown",
+        "evidence_state": "referenced_not_authenticated" if endpoint_evidence_present and bool(lineage_ids) else "unknown",
+        "source_lineage_authenticated": False,
         "time_alignment_state": alignment.get("state") if isinstance(alignment, dict) else "unknown",
         "incremental_value_state": value.get("state") if isinstance(value, dict) else "unknown",
-        "errors": sorted(set(errors)),
+        "incremental_value_verified": False,
         "causality_inferred": False,
         "score_calculated": False,
+        "errors": sorted(set(errors)),
     }
 
 
@@ -302,10 +331,16 @@ def validate_dimension_registry(registry: Any) -> dict[str, Any]:
         "validated_dimension_count": sum(
             1 for result in checked_dimensions if result["formal_scoring_eligible"]
         ),
+        "structurally_validated_dimension_count": sum(
+            1 for result in checked_dimensions if result.get("structurally_validated") is True
+        ),
         "interaction_count": len(interactions),
         "interaction_version_count": len(interaction_keys),
         "validated_interaction_count": sum(
             1 for result in checked_interactions if result["formal_scoring_eligible"]
+        ),
+        "structurally_validated_interaction_count": sum(
+            1 for result in checked_interactions if result.get("structurally_validated") is True
         ),
         "dimensions": checked_dimensions,
         "interactions": checked_interactions,
@@ -382,7 +417,7 @@ def validate_dimension_assessment(assessment: Any, registry: Any) -> dict[str, A
         isinstance(score, bool) or not isinstance(score, (int, float))
     ):
         errors.append("assessment_score_invalid")
-    eligible = (
+    assessment_structurally_complete = (
         definition is not None
         and definition.get("status") == "validated"
         and not _validation_receipt_errors(definition.get("validation_receipt"))
@@ -395,12 +430,27 @@ def validate_dimension_assessment(assessment: Any, registry: Any) -> dict[str, A
         and why_ok
         and not errors
     )
-    if score is not None and not eligible:
+    if score is not None and not assessment_structurally_complete:
         errors.append("unvalidated_or_unknown_dimension_cannot_score")
-        eligible = False
+    elif score is not None:
+        errors.append("assessment_score_requires_authenticated_validation_and_lineage")
+    scoring_blockers = (
+        [
+            "validation_receipt_authentication_unavailable",
+            "fact_authenticity_not_verified",
+            "source_lineage_not_authenticated",
+        ]
+        if assessment_structurally_complete
+        else ["assessment_structure_incomplete"]
+    )
     return {
         "valid": not errors,
-        "formal_scoring_eligible": eligible,
+        "assessment_structurally_complete": assessment_structurally_complete,
+        "validation_receipt_authenticated": False,
+        "fact_authenticity_verified": False,
+        "source_lineage_authenticated": False,
+        "formal_scoring_eligible": False,
+        "scoring_blockers": scoring_blockers,
         "dimension_id": dimension_id if _text(dimension_id) else None,
         "version": version if _text(version) else None,
         "state": state if isinstance(state, str) and state in ASSESSMENT_STATES else "unknown",
