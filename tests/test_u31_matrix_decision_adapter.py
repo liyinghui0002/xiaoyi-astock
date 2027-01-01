@@ -164,20 +164,44 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertFalse(r["ranking"])
         self.assertFalse(r["upstream_modified"])
 
-    def test_matrix_orchestration_accepts_explicit_per_symbol_risk_receipt(self):
+    def test_schema_valid_but_unauthenticated_risk_receipt_stays_pending(self):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
         r = evaluate_u31_matrix_candidates(
             m, registry("u05_ecosystem", "u06_demon_radar"),
             risk_reviews={"sz000001": {
                 "verified": True, "review_id": "u31-risk-001",
-                "reviewer_id": "u31-risk-reviewer", "data_date": "2026-12-31",
-                "evidence_refs": ["risk-fact:2026-12-31"],
+                "reviewer_id": "self-asserted-reviewer", "data_date": "2026-12-31",
+                "evidence_refs": ["nonexistent-or-unverified-ref"],
+                "major_risk": False, "key_counterevidence": False,
             }},
         )
-        self.assertEqual(r["candidates"][0]["tier"], "special")
-        self.assertTrue(r["candidates"][0]["risk_review_verified"])
+        self.assertEqual(r["candidates"][0]["tier"], "special_pending_risk_review")
+        self.assertFalse(r["candidates"][0]["risk_review_verified"])
         self.assertEqual(r["candidates"][0]["risk_review_state"],
-                         "schema_valid_not_independently_authenticated")
+                         "schema_valid_pending_authentication")
+
+    def test_non_boolean_risk_flags_cannot_clear_pending(self):
+        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        for bad_value in ("true", "false", 1, 0, None):
+            with self.subTest(bad_value=bad_value):
+                r = evaluate_u31_matrix_candidates(
+                    m, registry("u05_ecosystem", "u06_demon_radar"),
+                    risk_reviews={"sz000001": {
+                        "verified": True, "review_id": "u31-risk-002",
+                        "reviewer_id": "self-asserted-reviewer",
+                        "data_date": "2026-12-31",
+                        "evidence_refs": ["risk-fact:2026-12-31"],
+                        "major_risk": bad_value, "key_counterevidence": False,
+                    }},
+                )
+                self.assertEqual(
+                    r["candidates"][0]["tier"], "special_pending_risk_review"
+                )
+                self.assertFalse(r["candidates"][0]["risk_review_verified"])
+                self.assertEqual(
+                    r["candidates"][0]["risk_review_state"],
+                    "invalid_risk_flag_type",
+                )
 
     def test_unproven_risk_receipt_cannot_clear_pending_state(self):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
