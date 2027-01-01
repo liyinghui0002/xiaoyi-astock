@@ -81,7 +81,7 @@
 
 - `amount_unit` 只证明资金净额 `net_amount` 的单位，不能自动证明 `turnover_amount` 的单位。
 - 成交额分母必须独立提供 `turnover_amount_unit`；只有明确为 `CNY`、带有非空 `turnover_amount_unit_evidence` 且成交额为有限正数时，才可计算 `net_pct_of_turnover`。
-- Eastmoney资金流接口的 `f64` 目前只保留为 `vendor_extra_f64` 原始候选字段；第三方资料虽有将其解释为总成交额的映射，但缺少供应商正式字段定义，维护型解析器也未将其纳入已确认字段。因此不得映射为 `turnover_amount`，不得标记为CNY，等待正式字段定义或独立同日同证券交叉验证。
+- 当前Eastmoney适配器仍按既有映射把接口 `f64` 暴露为旧字段 `turnover_amount`，但本项目没有供应商正式字段定义或独立同日同证券交叉验证证明其语义/单位。第三方资料虽有将其解释为总成交额的映射，维护型解析器也未将 `f64` 纳入已确认字段。本PR遵守既有边界，不改源适配器；只在窗口聚合层要求独立 `turnover_amount_unit=CNY` 与非空单位证据，因此该旧字段在缺少证据时不能进入分母计算。
 - Sina历史资金流没有可用成交额分母，必须保持 `turnover_amount=null`、单位未知；不得从新浪行情快照或其他日期/供应商拼接分母。
 - 历史旧记录若没有独立分母单位字段或单位证据，即使 `amount_unit=CNY`，也不得回填为已验证分母；净额窗口仍可完整，比例保持UNKNOWN。
 - 分母缺失、单位未知、单位不兼容或无效时，只降级成交额覆盖和比例，不影响已通过独立契约的净额窗口。
@@ -155,7 +155,7 @@
 ## 六、硬边界与状态分层
 
 - 不新建第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不进入评分、不改任何阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
-- 不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 的接口请求、采集频率、切分与重试策略；仅将语义/单位未证实的Eastmoney `f64` 从 `turnover_amount` 降级为 `vendor_extra_f64`，不把它用于派生指标。
+- 不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 的取数口径与上游字段映射；不改接口请求、采集频率、切分与重试策略。仅在窗口聚合层要求分母独立单位/证据，未证实的旧字段不参与比例计算。
 - 不 `run_now` / dispatch / rerun / cancel；不追改 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。
 - 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然运行回执 / 生产验收**互不冒充**：本契约存在不等于下一次自然 U13 运行已产出非零板块覆盖，也不等于板块窗口已连续可算。
 - `provider_date_only` 的上下界是「收盘 ~ 首次观察」的区间证据，不是精确发布时刻；`sign_only` 多源校验是分歧提示，不是对任一源的修正。
