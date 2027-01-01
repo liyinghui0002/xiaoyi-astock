@@ -827,6 +827,7 @@ def _fusion_evidence_for(symbol: str, views: dict[str, dict[str, Any]]) -> dict[
         entry: dict[str, Any] = {
             "unit_prefix": prefix,
             "unit_scope": doc.get("unit_scope"),
+            "data_date": doc.get("data_date"),
             "rule_id": doc.get("rule_id"),
             "state": "observed" if row else "not_observed",
             "does_not_change_attitude": True,
@@ -1106,7 +1107,16 @@ def build_matrix(outputs_dir: Path,
         result["status"] = "no_outputs"
         return result
     if not documents:
-        result["status"] = "date_mismatch_only"
+        if meta.get("outputs_root_state") != "verified":
+            result["status"] = str(meta.get("outputs_root_state") or "public_registry_unknown")
+        elif meta.get("units_invalid_contract") or meta.get("units_not_registered_public"):
+            result["status"] = "no_qualified_public_outputs"
+        else:
+            result["status"] = "date_mismatch_only"
+        if fusion_views:
+            result["fusion_views"]["unit_prefix_roster_state"] = (
+                "unknown" if meta.get("outputs_root_state") != "verified" else "verified"
+            )
         return result
     result["status"] = "matrix_ready"
 
@@ -1114,7 +1124,19 @@ def build_matrix(outputs_dir: Path,
     fusion_map, fusion_state = _fund_fusion_map(fund_fusion)
     result["inputs"]["fund_fusion_state"] = fusion_state
     result["inputs"]["fund_fusion_symbols"] = len(fusion_map)
-    view_maps, view_states = _fusion_view_map(fusion_views)
+    public_unit_ids = set(meta.get("registered_public_unit_ids") or [])
+    public_unit_map = _public_fusion_unit_map(public_unit_ids) if fusion_views else None
+    result["fusion_views"]["unit_prefix_roster"] = (
+        sorted(public_unit_map) if public_unit_map is not None else []
+    )
+    result["fusion_views"]["unit_prefix_roster_is_authoritative_roster"] = (
+        public_unit_map is not None
+    )
+    result["fusion_views"]["unit_prefix_roster_state"] = (
+        "verified" if public_unit_map is not None
+        else "unknown" if fusion_views else "not_loaded"
+    )
+    view_maps, view_states = _fusion_view_map(fusion_views, public_unit_map, data_date)
     result["fusion_views"]["views"] = view_states
     result["fusion_views"]["state"] = (
         "parallel_evidence_attached" if view_maps else
