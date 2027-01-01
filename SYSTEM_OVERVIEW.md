@@ -161,3 +161,105 @@ concurrency:
 ```
 
 GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生产workflow排队行为，需先评估Runner分钟、最大积压、超时、重复补跑与watchdog幂等，再单独提交PR并经Owner批准。本轮只记录风险与方案，**未修改生产workflow或cron**。
+
+## 8. U31最终跨单元精华提炼与特别推荐（目标架构，尚未注册）
+
+- **独特职责**：U31不是另一个专业选股单元，也不是简单投票器。各上游单元继续独立研究、独立评分、独立出票；U31在上游已发布后，跨单元保留原始理由、去重、提炼互补信息、识别冲突与风险，并形成只属于U31的综合解释、评分、排序和特别推荐。
+- **基础特别推荐**：同一股票至少两个不同、合格、独立业务职责单元正式触发，且无重大风险/关键反证否决，即输出基础特别推荐（special）。不要求两单元理由映射到不同四周期，不要求四周期先凑齐，也不要求底层事实来源不同。观察票不计；同一单元多理由/多票箱只计一个单元。
+- **独立性分轴**：业务单元身份/职责独立性决定是否算两个单元；理由方法独特性决定融合增量；供应商、raw-source lineage、时间窗独立性用于判断事实证据质量。不同单元可引用同一来源，但必须标记共享来源，不得虚增独立事实或置信度。
+- **单元资格元数据**：每个单元通过自身类元数据声明 `u31_eligibility_class`；仅 `independent_business` / `independent_research` 可提供正式票，其他上下文/证据/风险/观察/工具/私有角色不计票。`UnitBase`默认 `unknown`，未来单元显式声明后才动态纳入；角色声明不改变单元自身逻辑。正式票行还须通过 `U31_PUBLIC_UNIT_TICKET_ROW_001` 结构校验；该校验不替代事实真实性与raw-source lineage验证。当前U05是市场级 `ENV:MARKET` 上下文、U13是资金证据/观察输出，均不是个股正式票来源。
+- **动态维度支线**：未来U31评分使用开放演化的WHAT研究维度；WHEN/WHERE/WHY作为时间、来源血缘和解释元信息。旧四周期仅兼容，不固定4×25权重或基础门槛。
+- **等级增强**：3个及以上正式单元触发只是强化候选，仍须理由互补、市场接受度和事实质量/资金响应支持；最高层还须资金认可、技术响应、风险验证及历史回放/样本外验证。验证前标 experimental/unvalidated，不按单元数量机械升级。
+- **隔离边界**：只影响U31自身输出，不写回/覆盖/命令/门禁/阻塞/回流上游。动态发现全部已注册、独立业务职责且发布合格公开输出的单元，未来U32+自动纳入；U31自身和治理工具排除。U08私有持仓、账户、成本、数量、交易计划和内部结论不读取。
+- **当前真实状态**：main注册表仍为U01–U29；U31未注册/未调度/未部署/未生产验收。当前唯一主线候选为PR #557（Draft/Open）；PR #554保留为历史来源，不继续在旧分支堆叠。底层矩阵适配器已移除自报风险布尔绕过；风险身份/证据正文验证器未接入前始终pending。矩阵可按公开`fact_ref`的`fact_id`/`fact_version`核对本地已存储事实快照（存储层不可变性未验证）SHA-256，识别跨单元共享fact版本；这只证明内部引用与快照内容一致，不认证供应商/采集器身份或raw-source真实性。仅`source_ids`/字符串差异不得证明供应商独立。动态WHAT正式评分、历史回放/样本外仍未实现；PR #557已有3227 tests的精确HEAD成功回执，但本轮新增fact-lineage代码尚待新HEAD CI。候选CI不代表生产运行。
+
+**权威文档关系**：业务目标以 docs/blueprint.md §48.7 为准；字段/输入输出/原型限制以 docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md 为准；U31实施蓝图以 docs/unit_blueprints/U31-cross-unit-resonance.md 为准；演进任务与单元一览以 PR #525 的蓝图补充稿和改造矩阵为准，合并前不得冒充main现状。
+
+
+### 风险核验的负向保护语义（2027-01-01）
+
+两个不同合格业务单元正式触发同一标的，是基础特别推荐的充分正向入口；**风险核验不是额外正向门槛，也不能要求凑齐四周期**。但最终输出前必须明确风险核验状态：
+- risk_review_verified=True 且无重大风险/关键反证：输出基础特别推荐 special。
+- 风险核验尚未完成/状态UNKNOWN：保留两个单元共振事实，输出 special_pending_risk_review；不得把UNKNOWN当作无风险，也不得伪装成最终推荐。
+- 已确认重大风险或关键反证：U31自身输出 not_recommended/降级，并展示依据；不删除或改写上游推荐。
+这只是U31自己的负向保护，不影响上游独立出票。
+
+
+## 注册清单驱动的矩阵决策适配层（候选实现，2027-01-01）
+
+新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来U32+自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
+
+边界必须明确：
+- raw-source lineage仍为UNKNOWN；matrix source_refs不能冒充raw-source lineage，独立事实来源不虚增。
+- 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
+- 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
+- 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+## 9. 纵贯式自我学习系统（跨现有与未来全部单元）
+
+- 全局自我学习系统是元学习能力，贯穿当前及未来所有业务单元，持续了解各单元独立职责、研究方法、评分、接口、证据、协作依赖、运行结果、失败和版本演进，支持系统级复盘与优化。
+- 它不是新的业务单元，不取代U23—U26等既有模块，不成为中央评分器/调度器/业务门禁；每个小单元保留独立判断与控制权。
+- U31的研究档案只向全局自我学习系统开放，学习系统可按需只读索取；U31不向其他业务小单元分享内部研究资料，也不向上游写回。U31自己的特别推荐仍按业务输出交付。
+- 学习系统只读观察、归纳并提出候选改进；任何单元升级均由该单元按自身规则独立评估。学习系统不可用不得阻断业务。
+- A股专属策略、标的、交易和持仓知识留在业务域；中央全局学习库只接收经脱敏的可迁移通用方法和来源元数据；U08私有信息排除。
+- 当前U31→学习系统仅有契约候选，无跨仓运行时拉取器/自动同步；不得声称已自动接入。
+
+
+### U31当前分支与精确HEAD验收回执（2027-01-02 +08）
+
+- 当前PR #554分支HEAD：`114db318ece39fe9e830624be0b555023bc7e873`；base/main：`00af6a274ae45fbcc3dd6da7914ecffe1d8cbdd5`；compare **66 ahead / 0 behind**。
+- 与上一代码/测试HEAD `1cc4266828195136e8e216c3055ede29a7a4a847` 比较，后续7个提交仅改动PROGRESS、SYSTEM_OVERVIEW、U31架构/矩阵/蓝图、U31单元蓝图和分支融合对账图等文档；没有新增代码或测试逻辑。故明确区分：最后代码-bearing HEAD为1cc426；当前分支/最终精确CI HEAD为114db。
+- 四条绑定当前精确HEAD的PR workflow全部SUCCESS：Core Run `53174802991` / Job `164664855453`（全仓测试步骤SUCCESS）；U27通知安全 Run `53174802814` / Job `164664854462`；U28研究 Run `53174802939` / Job `164664854939`；Freshness Run `53174802815` / Job `164664855546`。
+- 全仓测试 `3226 tests`；动态维度契约26项、统一规则文档守卫11项、矩阵适配器27项通过；治理manifest 29 units / 0 errors / 2 warnings。
+- 当前评分口径为开放WHAT维度，旧四周期/25分制仅历史兼容；G03 10/30为描述性`evidence_observed`，G04动态评分仍`declared_only_not_implemented`。两个合格独立业务单元基础特别推荐入口未变；未认证风险线索不自动否决，风险审核未认证仍pending。
+- 未完成：动态评分计算、历史回放/样本外验证、可信reviewer身份与证据正文认证、raw-source lineage认证、语义互补/冲突识别、跨仓自动拉取器/后台同步。
+- 状态：PR #554仍Draft/Open；U31未注册、未调度、未部署、未生产运行。本回执仅证明候选分支CI，不代表生产验收。保留之前所有HEAD与回执作为历史，不覆盖。
+
+
+### U31最新主线候选精确HEAD回执（2027-01-02 +08）
+
+- 当前干净主线候选PR #557 HEAD：`dfe6347a952874f9ab992791a9b60bd9a6b6d24f`；base/main：`9b68f49daa5b396427fc0c688032e733234c1f95`；compare **1 ahead / 0 behind**，110个变更文件。该分支由原#554的110个变更blob选择性移植到最新main；唯一主线新增的outbox `.worker.lock`保留main版本，不覆盖。
+- 四条精确HEAD PR workflow全部SUCCESS：Core Run `53176540630` / Job `164670356086`，全仓 `3227 tests / OK`；U27通知安全 Run `53176540635` / Job `164670355961` SUCCESS；U28研究 Run `53176540654` / Job `164670356270`，全仓 `3227 tests / OK`、治理manifest 29 units / 0 errors / 2 warnings；Freshness Run `53176540632` / Job `164670356126` SUCCESS。
+- 这是新移植HEAD自身的验证；旧源PR #554的114db/3226回执只保留为历史，不能替代本HEAD验收。
+- 评分与准入口径保持：两个不同合格独立业务单元正式触发是基础特别推荐入口；不要求固定四周期或资金正向额外门槛。开放WHAT维度为未来评分对象，旧四周期/25分制仅历史兼容；G04动态评分仍未实现。未经认证的风险审核仍pending；raw-source lineage、历史回放、样本外验证和语义互补/冲突识别仍待实现。
+- PR #557仍Draft/Open；U31未注册、未调度、未部署、未生产运行；无跨仓自动拉取器/后台同步。本回执不代表生产验收。原PR #554保留为来源历史，避免重复合并。
+
+
+### U31主线候选文档同步后的精确HEAD回执（2027-01-02 +08）
+
+- 在首轮主线移植HEAD `dfe6347a952874f9ab992791a9b60bd9a6b6d24f`通过四条CI后，仅对PROGRESS、分支融合对账图、SYSTEM_OVERVIEW追加本节回执；当前文档同步HEAD为 `a4884be5fecebb189f2ef3bbc028592ae060ff54`，相对main `9b68f49daa5b396427fc0c688032e733234c1f95` 为4 ahead / 0 behind，代码和测试逻辑未变。
+- 该文档同步HEAD的四条PR workflow全部SUCCESS：Core Run `53176731580` / Job `164670960036`，全仓 `3227 tests / OK`；U27 Run `53176731523` / Job `164670959737` SUCCESS；U28 Run `53176731489` / Job `164670959553`，全仓 `3227 tests / OK`、manifest 29 units / 0 errors / 2 warnings；Freshness Run `53176731486` / Job `164670959922` SUCCESS。
+- 本节记录的是 `a4884be5...` 的历史精确HEAD回执；后续若再次追加文档，必须以GitHub PR #557实时HEAD和该HEAD的CI为当前事实，不能沿用本回执冒充后续HEAD验收。PR正文是最新分支HEAD与精确CI的当前交接入口。
+- U31仍为Draft候选，未注册、未调度、未部署、未生产运行；动态评分、历史回放、样本外验证、可信reviewer身份/证据正文认证、raw-source lineage和跨仓自动同步仍未完成。
+
+
+### 2027-01-02 当前候选状态增补（精确HEAD）
+
+- **U31 PR #557**：Draft/Open；HEAD `52e6772b8913fb8675a392888b2dfe00d47f0301`；base/main `9b68f49daa5b396427fc0c688032e733234c1f95`；8 ahead / 0 behind。Core/U27/U28/Freshness四条精确HEAD工作流均SUCCESS（Runs `53177086926`, `53177086979`, `53177086945`, `53177086913`）；Core与U28日志各为3227 tests / OK；manifest 29/0/2。原#554保留历史，不重复合并。
+- **U13 PR #559**：Draft/Open；HEAD `03b31dd23345dea61602fc0f764c8cace65d54a5`；同一main base；1 ahead / 0 behind。Core/U28/Freshness三条已触发工作流均SUCCESS；Core/U28日志各为2980 tests / OK；U13 flow-window专项35项由PR正文记录，已独立回读Core日志确认35 tests / OK；此路径未触发U27。
+- U13证据登记表为空，故生产成交额分母比值保持UNKNOWN；净额窗口可独立使用，不将不可信分母混入评分。
+- U31仍未注册、调度、部署或生产运行；动态评分、回放、样本外、reviewer身份/证据正文、raw-source lineage、语义融合与跨仓自动同步仍未完成。以上仅为候选分支CI，不是生产验收。
+
+
+### U31 fact_ref内部内容完整性：最新精确HEAD状态（2027-01-02 +08）
+
+- 当前PR #557 HEAD为 `c6168f48b09f06d0fb394d1ce6f068d967a710d5`，相对main `9b68f49daa5b396427fc0c688032e733234c1f95` 为24 ahead / 0 behind；Core/U27/U28/Freshness四条精确HEAD工作流全部SUCCESS，Core/U28均3236 tests / OK，manifest 29/0/2。
+- `ci/u31_fact_lineage.py` 已接入U31证据矩阵：验证公开fact_ref与本地已存储事实快照（存储层不可变性未验证）的SHA-256内容一致性；7项专项测试通过。
+- 该验证不等于raw-source lineage或供应商认证；供应商/采集器身份、原始来源真实性、授权、来源独立性仍UNKNOWN/未接通。source_ids或fact_ref字符串差异不能证明独立供应商。
+- 动态WHAT评分计算、历史回放、样本外验证、可信reviewer身份与证据正文认证、语义互补/冲突融合仍未完成。U31仍未注册、调度、部署或生产运行。
+
+
+### U31最新验收与事实引用范围（2027-01-02 +08）
+
+- 当前PR #557 HEAD `8f4fce48e99aeac03189e577c096965b4ed76a3a`，28 ahead / 0 behind；Core/U27/U28/Freshness四条精确HEAD工作流SUCCESS，Core/U28各3236 tests / OK，manifest 29/0/2。
+- Fact-lineage仅验证公开fact_ref与本地已存储事实快照在读取时的SHA-256内容一致性；不验证存储层不可变性，也不认证供应商/采集器/原始来源或独立供应商。
+- fd673旧HEAD的唯一失败是合同测试断言过时字面句；8f4fce已改为验证语义范围字段，四条CI全绿。U31仍未注册、调度、部署或生产运行。
+
+
+### U31主线治理闭环最终回执（2027-01-02 +08）
+
+- 当前PR #557 HEAD `abd04a5bae1f24591e84e1631ce89b76af92c4d2`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，30 ahead / 0 behind。
+- 五条精确HEAD工作流全部SUCCESS：Core `53182604090` / Job `164689552369`（3237 tests / OK）；U27 `53182604099` / Job `164689552159`；U28 `53182604082` / Job `164689552057`（preflight + manifest成功）；Freshness `53182604240` / Job `164689553871`；Error fingerprint map `53182604086` / Job `164689551968`。U28 manifest 29 units / 0 errors / 2 warnings。
+- E-178：旧文案测试断言已修复；E-179：ERRORS blob SHA、fingerprint map、AGENTS/selfcheck/preflight marker闭环已修复；两项错误均有最终精确HEAD验证记录。
+- Fact-lineage仍仅为本地已存储快照内容SHA-256核对；存储层不可变性未验证，供应商/采集器/raw-source真实性及供应商独立性未认证。
+- PR #557保持Draft/Open；U31未注册、调度、部署或生产运行。动态评分、历史回放、样本外验证、可信风险审核、语义理由融合仍未完成。

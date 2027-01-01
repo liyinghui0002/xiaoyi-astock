@@ -13,6 +13,7 @@ from core.unit import UnitBase
 
 
 class U18IntradayScan(UnitBase):
+    u31_eligibility_class = "observation_only"
     unit_id = "u18_intraday_scan"
     name = "盘中动态扫描单元"
     cycle = "intraday"

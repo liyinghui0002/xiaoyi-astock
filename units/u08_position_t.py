@@ -89,6 +89,7 @@ def _intraday(sym: str) -> dict[str, Any] | None:
 
 
 class U08PositionT(UnitBase):
+    u31_eligibility_class = "private"
     unit_id = "u08_position_t"
     name = "Position-T 持仓做T单元"
     cycle = "intraday"
