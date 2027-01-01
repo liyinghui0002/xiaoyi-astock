@@ -181,3 +181,62 @@ def build_u31_unit_assessments(
             "尚未接入U31生产编排、注册或调度。"
         ),
     }
+
+
+def evaluate_u31_matrix_candidates(
+    matrix: dict[str, Any] | None,
+    registry_manifest: dict[str, Any] | None,
+    *,
+    risk_reviews: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Apply the read-only adapter to every symbol in one matrix snapshot.
+
+    risk_reviews is an explicit U31-owned per-symbol risk-review receipt. Missing
+    receipts remain UNKNOWN/pending; this function never infers a clean review.
+    """
+    if not isinstance(matrix, dict) or not isinstance(matrix.get("items"), list):
+        return {
+            "status": "unknown",
+            "reason": "matrix_items_missing",
+            "candidates": [],
+            "upstream_modified": False,
+        }
+    reviews = risk_reviews if isinstance(risk_reviews, dict) else {}
+    candidates: list[dict[str, Any]] = []
+    for item in matrix["items"]:
+        if not isinstance(item, dict):
+            continue
+        symbol = str(item.get("symbol") or "").strip()
+        if not symbol:
+            continue
+        review = reviews.get(symbol) if isinstance(reviews.get(symbol), dict) else {}
+        result = build_u31_unit_assessments(
+            matrix,
+            registry_manifest,
+            symbol=symbol,
+            risk_review_verified=review.get("verified") is True,
+            major_risk=review.get("major_risk") is True,
+            key_counterevidence=review.get("key_counterevidence") is True,
+        )
+        candidates.append({
+            "symbol": symbol,
+            "name": item.get("name"),
+            "tier": result.get("tier", "unknown"),
+            "reason": result.get("reason"),
+            "formal_unit_count": result.get("formal_unit_count", 0),
+            "formal_unit_ids": result.get("formal_unit_ids", []),
+            "observation_only_unit_ids": result.get("observation_only_unit_ids", []),
+            "risk_review_verified": result.get("risk_review_verified", False),
+            "source_lineage_state": result.get("source_lineage_state", "unknown"),
+            "rejected_rows": result.get("rejected_rows", []),
+        })
+    return {
+        "status": "candidate_assessed",
+        "matrix_data_date": matrix.get("data_date"),
+        "candidate_count": len(candidates),
+        "candidates": candidates,
+        "score_calculated": False,
+        "ranking": False,
+        "upstream_modified": False,
+        "note": "只读候选编排适配层；缺少逐标的风险核验回执时保留special_pending_risk_review；不生成综合分/排名，不写回上游。",
+    }
