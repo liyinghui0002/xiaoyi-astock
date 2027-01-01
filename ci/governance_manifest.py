@@ -13,13 +13,13 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
-
-from core.u31_unit_eligibility import U31_ELIGIBILITY_CLASSES, derive_u31_eligibility
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from core.u31_unit_eligibility import U31_ELIGIBILITY_CLASSES, derive_u31_eligibility
 
 LEGACY_CRON_ALIASES = {"7 * * * 1-5", "35 1,2,3,5,6 * * 1-5"}
 
