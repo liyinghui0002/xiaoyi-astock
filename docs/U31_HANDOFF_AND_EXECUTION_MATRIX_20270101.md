@@ -180,3 +180,14 @@
 3. 建立可信raw-source lineage和理由语义互补/冲突映射；source_refs字符串不得冒充原始来源链。
 4. 再做四周期4×25解释/增强层、历史回放/样本外、上下游隔离负测和架构审查。
 5. 所有代码测试必须对应实际HEAD；运行锁自动提交只记录，不覆盖、不强推、不为Freshness绕过保护。
+
+
+## 11. 四周期证据层与严格布尔治理更新（2027-01-01）
+
+- 复用PR #535原有四文件补丁（`core/u31_recommendation_policy.py`、`core/u31_unit_convergence_policy.py`及两份测试）并移植到PR #532提交`d675a357dc417edb995e3d887bdb12b28cd3baf7`；不是重复新造一套。PR #535仍Draft/Open、基于旧HEAD，功能已被#532候选复用，不得再作为独立补丁重复合并；保留/关闭由Owner决定。
+- 四周期策略现在只输出`cycle_tier`（`cycle_insufficient/cycle_support/cycle_enhanced/cycle_top/cycle_vetoed`），并恒定`recommendation_decision=False`。它是并行证据质量层，不再产生最终`special`；基础特别推荐仍由两个不同合格业务/研究单元正式触发的共振策略决定。
+- 风险核验、重大风险、关键反证、理由互补、独立事实来源、市场接受度、强资金、技术响应、历史验证全部严格要求字面bool；字符串`"false"`/`"true"`、整数`1`不通过。隐私状态必须严格为`private_data_present is False`。同一单元重复行只计一次，披露重复行及理由/lineage冲突。
+- 正式业务单元测试样例不再用U05（当前context_only）冒充；正式示例使用U03/U06等独立业务单元，U05仅用于观察票/上下文测试。
+- 精确代码/测试HEAD `d675a357dc417edb995e3d887bdb12b28cd3baf7`：Core Run `53089963118` / Job `164398987815`、U28 Run `53089963094` / Job `164398988007`、U27 Run `53089963154` / Job `164398988149`全部SUCCESS，各 **3162 tests OK**。其后PR #532 HEAD `eea702a6f4322c4a3d47b08e7f9ef5a2badedc57`只追加PROGRESS/自学习/契约/蓝图文档，无代码变化。
+- Freshness Run `53089963137`仍因main相对PR事件base推进5个自动报告提交而失败；compare确认唯一变化文件为`reports/notifications/outbox/.worker.lock`。未覆盖、未强推。
+- 下一步继续按顺序：权威manifest接入唯一矩阵CLI；风险回执身份认证与证据实际读取；raw-source lineage；理由互补/冲突映射；四周期4×25分项实现与历史/样本外验证；上下游隔离负测和架构审查。当前未注册、未调度、未部署、未生产验收。
