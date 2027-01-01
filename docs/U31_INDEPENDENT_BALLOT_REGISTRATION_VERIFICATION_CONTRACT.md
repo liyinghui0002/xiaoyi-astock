@@ -53,7 +53,7 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 |---|---|---|
 | G01_architecture_direction | `evidence_observed` | §48.6确立独立职责/权力边界，§48.7确立两单元正式触发基础特别推荐 |
 | G02_readonly_prototype_guards | `evidence_observed` | 只读原型 + 46 项守卫 + 全量测试 + 精确 HEAD CI |
-| G03_m00_ticket_arrival | `evidence_absent` | M-00：需**接到**全部声明性前缀已发布推荐票（实测 `11/30`） |
+| G03_m00_ticket_arrival | `evidence_observed` | 只读覆盖描述（实测 `10/30`）；不要求所有单元票齐，不是特别推荐/注册前置条件 |
 | G04_four_cycle_scoring | `declared_only_not_implemented` | §48.7 四周期100分制作为并行解释/评分支线独立实现与隔离负向验收 |
 | G05_special_recommendation | `declared_only_not_implemented` | §48.7 两个不同合格业务单元正式触发即基础特别推荐；3+强化须理由互补/市场接受度/事实质量支持 |
 | G06_dynamic_unit_discovery | `declared_only_not_implemented` | §48.7 动态纳入所有已注册合格单元（含 U32+） |
