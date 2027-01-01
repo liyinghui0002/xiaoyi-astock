@@ -48,6 +48,7 @@ from core.u31_public_output_schema import (
     U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
     qualify_public_ticket_row,
 )
+from ci.u31_fact_lineage import verify_public_fact_ref
 
 PUBLIC_OUTPUT_CONTRACT_VERSION = U31_PUBLIC_OUTPUT_SCHEMA_VERSION
 
@@ -183,7 +184,7 @@ GOVERNANCE = {
 LIMITATIONS = (
     "只读并列证据矩阵原型，不是中央评分器、不是推荐裁决、不注册单元、不调度、不部署、不构成买卖建议",
     "无加权总分、无内部排名、无投票；按 symbol 字典序稳定输出仅为可复核的排列，不构成排序",
-    "来源独立性只按公开输出中的 source_ids / evidence.fact_ref / source_timestamp 字符串规范化判断；字段缺失一律 unknown，不臆造来源",
+    "source_ids/fact_ref字符串仅为声明引用；U31可核验内部事实快照内容哈希，但供应商身份与raw-source来源真实性仍UNKNOWN",
     "资金态度复用 core.fund_attitude 五态，只消费 U13 公开 3/5 日净流入窗口；窗口不完整为 insufficient_data，不用量价/换手代理补齐",
     "消息面只取 U10/U15/U16/U27 已发布公开线索；published_at=missing 不等于消息不存在或已验证；全局新闻不归因到个股",
     "题材热度与板块异动按单元显式 main_lines 与 U11 hot / U05 top_boards 精确同名匹配，unit_level_only=True，不冒充个股成分映射",
@@ -909,6 +910,9 @@ def build_matrix(outputs_dir: Path,
         return result
 
     documents, meta = load_outputs(outputs_dir, data_date)
+    source_facts_roots = [outputs_dir.parent / "facts"]
+    if facts_dir is not None and facts_dir not in source_facts_roots:
+        source_facts_roots.append(facts_dir)
     result["inputs"] = {
         **meta,
         "facts_dir": str(facts_dir) if facts_dir else None,
@@ -997,6 +1001,11 @@ def build_matrix(outputs_dir: Path,
                 "source_ids": list(row.get("source_ids") or []) if isinstance(row.get("source_ids"), list) else [],
                 "fact_ref": (row.get("evidence") or {}).get("fact_ref")
                             if isinstance(row.get("evidence"), dict) else None,
+                "fact_lineage": verify_public_fact_ref(
+                    (row.get("evidence") or {}).get("fact_ref")
+                    if isinstance(row.get("evidence"), dict) else None,
+                    source_facts_roots,
+                ),
                 "source_timestamp": row.get("source_timestamp"),
                 "source_refs": _normalise_source_refs(row),
                 "risks": list(row.get("risks") or []) if isinstance(row.get("risks"), list) else [],
@@ -1014,6 +1023,13 @@ def build_matrix(outputs_dir: Path,
                 doubt_map[symbol].append({
                     "unit_id": uid, "box": "doubted",
                     "reason": row.get("reason"), "name": row.get("name"),
+                    "fact_ref": (row.get("evidence") or {}).get("fact_ref")
+                                if isinstance(row.get("evidence"), dict) else None,
+                    "fact_lineage": verify_public_fact_ref(
+                        (row.get("evidence") or {}).get("fact_ref")
+                        if isinstance(row.get("evidence"), dict) else None,
+                        source_facts_roots,
+                    ),
                     "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
                     **qualification,
                 })
@@ -1057,12 +1073,48 @@ def build_matrix(outputs_dir: Path,
         else:
             si_state = "shared_source_only"
         source_independence = {
-            "state": si_state,
+            # Declared string diversity is descriptive only; it cannot prove
+            # supplier independence or raw-source lineage.
+            "state": "unknown",
+            "declared_reference_state": si_state,
+            "basis": "declared_source_strings_only",
+            "supplier_independence_state": "unknown_not_authenticated",
             "distinct_source_refs": distinct,
             "shared_source_refs": shared,
             "distinct_source_ref_count": len(distinct),
             "units_with_declared_sources": sorted(source_by_unit),
-            "note": "单元数不等于独立证据数；相同来源的重复引用不重复计数，字段缺失一律 unknown",
+            "note": "source_ids/fact_ref字符串仅显示声明引用多样性；未核验供应商身份和底层事实前，独立来源状态必须UNKNOWN",
+        }
+
+        verified_fact_rows = [
+            ev for ev in qualified_evidence
+            if isinstance(ev.get("fact_lineage"), dict)
+            and ev["fact_lineage"].get("state") == "verified_internal_fact_content"
+        ]
+        fact_ref_rows = [ev for ev in qualified_evidence if isinstance(ev.get("fact_ref"), dict)]
+        fact_units: dict[str, set[str]] = defaultdict(set)
+        for ev in verified_fact_rows:
+            lineage = ev["fact_lineage"]
+            key = f'{lineage.get("fact_id")}@{lineage.get("fact_version")}'
+            fact_units[key].add(ev["unit_id"])
+        verified_fact_refs = sorted(fact_units)
+        shared_fact_refs = sorted(key for key, unit_ids in fact_units.items() if len(unit_ids) >= 2)
+        fact_lineage_state = (
+            "all_declared_fact_refs_verified"
+            if fact_ref_rows and len(verified_fact_rows) == len(fact_ref_rows)
+            else "partial_internal_fact_links_verified" if verified_fact_rows
+            else "unknown_not_inferred"
+        )
+        fact_lineage = {
+            "state": fact_lineage_state,
+            "verified_internal_fact_ref_count": len(verified_fact_refs),
+            "unverified_fact_ref_count": max(0, len(fact_ref_rows) - len(verified_fact_rows)),
+            "distinct_verified_fact_refs": verified_fact_refs,
+            "shared_verified_fact_refs": shared_fact_refs,
+            "units_with_verified_fact_refs": sorted({ev["unit_id"] for ev in verified_fact_rows}),
+            "supplier_independence_state": "unknown_not_authenticated",
+            "source_origin_authentication": "not_connected",
+            "note": "只验证公开fact_ref与本地不可变事实快照的SHA-256内容一致；不认证供应商/采集器身份或原始来源真实性",
         }
 
         # ---- divergence / opposing evidence ----
@@ -1179,6 +1231,7 @@ def build_matrix(outputs_dir: Path,
             "boxes_by_unit": boxes_by_unit,
             "unit_evidence": evidence,
             "source_independence": source_independence,
+            "fact_lineage": fact_lineage,
             "divergence": divergence,
             "fund_support": fund,
             "news_support": news,
@@ -1216,6 +1269,16 @@ def build_matrix(outputs_dir: Path,
                                          == "independent_with_some_shared"),
         "shared_source_only_symbols": sum(1 for i in items
                                          if i["source_independence"]["state"] == "shared_source_only"),
+        "declared_reference_diversity_symbols": sum(
+            1 for i in items if i["source_independence"]["declared_reference_state"]
+            in {"independent_with_some_shared", "partial_independence"}),
+        "declared_shared_reference_symbols": sum(
+            1 for i in items if i["source_independence"]["declared_reference_state"]
+            == "shared_source_only"),
+        "symbols_with_verified_internal_fact_refs": sum(
+            1 for i in items if i["fact_lineage"]["verified_internal_fact_ref_count"] > 0),
+        "symbols_with_shared_verified_fact_refs": sum(
+            1 for i in items if i["fact_lineage"]["shared_verified_fact_refs"]),
         "unknown_source_symbols": sum(1 for i in items
                                      if i["source_independence"]["state"] == "unknown"),
         "with_fund_support_symbols": sum(1 for i in items
@@ -1340,8 +1403,10 @@ def markdown_report(result: dict[str, Any]) -> str:
         "## 描述性计数（不是评分表）",
         "",
         f"标的 {s['symbols_in_matrix']} / 多单元 {s['multi_unit_symbols']} / "
-        f"来源独立 {s['independent_source_symbols']} / 同来源 {s['shared_source_only_symbols']} / "
-        f"来源未知 {s['unknown_source_symbols']}",
+        f"已认证来源独立 {s['independent_source_symbols']} / 来源身份未知 {s['unknown_source_symbols']} / "
+        f"声明引用多样标的 {s['declared_reference_diversity_symbols']} / "
+        f"声明引用同源标的 {s['declared_shared_reference_symbols']} / "
+        f"已核验内部事实引用标的 {s['symbols_with_verified_internal_fact_refs']}",
         f"资金支撑 {s['with_fund_support_symbols']} / 消息线索 {s['with_news_clue_symbols']} / "
         f"题材命中 {s['with_theme_match_symbols']} / 板块命中 {s['with_sector_match_symbols']} / "
         f"K线形态 {s['with_price_shape_symbols']} / 分歧 {s['with_divergence_symbols']}",
@@ -1350,13 +1415,14 @@ def markdown_report(result: dict[str, Any]) -> str:
         "",
         "## 并列证据（按 symbol 字典序，非排名）",
         "",
-        "| symbol | 名称 | 单元数 | 来源独立性 | 资金态度 | 消息面 | 题材/板块 | K线形态 | 分歧 | 结构描述 |",
+        "| symbol | 名称 | 单元数 | 来源独立性 | 内部事实引用 | 资金态度 | 消息面 | 题材/板块 | K线形态 | 分歧 | 结构描述 |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for i in result["items"]:
         lines.append(
             f"| {i['symbol']} | {i['name'] or '-'} | {i['unit_count']} | "
-            f"{i['source_independence']['state']} | {i['fund_support'].get('attitude')} | "
+            f"{i['source_independence']['state']} | {i['fact_lineage']['state']} | "
+            f"{i['fund_support'].get('attitude')} | "
             f"{i['news_support']['state']} | "
             f"{len(i['theme_heat']['matched_main_lines'])}/{len(i['sector_move']['matched_main_lines'])} | "
             f"{i['price_shape']['state']} | {len(i['divergence']['doubt_units'])} | "
