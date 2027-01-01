@@ -21,13 +21,17 @@ def registry(*unit_ids: str, roles: dict[str, str] | None = None) -> dict:
             "unit_id": uid,
             "name": uid,
             "private": private,
+            "scheduled_crons": [],
             **derive_u31_eligibility(role, private),
         })
+    private_ids = sorted(row["unit_id"] for row in units if row["private"] is True)
     return {
         "schema_version": 1,
         "purpose": "read_only_registration_and_schedule_observation",
         "u31_eligibility_schema_version": 1,
-        "consistency": {"ok": True},
+        "source_files": ["registry.py", "ci/run_group.py", "ci/snapshot.py"],
+        "snapshot_policy": {"excluded_units": private_ids},
+        "consistency": {"ok": True, "error_count": 0, "warning_count": 0},
         "unit_count": len(units),
         "units": units,
     }
