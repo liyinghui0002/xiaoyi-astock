@@ -181,7 +181,9 @@ GOVERNANCE = {
     "fusion_views_are_gate": False,
     "fusion_views_do_not_change_attitude": True,
     "fusion_views_do_not_change_upstream": True,
-    "fusion_view_scope": "u01_u30_any_unit_on_u31_need",
+    "fusion_view_scope": "any_registered_public_unit_on_u31_need",
+    "public_output_envelope_contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+    "public_output_envelope_version": PUBLIC_OUTPUT_ENVELOPE_VERSION,
     "blueprint_source": "PR #525 docs/blueprint-evolution/ (candidate, not main authoritative)",
 }
 
@@ -198,7 +200,7 @@ LIMITATIONS = (
     "ticket_arrival 只登记已发布推荐票到达事实，不等待/不催办/不阻塞/不凑数；票到齐也不触发评分或门禁，不控制也不参与其他独立单元的自我选票机制",
     "per_unit_observations 只是逐已发布输出的票箱行描述性观察（box 行数与带 symbol 行数），不推断上游是否出票/故障/被阻塞；strong_box_contrast 仅作口径敏感性对照，不计入到达、不改 review_eligible",
     "--fund-fusion 只是可选只读的 U13 资金证据融合视图引用；缺省关闭，启用时也只在 fund_support 并列追加描述性证据，不改 attitude 主判定、不改 items 其它字段、不成为 U31 前置门槛、不反向牵引 U13 选票机制",
-    "--fusion-view <uXX>=<视图 JSON> 是 M-18 通用可选只读通道，可并列提供 U01–U30 任意单元按通用契约产出的融合视图；缺省关闭、信封恒值不符 bounded 拒绝，启用时也只在每行并列追加 fusion_evidence 描述性字段，不改任何既有字段、不改 ticket_arrival、不成为 U31 前置门槛、不反向牵引任何单元选票机制",
+    "--fusion-view <uXX>=<视图 JSON> 是 M-18 通用可选只读通道，按权威manifest动态发现已注册公开单元；M-00票箱观察仍固定U01–U30，二者范围分离；缺省关闭、身份/日期/符号链接/信封不符 bounded 拒绝，启用时只追加并列描述性证据",
     "公开票行schema只验证结构（symbol、正式理由、可选字段类型），不认证事实真实性、来源权威性、raw-source lineage或审核者身份",
     "矩阵中的formal_unit_count只表示结构校验通过的强票箱单元数，尚未应用独立业务角色资格；最终正式单元数只能由U31适配层按权威manifest计算",
     "unknown / insufficient_data / 无充分共振候选 不等于资金不认可、消息不存在或单元判断错误",
@@ -498,19 +500,22 @@ def _fund_fusion_map(path: Path | None) -> tuple[dict[str, dict[str, Any]], str]
 # M-18 通用跨单元融合视图消费（docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md）。
 # 可扩到 U01–U30 任意单元，只要 U31 需要；三条红线不变，缺省关闭、非门禁。
 FUSION_VIEW_KIND = "cross_unit_fusion_view"
-FUSION_VIEW_SCOPE = "u01_u30_any_unit_on_u31_need"
+FUSION_VIEW_SCOPE = "any_registered_public_unit_on_u31_need"
 FUSION_VIEW_STATES = (
-    "not_provided", "invalid_spec", "prefix_out_of_scope", "duplicate_prefix_rejected",
-    "unreadable", "view_kind_mismatch", "unit_prefix_mismatch", "rule_id_mismatch",
-    "fusion_not_ready", "redline_violation_rejected", "no_items", "observed",
+    "not_provided", "invalid_spec", "registry_unknown", "prefix_out_of_scope",
+    "duplicate_prefix_rejected", "path_symlink_rejected", "unreadable",
+    "view_kind_mismatch", "unit_prefix_mismatch", "unit_scope_mismatch",
+    "data_date_mismatch", "rule_id_mismatch", "fusion_not_ready",
+    "redline_violation_rejected", "no_items", "observed",
 )
 FUSION_VIEW_BASE: dict[str, Any] = {
     "state": "not_provided",
     "view_kind": FUSION_VIEW_KIND,
     "scope": FUSION_VIEW_SCOPE,
-    "declaration_basis": "owner_2027_01_01_generalization_any_unit_m18",
-    "unit_prefix_roster": list(DECLARED_TICKET_PREFIXES),
+    "declaration_basis": "authoritative_manifest_dynamic_public_units",
+    "unit_prefix_roster": [],
     "unit_prefix_roster_is_authoritative_roster": False,
+    "unit_prefix_roster_state": "not_loaded",
     "views": [],
     "matched_item_rows": 0,
     "fusion_views_are_gate": False,
