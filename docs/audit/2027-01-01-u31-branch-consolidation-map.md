@@ -114,3 +114,20 @@ PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SU
 - 该文档同步HEAD的四条PR workflow全部SUCCESS：Core Run `53176731580` / Job `164670960036`，全仓 `3227 tests / OK`；U27 Run `53176731523` / Job `164670959737` SUCCESS；U28 Run `53176731489` / Job `164670959553`，全仓 `3227 tests / OK`、manifest 29 units / 0 errors / 2 warnings；Freshness Run `53176731486` / Job `164670959922` SUCCESS。
 - 本节记录的是 `a4884be5...` 的历史精确HEAD回执；后续若再次追加文档，必须以GitHub PR #557实时HEAD和该HEAD的CI为当前事实，不能沿用本回执冒充后续HEAD验收。PR正文是最新分支HEAD与精确CI的当前交接入口。
 - U31仍为Draft候选，未注册、未调度、未部署、未生产运行；动态评分、历史回放、样本外验证、可信reviewer身份/证据正文认证、raw-source lineage和跨仓自动同步仍未完成。
+
+
+## 2027-01-02 当前主线候选增补（保留历史回执）
+
+### U31 #557
+- 实时PR回读：HEAD `52e6772b8913fb8675a392888b2dfe00d47f0301`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，8 ahead / 0 behind，111 changed files；Draft/Open。
+- 四条精确HEAD工作流全部SUCCESS：Core `53177086926`、U27 `53177086979`、U28 `53177086945`、Freshness `53177086913`。Core/U28日志均为3227 tests / OK，manifest 29/0/2。
+- 这是从#554来源能力移植到最新main的候选；#554保留历史。仍未注册/调度/部署/生产运行。
+
+### U13 #559
+- 实时PR回读：HEAD `03b31dd23345dea61602fc0f764c8cace65d54a5`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，1 ahead / 0 behind，9 changed files；Draft/Open。
+- Core `53177881282`、U28 `53177881209`、Freshness `53177881165` 均SUCCESS；Core/U28日志均为2980 tests / OK，manifest 29/0/2；此路径未触发U27。U13 flow-window专项35项以PR正文回执为准，日志待独立复核。
+- 证据ID受控登记表默认空；未经审核的单位证据不能授权成交额分母。当前分母比值仍UNKNOWN，净额窗口不被连带否决。
+
+### 当前融合边界
+- 两个不同合格独立业务单元正式触发仍是U31基础特别推荐入口；不恢复固定四周期门槛，也不加资金正向硬门槛。
+- 代码/CI通过不等于合并、注册、部署、生产运行或真实数据验收。动态评分、历史回放、样本外验证、reviewer身份/证据正文认证、raw-source lineage、语义互补/冲突识别和跨仓自动同步继续列为未完成项。
