@@ -49,6 +49,21 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(sequence[0]["source_available_at"], data[0]["source_available_at"])
         self.assertEqual(sequence[0]["collected_at"], data[0]["collected_at"])
 
+    def test_eastmoney_f64_candidate_is_not_a_turnover_denominator(self):
+        data = rows(3)
+        for row in data:
+            row["turnover_amount"] = None
+            row["turnover_amount_unit"] = None
+            row["turnover_amount_unit_evidence"] = None
+            row["vendor_extra_f64"] = 1000.0
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
+        self.assertEqual(result["rejected"]["unverified_turnover_units"], 3)
+
     def test_turnover_ratio_requires_explicit_cny_denominator_unit(self):
         data = rows(3)
         for row in data:
