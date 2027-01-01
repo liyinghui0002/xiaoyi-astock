@@ -43,13 +43,13 @@
 - **逐单元可回溯（同 `7b2ee568`）**：`per_unit_observations` **24 条**＝`documents_loaded=24`＝`published_output_units`；**11 条** `symbol_bearing_pick_box_rows_observed` 与 `published_ticket_units` 逐项一致；**13 条** `no_symbol_bearing_pick_box_rows_in_published_output`（如 `u10_announcement` / `u11_theme_sentiment` / `u22_close_archive` 等，其 `observed_pick_box_rows={}`），仍列入 `published_output_units`，不作未出票/故障推断。
 - **口径敏感性对照**：`strong_box_ticket_units=10`、`strong_box_contrast_received_prefix_count=10`（`u01/u02/u03/u04/u06/u07/u09/u13/u19/u28`），与到达 11 的差额来自 **`u29_early_risk`**（`pending` 12 行，`STRONG_BOXES` 命中 0）。对照**不改** `received_declared_prefixes`、`review_eligible` 或 `items`。
 - **输出不变性**：`state=partial_tickets_received`、`11/30`、`review_eligible=False`、缺 19 前缀不变；`items` 与 `summary` 与段 116 基线**逐字节一致**（127 行、46 多单元、45 待审核重合观察行、2 `fund_backed`、14 K 线形态）。
-- **验收**：`python3 tests/test_u31_resonance_evidence_matrix.py` **33 tests OK**（27 → 33，新增 6 项）；`python3 -m unittest discover -s tests` **3005 tests / 3 failures**（较段 116 的 2999 多 6 项新增守卫，3 项仍为同一批已登记墙钟 fixture：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`）；`ci/xiaoyi_full_mode_preflight.py --root .` = `pass`、`missing_files=[]`、`missing_rule_markers=[]`；`ci/governance_manifest.py --check` = 29 units / 0 errors / 2 warnings（与 main 基线一致）。精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- **验收**：`python3 tests/test_u31_resonance_evidence_matrix.py` **33 tests OK**（27 → 33，新增 6 项）；`python3 -m unittest discover -s tests` **3005 tests / 3 failures**（较段 116 的 2999 多 6 项新增守卫，3 项仍为同一批已登记墙钟 fixture：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`）；`ci/xiaoyi_full_mode_preflight.py --root .` = `pass`、`missing_files=[]`、`missing_rule_markers=[]`；`ci/governance_manifest.py --check` = 29 units / 0 errors / 2 warnings（与 main 基线一致）。精确 HEAD `8a4ad39e` 的 CI 回执见 PROGRESS 第一百一十九段（freshness SUCCESS；unit-tests / notification-safety 均因同样 3 项基线 fixture 失败，3005 tests / 3 failures）；本地验收不冒充 CI。
 
 ## 五、一览表、记录、接口与合并状态同步
 
 | 位置 | 变更 |
 |---|---|
-| `PROGRESS.md` | 新增第一百一十八段（触发、对账、M-15、实测、验证、待决策、状态分层） |
+| `PROGRESS.md` | 新增第一百一十八段（触发、对账、M-15、实测、验证、待决策、状态分层）与第一百一十九段（精确 HEAD CI 回执） |
 | `docs/blueprint.md` | **新增 §48.5 段 118 续节**（M-15 索引与一览表登记）；不改写段 115/116 续节历史结论 |
 | `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` | 守卫 33 项、§二 2 个恒值、§三之一 3 行新键、§四段 118 实测、§六重启条件②、§七验收与本地回执 |
 | `docs/unit_blueprints/U31-cross-unit-resonance.md` | 一览表守卫 33 项、§5 实测、准入清单 #1、**新增 §6.4** |

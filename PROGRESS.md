@@ -1,3 +1,11 @@
+## 2027-01-01｜第一百一十九段：段 118 精确 HEAD CI 回执与决策卡评论（`U31_SEG118_EXACT_HEAD_CI_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 118 精确 HEAD** 的 CI、大蓝图与云仓回执、Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `8a4ad39e`**（ahead 15 / behind 0、14 files，Draft/Open）：`Compare PR base and head with current main` Run `53064461248` **SUCCESS**（`REPOSITORY_FRESHNESS_AND_STALE_BASE_001`，main `31090ae3` 为 head 祖先）；`unit-tests` Run `53064461309` 与 `notification-safety` Run `53064461340` 均 **FAILURE**，下载 `unit-tests` 日志确认为 **3005 tests / 3 failures**，失败项仍为同一批已登记墙钟依赖历史 fixture —— `test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`（见 PR #525 README §10 与 #526/#527 修复候选），**与段 118 的 `per_unit_observations` 观察层及 6 项新增守卫无关，不冒充全绿**。本地 33 项 U31 守卫 OK、全量 3005 tests / 3 failures 与该精确 HEAD 回执一致。
+- **PR #525 精确 HEAD `c53296af`**（4 files，Draft/Open）：`Compare PR base and head with current main` **SUCCESS**；四份候选稿已同步 M-15 索引与 O17–O20 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`4a79dd1e`**，摘要 `docs/self_learning/2027-01-01-u31-m15-arrival-observability-summary.md`，候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8269394542`，登记段 118 优化回执与**新增独立决策项⑧**（是否把「推荐票」口径由 `PICK_BOXES` 收紧为 `STRONG_BOXES`；本轮只做对照、不改口径，属架构修订级决策）；①–⑦ 项不变。
+- **状态分层**：只读核查 / M-15 标记 / 到达观察层代码 / 33 项守卫 / 文档与接口同步 / 云仓摘要 / 决策卡评论 / **精确 HEAD CI（1 SUCCESS / 2 基线 FAILURE）** 已完成；#526/#527 的 3 行 fixture 修复是否复用使 CI 全绿仍为独立 Owner 决策；已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 口径修订 / 注册 / 调度 / 部署 / 自然运行 / 生产验收均未发生，互不冒充。
+
 ## 2027-01-01 08:34 +08｜第一百一十八段：「继续优化推进」M-00 到达差集逐单元可核验化与票箱口径敏感性对照（`U31_M00_ARRIVAL_OBSERVABILITY_001`，署名：混元英钊）
 
 - **触发与授权**：Owner 08:34 +08「继续优化推进」断点续传；沿用 07:45 +08 Owner 授权、唯一红线 M-00、M-12 口径一致化、M-13「U31 自动遵循 GPT 设置原始要求」、M-14 到达层可核验落地。本轮是**只读核查 + 原型可回溯性优化 + 口径显式化 + 负向守卫 + 记录同步**，不是架构审查、不是 M-03 准入核销、不是综合评分实现、不是口径修订。

@@ -12,8 +12,8 @@
 | 唯一契约 | `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` §二 / §三之一 / §四 / §六 / §七 | 已同步 |
 | 单元蓝图 | `docs/unit_blueprints/U31-cross-unit-resonance.md` 一览表、§5、准入清单 #1、新增 §6.4 | 已同步 |
 | 一览表/记录/接口 | PROGRESS 第一百一十八段、`docs/blueprint.md` §48.5 段 118 续节、`docs/deployment.md` 第二十二节、优化报告、云仓摘要 | 已同步 |
-| 大蓝图标记 | PR #525 演进补充稿 §9 新增 **M-15** 索引行与 O17–O20；矩阵 §G、README §11、审计稿 §8 同步 | 本段同步 |
-| 精确 HEAD CI | 另段补记，本地验收不冒充 CI | 待回执 |
+| 大蓝图标记 | PR #525 演进补充稿 §9 新增 **M-15** 索引行与 O17–O20；矩阵 §G、README §11、审计稿 §8 同步；head `c53296af` | 已同步 |
+| 精确 HEAD CI | #532 `8a4ad39e`：freshness SUCCESS；unit-tests / notification-safety 均因同样 3 项基线 fixture 失败（3005 tests / 3 failures）；#525 `c53296af`：freshness SUCCESS | 见 PROGRESS 第一百一十九段 |
 | 合并 / 注册 / 调度 / 部署 / 生产验收 | 均未由本档案宣称完成 | 待 Owner 决策 |
 
 ## 二、困难 × 解决思路 × 解决办法 × 防复发
