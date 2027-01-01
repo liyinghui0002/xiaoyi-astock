@@ -3839,3 +3839,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **文档统一**：已更新 docs/blueprint.md §48.7、SYSTEM_OVERVIEW.md §8、U31契约、U31单元蓝图；PR #525候选蓝图补充稿§10、改造矩阵§H、接手README和全系统审计稿同步同一口径。
 - **代码状态**：PR #532已有单元共振纯函数、四周期纯函数、正式票计数纠偏和测试；纯函数仍未完整接入真实矩阵决策编排，动态注册发现、理由融合引擎、lineage builder、历史回放/样本外验证、注册/调度/部署/生产验收未完成。
 - **验收边界**：本轮之前PR #532 HEAD 83619654374ba311056c4ed7d4f6778b01571156 的U28全量3103 tests通过，U27通知安全全量3103 tests通过，freshness通过；本轮文档提交后HEAD会变化，以上Run不覆盖后续文档提交，必须重新按最新HEAD验收。PR #532仍Draft/未合并。
+
+
+## 2027-01-01｜U31最终口径核验补记：全单元票齐不是推荐门槛
+
+- 回读发现独立选票注册准入核验器的旧G03把“全部声明性前缀票到齐”写成准入要求，与Owner最新“无需所有单元票齐、不等待不阻塞”的规则冲突。
+- 已修正 G03：ticket_arrival 仅报告覆盖率；部分到达也标记为 evidence_observed；requires 明确“不要求所有单元票齐，不是特别推荐/注册前置条件”；basis 明确 never gates U31 special recommendation/registration。
+- 新增第17项回归测试 test_17_partial_ticket_coverage_is_descriptive_not_a_gate；修正票覆盖测试名为10/30，与实际夹具一致。
+- 独立选票注册准入契约同步：G03由旧的“需全部到齐”改为只读覆盖描述。M-00 ticket_arrival原型字段仍保留历史描述性范围，不再作为推荐/注册门槛。
+- 精确HEAD 6286971b6e4cc26e3041b1a326951a17ea184360：U28 unit-tests Run 53081361689 SUCCESS，日志 Ran 3104 tests in 9.556s；U27 notification-safety Run 53081361760 SUCCESS；freshness Run 53081361725 SUCCESS。该Run覆盖本轮G03修正与17项独立选票守卫；之后仅测试名称和本段进度记录若再提交，必须按新HEAD重新验收。
