@@ -1116,7 +1116,7 @@ def build_matrix(outputs_dir: Path,
             "units_with_verified_fact_refs": sorted({ev["unit_id"] for ev in verified_fact_rows}),
             "supplier_independence_state": "unknown_not_authenticated",
             "source_origin_authentication": "not_connected",
-            "note": "只验证公开fact_ref与本地已存储事实快照；存储层不可变性未验证的SHA-256内容一致；不认证供应商/采集器身份或原始来源真实性",
+            "note": "只验证公开fact_ref与本地已存储事实快照的SHA-256内容一致性；存储层不可变性未验证；不认证供应商/采集器身份或原始来源真实性",
         }
 
         # ---- divergence / opposing evidence ----

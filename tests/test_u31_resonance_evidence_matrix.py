@@ -301,7 +301,7 @@ class ParallelEvidenceGuards(unittest.TestCase):
         self.assertEqual(si["supplier_independence_state"], "unknown_not_authenticated")
         self.assertIn("声明引用多样性", si["note"])
 
-    def test_complete_fact_ref_is_verified_against_immutable_shared_fact(self):
+    def test_complete_fact_ref_is_verified_against_stored_shared_fact(self):
         path = self.outputs / "u02_second_leader" / "latest.json"
         doc = json.loads(path.read_text(encoding="utf-8"))
         fact = {
@@ -340,6 +340,8 @@ class ParallelEvidenceGuards(unittest.TestCase):
         self.assertEqual(row["fact_lineage"]["fact_content_integrity"], "sha256_match")
         self.assertEqual(row["fact_lineage"]["source_identity_state"], "declared_unverified")
         self.assertEqual(item["fact_lineage"]["state"], "all_declared_fact_refs_verified")
+        self.assertEqual(item["fact_lineage"]["verification_scope"], "local_stored_fact_snapshot_sha256_content_only")
+        self.assertEqual(item["fact_lineage"]["storage_immutability_state"], "not_verified")
         self.assertEqual(item["fact_lineage"]["shared_verified_fact_refs"], [])
         self.assertEqual(item["fact_lineage"]["supplier_independence_state"], "unknown_not_authenticated")
         self.assertEqual(item["source_independence"]["state"], "unknown")
