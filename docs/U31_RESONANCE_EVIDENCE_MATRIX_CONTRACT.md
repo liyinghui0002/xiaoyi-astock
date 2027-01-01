@@ -140,7 +140,7 @@ Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个�
 
 契约已写 / 原型代码存在 / 本地守卫测试 / 精确 HEAD CI / 已合并 / 规则四方接线 / 架构审查 / 独立单元实现 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收互不冒充。
 
-**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0；⑥ U31 自然运行中是否默认启用 `--fund-fusion` 属独立 Owner 决策，本轮只提供可选只读消费；⑦ 段 123 起任意新单元实例须按通用契约 §二「同步优化升级式升级」纪律逐项同步与验收，是否默认启用 `--fusion-view` 亦属独立 Owner 决策，本轮只提供可选只读消费。 ⑧ 段 125 云仓 `API_MCP_CONNECTOR_SYNC_20270101.md` 登记的 10 个已连接 MCP/API 连接器**只作能力资料与可核查来源**，不改变本契约任何接口、信封恒值或重启条件；是否用某一连接器做只读核查、是否把核查结果作为已发布事实进入事实池并确立 PIT/时间戳口径、是否据通用契约扩展到新单元实例，均须 Owner 单独决策，连接状态本身不构成授权。⑨ 段 127 云仓 `API_MCP_DATA_INTERFACE_REGISTRY_001` （`data_interfaces/api_mcp_connectors.json`）同为**只读资料接口登记**，不改变本契约任何接口、信封恒值或重启条件，不构成接口接线、只读核查授权或事实入池；其 `u31_gap_mapping` 仅为能力标签，接口守卫当前未纳入云仓既有 workflow、未调度。
+**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0；⑥ U31 自然运行中是否默认启用 `--fund-fusion` 属独立 Owner 决策，本轮只提供可选只读消费；⑦ 段 123 起任意新单元实例须按通用契约 §二「同步优化升级式升级」纪律逐项同步与验收，是否默认启用 `--fusion-view` 亦属独立 Owner 决策，本轮只提供可选只读消费。 ⑧ 段 125 云仓 `API_MCP_CONNECTOR_SYNC_20270101.md` 登记的 10 个已连接 MCP/API 连接器**只作能力资料与可核查来源**，不改变本契约任何接口、信封恒值或重启条件；是否用某一连接器做只读核查、是否把核查结果作为已发布事实进入事实池并确立 PIT/时间戳口径、是否据通用契约扩展到新单元实例，均须 Owner 单独决策，连接状态本身不构成授权。⑨ 段 127 云仓 `API_MCP_DATA_INTERFACE_REGISTRY_001` （`data_interfaces/api_mcp_connectors.json`）同为**只读资料接口登记**，不改变本契约任何接口、信封恒值或重启条件，不构成接口接线、只读核查授权或事实入池；其 `u31_gap_mapping` 仅为能力标签，接口守卫当前未纳入云仓既有 workflow、未调度。 ⑩ 段 129（M-21 + M-22）的 `U13_FUSION_VIEW_ENVELOPE_ADAPTER_001` 为**只读信封适配**，`CONNECTOR_READONLY_PROBE_001` 为**首次真实只读核查回执**，`PIT_INGESTION_GATE.md` 为**事实池准入口径**；三者均不改变本契约任何接口、信封恒值或重启条件，不构成事实入池、权威 PIT 数据具备、架构审查通过或 M-00 到达条件已满足；核查结果经判定 `not_ingested_pit_not_eligible`，`pit_eligible_claim` 恒 `False`；云仓守卫纳入 workflow 文件不等于云端已运行或 U31 已被注册/调度/部署。
 
 ## 七、验收命令
 
@@ -148,6 +148,7 @@ Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个�
 python3 tests/test_u31_resonance_evidence_matrix.py -v   # 46 项（段 123 由 38 → 46）
 python3 tests/test_u13_fund_attitude_fusion_view.py -v   # 16 项（段 121）
 python3 tests/test_u11_theme_heat_fusion_view.py -v   # 16 项（段 123）
+python3 tests/test_u13_fund_fusion_view_envelope_adapter.py -v   # 12 项（段 129）
 python3 ci/u31_resonance_evidence_matrix.py --outputs-dir <只读输出池> --facts-dir <只读事实池> \
   --data-date <已核实日期> --cases <U26 cases.jsonl> --review-lag-hours 4 --format markdown
 python3 ci/u11_theme_heat_fusion_view.py --outputs-dir <只读输出池> --facts-dir <只读事实池> \
@@ -172,6 +173,8 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 
 **段 123 本地验收补记（未冒充精确 HEAD CI）**：通用契约 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；U11 只读全盘融合视图 `ci/u11_theme_heat_fusion_view.py`（实例契约 `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 `units/u11_theme_sentiment.py` 既有设定复用 U11 已发布 `hot` 榜与 `boards_concept` / `boards_industry` 已发布事实，产出 15 个题材级并列证据、221 个板块事实名称、127 个 symbol 行（25 行有题材精确同名匹配）；U31 新增 `--fusion-view` 通用可选通道与 8 项消费守卫。46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK；全量 **3050 tests OK / 0 failures**；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29/0/2。**三条红线不变、不成为 U31 前置门槛、不改任何单元选票机制、不启用评分**。
+
+**段 129 通用信封适配与全权授权核销补记（不新增接口、不改恒值，署名：混元英钊）**：通用契约 §五 声明与段 121 实例信封不一致，本段叠加只读适配 `ci/u13_fund_fusion_view_envelope_adapter.py`（12 项守卫）使 U13 前序实例可按 `--fusion-view u13=...` 消费；双通用通道实测 u11+u13 两条 `observed`、`matched_item_rows=65`、`items` 其它字段变化 0 行，三通道并用差异精确定位 `fund_support.fusion` 127 行（段 121 专用通道自有效果）、`fusion_views` 与双通道一致。首次真实只读核查 `neodata.trade_calendar` 成功（查询时间戳非 PIT 时间戳），`PIT_INGESTION_GATE.md` 确立准入六条并判定本次结果**不入池**；云仓守卫纳入 `data-interface-guards-ci.yml`（本地 16/16、云端未运行）。46 项 U31 守卫 + 16 项 U13 + 16 项 U11 + 12 项适配守卫 OK；全量 **3062 tests OK / 0 failures**；preflight `pass`、manifest 29/0/2；唯一入口缺省输出与段 123/125/127 基线逐字节一致。**三条红线不变、不成为 U31 前置门槛、不改任何单元选票、不启用评分、不接线四方共享文件**；本地验收不冒充精确 HEAD CI。
 
 **段 127 数据接口层补记（不新增接口）**：Owner 10:17 +08 追问开关并要求继续同步到云仓数据接口。核验 10/10 开关开启与账号已连接，段 125 资料清单层已同步，本段补齐云仓**机器可读数据接口层**（`API_MCP_DATA_INTERFACE_REGISTRY_001`、10 条 `interfaces`、8 项守卫、`governance` 恒值与本契约同构、无凭据键）。契约 §六新增⑨明确「接口登记不构成接线或核查授权」。本段**不新增参数、不新增字段、不改 `GOVERNANCE` 恒值、不改守卫数（46 项）、不改四方接线待办**，唯一入口输出与段 123/125 基线逐字节一致。
 
