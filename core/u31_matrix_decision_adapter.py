@@ -10,8 +10,14 @@ from pathlib import Path
 from typing import Any
 
 from ci.u31_resonance_evidence_matrix import (
+    PICK_BOXES,
     PUBLIC_OUTPUT_CONTRACT_VERSION,
     STRONG_BOXES,
+)
+from core.u31_public_output_schema import (
+    U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
+    U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
+    qualify_public_ticket_row,
 )
 from core.u31_unit_convergence_policy import classify_u31_unit_convergence
 from core.u31_unit_eligibility import (
@@ -197,6 +203,23 @@ def build_u31_unit_assessments(
         if unit_id not in loaded:
             rejected.append({"unit_id": unit_id, "reason": "output_not_date_qualified"})
             continue
+        row_qualification = qualify_public_ticket_row(
+            symbol, box, row, reason_required=box in STRONG_BOXES
+        )
+        if (
+            box not in PICK_BOXES
+            or row.get("public_output_qualified") is not True
+            or row.get("public_output_schema_contract") != U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT
+            or type(row.get("public_output_schema_version")) is not int
+            or row.get("public_output_schema_version") != U31_PUBLIC_OUTPUT_SCHEMA_VERSION
+            or row_qualification.get("public_output_qualified") is not True
+            or row.get("public_output_qualification_issues") != []
+        ):
+            rejected.append({
+                "unit_id": unit_id,
+                "reason": "public_ticket_row_schema_unqualified",
+            })
+            continue
         output_contract = output_contracts.get(unit_id)
         if (not isinstance(output_contract, dict)
                 or output_contract.get("state") != "qualified"
@@ -214,12 +237,11 @@ def build_u31_unit_assessments(
                 "reason": "public_output_contract_missing_or_invalid",
             })
             continue
-        identity = (unit_id, box)
-        if identity in seen:
-            continue
-        seen.add(identity)
         formal_box = box in STRONG_BOXES and row.get("stance") == "support"
-        observation = box in OBSERVATION_BOXES or row.get("stance") == "observe"
+        observation = box in OBSERVATION_BOXES and row.get("stance") == "observe"
+        if not formal_box and not observation:
+            rejected.append({"unit_id": unit_id, "reason": "box_not_in_recommendation_contract"})
+            continue
         role_eligible = (
             role in U31_FORMAL_TICKET_ELIGIBILITY_CLASSES
             and eligible_flag is True
@@ -228,9 +250,10 @@ def build_u31_unit_assessments(
         if formal_box and not role_eligible:
             rejected.append({"unit_id": unit_id, "reason": "unit_role_not_formal_ticket_eligible"})
             continue
-        if not formal_box and not observation:
-            rejected.append({"unit_id": unit_id, "reason": "box_not_in_recommendation_contract"})
+        identity = (unit_id, box)
+        if identity in seen:
             continue
+        seen.add(identity)
         assessments.append({
             "unit_id": unit_id,
             "formal_support": formal_box,
