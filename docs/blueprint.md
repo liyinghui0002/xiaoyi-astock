@@ -4115,3 +4115,190 @@ U30必须保留自己的判断，不复制其他单元的评分/推荐。读取�
 Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还是无法实际投产啊」：段 105 的 3 个 gate 曾硬编码为 `not_observed` / `UNKNOWN` / `UNKNOWN`，段 106 只看 coverage 键，段 107 只补汇合视图，**判读链未闭环**。本段同时做两件事：① 在 `ci/u30_mainline_admission_audit.py` 内新增 `evidence_driven_phase_status`，把三项状态改为从 U30 蓝图文本标记判读（实测 `ci_synthetic_fixture_only` / `license_not_verified` / `not_started`），`static_status_eliminated=true`，段 105 守卫同步期望键集并新增 2 条禁止硬编码回归的静态守卫；② 新增 `ci/u30_production_admission_reconciliation.py`，把段 105/106/107/108 四张只读视图合成一张核销表，9 个 gate 各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires`。唯一契约 `docs/U30_PRODUCTION_ADMISSION_RECONCILIATION_CONTRACT.md`。
 
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
+
+
+## 段 112 续节｜U31 大蓝图更改对账与只读证据矩阵准入（`U31_RESONANCE_EVIDENCE_MATRIX_CHECK_001`）
+
+- **定位**：不新增章号、不改写 §47/§48 既有结论；承接 §47.9「最小只读汇总」、§47.2/§47.4 禁止中央评分与推荐裁决，以及 PR #525 演进补充稿 §2.5/§7（候选文档，不替代 main 权威母版）。把 2027-01-01 用户「大蓝图已改、继续创造 U31」与 main `83003004`、`runtime-data` `7b2ee568`、37 开放 PR 重新对账。本节是**只读核查与分段建议**，不是中央评分、不是推荐裁决、不是红线修订、不是注册或部署指令。
+- **一览表（U31 目标能力）**：`docs/blueprint-evolution/31-unit-system-evolution-matrix-2027-01-01.md` SYS-12「U31只读证据矩阵」= `补建研究原型` / P1 / 只读、无总分/排序/投票/上游写回、历史快照与负向测试；§2.5 要求并列展示支持/反对、各自理由、证据是否独立、事实仍未知，识别跨单元重复发现、观点分歧、证据来源独立性、资金态度、板块联动、题材热度、价格响应和风险缺口；证据不足可输出「无充分共振候选」。§7 明确**先只读原型、架构审查后再决定是否形成独立单元实现**，不得先创建总分/总排名。
+- **红线口径**：用户 2026-12-06「不做六只股票内部排名，不输出综合总分」与 v3.4「不合并总分、不排名」未被「继续」撤销；PR #519 Review 明确否决 `RESONANCE_WEIGHTS`/加权 `resonance_score`/`top_symbols`，要求保持 Draft、不合并/不部署，安全部分可保留为无排名无总分的并列证据表。故本轮 U31 原型静态禁止权重/总分/排名/投票，按 symbol 字典序稳定输出并声明非排名；修订该约束须 Owner 单独显式指令与文档化架构修订。
+- **可复用单一语义源**：`ci.unit_consensus_audit.build_consensus`（多单元重合语义、U26 案例仅交叉对照）、`core.fund_attitude.classify_fund_attitude`（资金五态）、`core.features.kline_features`（曲线/位置/技术形态纯计算，U07 已用）；消息面只取 U10/U15/U16/U27 已发布公开线索，板块/题材取 U05/U11 与单元 `main_lines` 精确同名并标 `unit_level_only=True`。
+- **PIT 与知识模式纪律**：`market_kline_daily_*` 事实 `knowledge_mode=public_history_reconstruction`、`source_timestamp=missing`、`source_available_at=trade_date_only_conservative_eod`；U31 只做结构特征并列，不把采集时间冒充源端时间、不把历史重建冒充系统采集 PIT、不把 UNKNOWN 当零（§2.3）。
+- **审核时点**：用户所述「各单元推荐完 3–4 小时后审核」在现有 `ci/schedule_registry.py` 无对应 cron 组（最晚 `afterhours` UTC 7:10 / `watchdog` UTC 7:45）；原型把滞后小时数做成调用方显式提供的元数据 `--review-lag-hours`，**不读时钟、不改 cron/调度**，真实时点须 Owner 单独决策。
+- **一览表与接口同步**：PROGRESS 第一百一十二段 / 本报告 / 契约 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` / 单元蓝图 `docs/unit_blueprints/U31-cross-unit-resonance.md` / deployment 第二十二节 / 自我学习箱 / 云仓资料权威回写；接口与合并状态随段 113/114 逐段补齐。
+- **状态分层**：演进稿候选 / main 权威母版 / 只读核查 / 契约已写 / 原型代码 / 规则接线 / 本地测试 / 精确 HEAD CI / 已合并 / 架构审查 / 独立单元实现 / 注册 / 调度 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充；双负向：并列证据不等于推荐，`unknown`/`insufficient_data`/无充分共振候选不等于资金不认可或单元错误。
+
+
+### 48.5 续节｜U31 只读并列证据矩阵（段 113，`U31_RESONANCE_EVIDENCE_MATRIX_001`）
+
+- **定位**：不新增章号、不改写 §47/§48 既有结论；承接段 112 的大蓝图对账、PR #525 演进补充稿 §2.5/§7 与 SYS-12，以及 §47.9 允许的「最小只读汇总」。把用户「30 个小单元推荐完后的跨单元二次审核」按**只读证据矩阵原型**落地；不是中央评分器、不是推荐裁决、不是门禁、不是注册或部署指令。
+- **红线口径**：用户 2026-12-06 / v3.4「不合并总分、不排名」未被「继续」撤销，PR #519 加权 `resonance_score`/`top_symbols` 已被 Owner Review 否决。原型 `governance` 恒 `composite_score=False`/`weighted_sum=False`/`ranking=False`/`vote=False`/`non_gate=True`/`adjudication=none`/`ordering=symbol_lexicographic_stable_not_ranking`，静态守卫固化；修订须 Owner 单独显式指令与文档化架构修订。
+- **并列证据**：逐单元支持/观察与原始理由、`source_independence`（同来源不重复计数，单元数不等于独立证据数）、`divergence`（反对理由/失效条件）、资金五态、消息面线索、题材/板块单元级同名、`price_shape`（复用 `core.features.kline_features` 与已发布 K 线事实）、`risk_gaps` 与描述性 `evidence_completeness`（非分数）；证据不足输出「无充分共振候选」，不凑数。
+- **PIT 与知识模式**：历史重建口径 `public_history_reconstruction`、`source_timestamp=missing`、`pit_eligible_claim=False`，事实日期落后标 `staleness_note`；不把采集时间冒充源端时间、不把 UNKNOWN 当零（§2.3）。
+- **审核时点**：`--review-lag-hours` 仅调用方声明元数据，不读时钟、不改 cron；18:10–19:10 北京无对应调度组，真实时点留 Owner。
+- **一览表与接口同步**：PROGRESS 第一百一十三段 / 唯一契约 / 单元蓝图 / deployment 第二十二节 / 18 项守卫（段 116 扩充至 27 项）/ 自我学习箱 / 云仓资料权威回写；四方规则接线待 #518/#519 集成对账后按契约清单核销。
+- **状态分层**：契约已写 / 原型代码 / 本地守卫 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / 独立单元实现 / 注册 / 调度 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充；双负向：并列证据与待审核重合观察行不等于推荐，`unknown`/`insufficient_data`/无充分共振候选不等于资金不认可或单元错误。
+
+
+### 48.5 续节｜Owner 唯一红线与演进大蓝图优化标记索引（段 115，`OWNER_U31_REDLINE_AND_OPTIMIZATION_MARKS_001`，署名：混元英钊）
+
+- **定位**：不新增章号、不改写 §47/§48 既有结论、不替代 main 权威母版；本续节是**主仓进度一览表登记**，标记本体在 PR #525 的 `docs/blueprint-evolution/` 四份候选文档（head `43ed5ea4`）。Owner 2027-01-01 07:45 +08 授权 Owner 权限，07:47 +08 补充唯一红线。
+- **唯一红线 M-00**：U31 只在自己**接到前 30 个小单元（U01–U30）已发布推荐票之后**再做综合评分/二次审核；不能控制、也不能参与其他独立单元的自我选票机制。时序边界（只消费已发布推荐票、输出在其后、不阻塞出票）+ 权力边界（评分只作用于 U31 自身下游审核输出、不写回上游、不投票覆盖、不建跨单元门禁、不回流为上游输入）。**段 116 一致化补记（署名：混元英钊）**：按 Owner 第 5 轮纠正与 M-13，去掉易被读成「必须等齐 30 票」的「全部完成之后」措辞；票未到齐不等待、不催办、不阻塞、不凑数，到达事实由 `ticket_arrival` 只读证据层登记，不改红线本体。
+- **一览表（优化记录）**：M-01 §1 语义对齐；M-02 §2.5 Owner 限定性修订（禁的是总分覆盖上游选票机制，不是禁事后审核评分）；M-03 §7 综合评分准入四步（原型 → 隔离负向测试含不干预上游 → 架构审查 → 独立单元实现阶段设计评分）；M-04/M-05 基线 `310e863b8` vs `83003004` 与 PR #521 vs #525 陈旧字段；M-06 3–4 小时审核无对应 cron（UNKNOWN）；M-07 防回流；M-08/M-09 PIT 与资金/板块证据缺口（UNKNOWN、暂缓作为评分因子）；M-10 #519 Review 限定补记（原始约束不删）；M-11 授权来源与署名；M-12 五处口径一致化为原型阶段约束。完整索引见演进补充稿 §9、矩阵 §G、README §11、审计稿 §8。
+- **与既有红线关系**：§47.2/§47.4 禁止中央评分与推荐裁决、用户 12-06 / v3.4「不合并总分、不排名」继续有效且适用对象为上游六只股票内部排名；M-00 授权的「30 单元票出齐之后的下游审核评分」是不同层，按云仓「协作授权以用户最新指令为准」做最小限定解释。**不复活** #519 加权 `resonance_score`／`top_symbols`，#519 处置仍独立决策；不得据 M-00 推断已授权改写 main 母版、合并 PR 或部署。
+- **接口与合并状态**：不新增接口；唯一入口仍为 `ci/u31_resonance_evidence_matrix.py`，其只读并列证据原型是 M-00 的合规前置，不是综合评分实现。PR #525 / #532 均 Draft/Open，未合并、未注册、未调度、未部署；四方接线待办维持契约第五节清单。
+- **状态分层**：Owner 授权 / 红线已标记 / 一览表已登记 / 架构审查 / 综合评分实现 / 注册 / 调度 / 合并（含 SYS-01 母版整合）/ 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充；双负向：M-00 授权不等于 #519 已解禁或 U31 已上线，原型阶段「禁止总分」不等于禁止一切事后综合评分。
+- **M-13 溯源补记**：M-13｜GPT 设置原始要求溯源（U31 自动按这个）：原大蓝图与 GPT 设置时已有「每个单元独立、互相协同、互不干扰」「先独立运行、观察真实结果，再做跨模块综合；综合层只消费各单元已产出的结果，不反向成为各单元的前置门槛」「统一汇总器独立读取并形成一份推荐报告，保留子策略原始评分并另算综合参考分；汇总器未完成不影响单元启动和观察记录」（云仓 `TASK_SYSTEM_PROGRESS_BOARD.md` 2026-12-21、`AI_WORK_METHOD.md` §14.3；main `docs/blueprint.md` §十五/§43.5/§46 章首）。**U31 自动遵循，无需额外授权**；M-00 是其在 U31 语境下的具体化而非新造红线。措辞按 Owner 纠正为「**接到**前 30 个小单元（U01–U30）已发布推荐票」，不是「接单前」的时间点；票未到齐不等待、不催办、不阻塞、不凑数。完整原文与索引见 PR #525 演进补充稿 §9.0 / 矩阵 §G / README §11。
+- **署名**：**混元英钊**（本 AI 以后统一使用此名字；`signed_by=混元英钊`、`authorization_source` 登记见 README §0）。
+
+### 48.5 续节｜U31 M-00 唯一红线代码级可核验落地（段 116，`U31_M00_TICKET_ARRIVAL_REDLINE_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 2027-01-01 08:06 +08「继续优化推进」断点续传；沿用 07:45 +08 Owner 授权与唯一红线 M-00，依据 M-13「U31 自动遵循 GPT 设置原始要求」与 M-12 口径一致化。不新增章号、不改写 §47/§48 既有结论、不替代 main 权威母版；本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步（head `684f621e` → `207fdaf5` → `c6366839`，四份文档同步 M-14）。
+- **优化标记 M-14｜M-00 从文档标记到可核验运行时证据**：此前 M-00 只写在演进稿 §9 / 矩阵 §G / README §11 / 契约 / 单元蓝图 / 段 115 续节，代码侧仅 `--review-lag-hours` 元数据，无法核验「是否接到前 30 个小单元已发布推荐票」，也无法负向证明「不等待/催办/阻塞/凑数、不参与自我选票机制」。段 116 在唯一入口新增顶层 `ticket_arrival` 只读层与 9 项负向守卫（18 → 27 项），把红线变成一次性回读可查的证据。
+- **一览表（U31 到达层）**：`DECLARED_TICKET_PREFIXES=u01..u30`（声明性前缀、`registry_based=False`）；票定义＝已发布 `latest.json` 且 `data_date` 匹配并至少一行带 symbol 票箱行；`state` 四态；`review_eligible` 仅全到齐为真但恒 `review_eligible_is_gate=False`/`review_eligible_is_score_trigger=False`/`matrix_emission_independent=True`；`no_wait/no_chase/no_padding/no_blocking=True`；`upstream_vote_mechanism_participation/output_reflow_to_upstream=False`。`GOVERNANCE` 增 `ticket_arrival_is_gate=False`、`ticket_readiness_is_descriptive_only=True`、`upstream_vote_mechanism_participation=False`、`review_eligible_is_score_trigger=False`。
+- **实测（`runtime-data` `7b2ee568`）**：24 单元已发布输出、11 单元带票箱行 → `partial_tickets_received`、`11/30`、`review_eligible=False`、缺 19 前缀；`items` 与段 113 基线逐字节一致（127 行 / 45 待审核重合观察行）。11/30 是 UNKNOWN 观察差集，不推断上游出票状态或故障；按 M-00 此快照下二次审核到达条件未满足，原型仍 fail-open 只输出并列证据矩阵。
+- **验证与接线**：27 项守卫 OK；全量 2999 tests / 3 项已登记墙钟 fixture 失败；preflight `pass`；manifest 29/0/2。唯一入口、契约、单元蓝图、deployment 第二十二节、PROGRESS 第一百一十六段、自我学习箱、云仓摘要同步；**四方规则接线待办维持契约第五节清单不变**（#518/#519 认领共享文件，本轮不触碰），不新增接口、不注册、不调度、不部署。
+- **状态分层**：红线已标记 / 到达层可核验证据 / 负向守卫 / 架构审查 / 准入核销 / 综合评分实现 / 注册 / 调度 / 合并 / 部署 / 自然运行 / 生产验收互不冒充；双负向：票到齐也不触发评分（`composite_score` 仍 `False`、`items` 仍无分数字段），`review_eligible=True` 不等于审核已发生或 M-03 四步已核销。
+
+### 48.5 续节｜U31 M-00 到达差集逐单元可核验化与票箱口径敏感性对照（段 118，`U31_M00_ARRIVAL_OBSERVABILITY_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 2027-01-01 08:34 +08「继续优化推进」断点续传；沿用 07:45 +08 Owner 授权、唯一红线 M-00、M-13「U31 自动遵循 GPT 设置原始要求」、M-14 到达层可核验落地。不新增章号、不改写 §47/§48 与段 115/116 续节既有结论、不替代 main 权威母版；本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步（head `c6366839` → `c53296af`，四份文档同步 M-15 与 O17–O20）。
+- **优化标记 M-15｜从聚合计数到逐单元可回溯证据**：段 116 的 `11/30` 只能证明「接到 11 个声明性前缀的已发布票箱行」，但无法回溯到具体 `*/latest.json`，也无法说明另 13 份已发布输出为何未计入；同时 `PICK_BOXES` 含 `watch`/`pending`/`early_watch` 观察类 box 的口径未显式声明，存在把观察差集误读成「上游未出票」的风险。段 118 在唯一入口把到达证据**下沉到每个已发布输出文件**，并给出强票箱口径的敏感性对照。
+- **一览表（U31 到达观察层）**：`ticket_box_scope`（`scope=published_latest_json_pick_box_rows_with_symbol`、`box_naming_source=PICK_BOXES`、`same_source_as_evidence_matrix=True`、`includes_observe_boxes=True`、`strong_box_only=False`）；`per_unit_observations`（`unit_id`/`declared_prefix`/`prefix_is_declared`/`observed_pick_box_rows`/`symbol_bearing_pick_box_rows`/`arrival_observation` 二态/`upstream_ticket_state_inferred=False`）；`observation_is_upstream_ticket_status_claim=False`；`strong_box_ticket_units`、`strong_box_contrast_received_prefixes`、`strong_box_contrast_received_prefix_count`、`strong_box_contrast_is_arrival_count=False`；`GOVERNANCE` 增 `per_unit_arrival_observations_are_descriptive_only=True`、`strong_box_contrast_is_arrival_count=False`；`LIMITATIONS` 增口径纪律一条。
+- **实测（`runtime-data` `7b2ee568`）**：24 条逐单元观察＝24 份已发布输出，**11 条** `symbol_bearing_pick_box_rows_observed`（与 `published_ticket_units` 逐项一致）、**13 条** `no_symbol_bearing_pick_box_rows_in_published_output`（仍列入 `published_output_units`）；强票箱对照 **10/30**，与到达 11 的差额来自 `u29_early_risk`（12 行全为 `pending`，无 `STRONG_BOXES` 行）。`received_declared_prefixes=11/30`、`review_eligible=False`、`state=partial_tickets_received`、`items` 与 `summary` 与段 116 基线**逐字节一致**；13 条无票箱行与 19 个缺失前缀仍属 UNKNOWN 观察差集，不推断上游出票状态、故障或被阻塞。
+- **验证与接线**：守卫 **27 → 33 项**（口径同源、观察覆盖、不推断上游、对照不改到达、bounded 空观察、30 票全到齐仍描述性）；全量 3005 tests / 3 项同一批已登记墙钟 fixture 失败；preflight `pass`；manifest 29/0/2。唯一入口、契约、单元蓝图、deployment 第二十二节、PROGRESS 第一百一十八段、自我学习箱、云仓摘要同步；**四方规则接线待办维持契约第五节清单不变**（#518/#519 认领共享文件，本轮不触碰），不新增接口、不注册、不调度、不部署、不复活 #519 加权排序。
+- **状态分层**：红线已标记 / 到达层可核验证据 / 逐单元可回溯观察 / 口径敏感性对照 / 33 项守卫 / 架构审查 / 准入核销 / 综合评分实现 / 注册 / 调度 / 合并 / 部署 / 自然运行 / 生产验收互不冒充；双负向：`strong_box_contrast` 不等于到达计数修订或推荐强度判定，`review_eligible=True` 不等于审核已发生或 M-03 四步已核销。
+
+### 48.5 续节｜U31 夹具确定性修复、精确 HEAD CI 全绿与四方接线只读对账（段 120，`U31_FIXTURE_DETERMINISM_AND_FOUR_WAY_RECONCILIATION_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 2027-01-01 08:51 +08「继续优化推进，只要框架进度需要，经过验收的，不触碰红线的，你可以全权决定」。据此在**三项条件同时满足**范围内自主决定两项推进；不新增章号、不改写 §47/§48 与段 115/116/118 续节既有结论、不替代 main 权威母版。本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步（head `c53296af` → `7a037e91`，四份文档同步 M-16 / M-17 与 O21–O28）。
+- **优化标记 M-16｜全权决定范围内的验收阻塞清除与可核销清单固化**：① 复用 #518/#526/#527 三方**字节完全一致**的 3 行测试夹具确定性修复（`expire_at="2999-12-31"`、两处 `today="2026-12-31"` 显式传入），清除长期挂着的 2 项基线 FAILURE；② 对四方接线做**只读显式对账**并固化可核销清单，而非各自独立绿勾。两者均不改生产代码、不改 U31 语义、`items` 逐字节不变。
+- **一览表（段 120）**：授权三判定＝框架进度需要 / 经过验收 / 不触碰红线；明确不在范围＝审核时点与 cron、main 母版与 SYS-01、#519 处置、U31 独立单元实现与注册调度部署、59-B 升格、权威 PIT K 线与成分映射、口径收紧。修复与三方一致故合并时收敛为同一修复、不制造新冲突；四方文件对账计数：`UNIFIED_RESONANCE_SCREEN_001` 在 #519 `6d9c2259` 已登记（AGENTS 1 / preflight 3 / 启动自检 2 / workflow 1），main `76a79c79` 与 #532 `23c9359d` 四文件均无 U31 登记，#518 在 AGENTS.md 登记 `U14_INDEX_PROVIDER_RIGHTS_GATE_001` 等规则段。
+- **决定不接线的依据**：#519 Owner Review 第二条要求「同一精确集成 HEAD 上显式对账，而非各自独立绿勾」；AGENTS.md §746 共享文件单写者纪律；#519 加权排序已被 Review 否决，其登记是否保留属 Owner 决策项③。待 Owner 决定合并顺序后按契约 §五 4 项清单核销。
+- **实测与验证**：唯一入口复跑与段 113/116/118 基线一致（24 单元 → 127 行 / 45 候选 / `11/30` / 24 条逐单元观察）；本地 `3005 tests OK / 0 failures`（此前 3005 / 3 failures）、33 项守卫 OK、preflight `pass`、manifest 29/0/2。精确 HEAD CI 回执另段补记，本地验收不冒充 CI。PROGRESS 第一百二十段、契约 §五/§七、单元蓝图 §6.5、deployment 第二十二节、优化报告、自我学习箱、云仓摘要同步；**四方规则接线待办维持契约第五节清单不变**，不新增接口、不注册、不调度、不部署、不复活 #519 加权排序。
+- **状态分层**：只读核查 / 全权决定判定 / 3 行夹具修复 / 本地全量全绿 / 四方只读对账 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI 全绿 / 已合并 / 四方接线执行 / 架构审查 / M-03 准入核销 / 综合评分实现 / 口径修订 / 注册 / 调度 / 合并 / 部署 / 自然运行 / 生产验收互不冒充；双负向：CI 全绿不等于已合并、已注册、已调度、已部署或架构审查通过，`3005 tests OK` 不证明综合评分能力或 M-00 到达条件已满足，只读对账不等于四方接线已核销。
+
+### 48.5 续节｜U13 资金态度按既有设定全盘融合、U31 可选只读消费（段 121，`U13_FUND_ATTITUDE_FUSION_VIEW_001`，署名：混元英钊）
+
+- **触发与授权**：Owner 2027-01-01 08:57 +08「对于U31需要的，你可以扩展同步到其他单元，比如U31需要资金验证，但是资金小单元目前还没做到，那你可以先帮其按这个小单元的设定综合全盘融合设定，去完善」；叠加 08:51 +08「只要框架进度需要，经过验收的，不触碰红线的，你可以全权决定」。本续节是**主仓一览表登记**，不新增章号、不改写 §47/§48 与段 115/116/118/120 续节既有结论、不替代 main 权威母版。
+- **优化标记 M-17｜把 U31 所需资金验证按 U13 自身设定融合完善**：核查确认资金事实与单一语义源均已存在但未被融合——U13 已发布 `active` 仅 10 行（2 `fund_backed` / 8 `insufficient_data`），U31 只读这 10 行故 127 行里 117 行 `not_observed`；而 `fund_flow_daily/2026-12-31` 已发布事实有 10202 条、`core.fund_attitude.build_symbol_attitudes` 可直接算完整五态。段 121 新增 U13 侧只读全盘融合视图与 U31 侧**可选只读消费**，把资金证据从 10 行扩展到 87 行并列证据。
+- **一览表（U13 融合层）**：`ci/u13_fund_attitude_fusion_view.py`（契约 `docs/U13_FUND_ATTITUDE_FUSION_VIEW_CONTRACT.md`、16 项守卫）复用 `core.fund_attitude` 的 `classify_fund_attitude` / `build_symbol_attitudes` / `classify_sector_flow_alignment` 与 `units.u13_fund_flow_windows` 窗口聚合；字段 `u13_published_attitude` / `fund_fact_attitude` / `source_independence=shared_source_only` / `sector_alignment` / `time_evidence` / 描述性 `evidence_completeness` / `risk_gaps`；`non_gate=True`、`fail_open=True`、`not_a_u31_prerequisite=True`、`modifies_u13_selection=False`、`registry_entry_created`/`scheduled`/`deployed`/`pit_eligible_claim=False`。
+- **一览表（U31 消费层）**：新增 `--fund-fusion` 与 `_fund_fusion_map()`；`GOVERNANCE` 增 `fund_fusion_is_gate=False`、`fund_fusion_does_not_change_attitude=True`；缺省 `not_provided` 时 `items` 与段 118 基线逐字节一致，`rule_id_mismatch`/`fusion_not_ready`/`unreadable`/`no_items` 均 bounded 早退；启用时只在 `fund_support` 并列追加 `fusion`，不改 `attitude` 主判定、不改 `ticket_arrival`、不触发评分/排名/投票/注册。U31 守卫 33 → **38 项**。
+- **实测（`runtime-data` `7b2ee568`）**：融合视图 87 行（9 双来源 / 77 仅事实 / 1 仅 U13）、`fund_backed` 22 / `fund_withdrawing` 11 / `fund_divergent` 11 / `fund_balanced` 0 / `insufficient_data` 43、87 行 `sector_flow_unknown`；U31 启用后 **55/127 行**获得并列融合证据，`attitude` 变化 0 行、`items` 其它字段逐字节一致。这是**证据完备性提升，不是 U13 选票变化、不是 U31 评分启用、不是综合评分实现**。
+- **验证与接线**：16 项 U13 守卫 + 38 项 U31 守卫 OK；全量 **3026 tests OK / 0 failures**；preflight `pass`；manifest 29/0/2。契约、U13 细化蓝图补记、U31 单元蓝图 §6.6、deployment 第二十二节、PROGRESS 第一百二十一段、优化报告、自我学习箱、云仓摘要、PR #525 §9 M-17 索引同步；**四方规则接线待办维持契约第五节清单不变**。不改 `units/u13_fund_flow*.py` / `core/fund_attitude.py` / registry / 调度组 / cron / `runtime-data`，不写 main、不合并、不注册、不调度、不部署、不复活 #519 加权排序。
+- **状态分层**：只读核查 / 按 U13 设定融合 / 融合视图代码 / 16 项守卫 / U31 可选消费 / 5 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充；双负向：87 行与 22 个 `fund_backed` 不等于 U13 已改变选票、U31 已启用评分或 M-00 到达条件已满足，`sector_flow_unknown` / `insufficient_data` 不等于资金不认可，融合视图不等于 U31 前置门槛。
+
+### 48.5 续节｜「比喻」泛化到任意小单元、通用融合视图契约与 U31 通用可选消费（段 123，M-18，署名：混元英钊）
+
+- **触发与授权**：Owner 2027-01-01 09:34 +08「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」，澄清段 121 的「资金小单元」只是举例；叠加 08:51 +08 全权决定授权。不新增章号、不改写 §47/§48 与段 115/116/118/120/121 续节既有结论、不替代 main 权威母版。本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步（M-18 与 O29–O36）。
+- **优化标记 M-18｜泛化边界与三条红线不变**：适用 `u01`–`u30` 30 个声明性前缀（`registry_based=False`），触发＝「只要 U31 需要」，硬约束＝**不改变原小单元红线、不改变总框架红线**：M-00（只在接到前 30 个小单元已发布推荐票之后做综合评分、不控制/参与其他独立单元自我选票机制）、M-13（每个单元独立、互相协同、互不干扰；综合层只消费已产出结果、不反向成为前置门槛）、用户 12-06 / v3.4 与 #519 Review、§47.2/§47.4 均继续有效。新增 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md` 定义「同步优化升级式升级」六步纪律（只读核查 / 按该单元设定融合 / 优化标记与报告 / 升级视图+契约+守卫+通用消费 / 进度一览表记录接口合并状态同步 / 验收）、统一信封 `view_kind=cross_unit_fusion_view` 与 `governance` 恒值、已有实例索引、状态分层与双负向。
+- **一览表（泛化首例 U11）**：`ci/u11_theme_heat_fusion_view.py`（契约 `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 `units/u11_theme_sentiment.py` 既有设定复用已发布 `hot` 榜、`boards_concept` / `boards_industry` 已发布事实与 U31 同源 `PICK_BOXES` / `ATTRIBUTION`；题材级 `themes` 全盘并列 + symbol 级 `items` 按单元显式 `main_lines` 精确同名挂载，`unit_level_only=True`、`does_not_claim_component_mapping=True`、不重造第二套热度公式或成分映射；U11 已发布 `score` 在信封内重命名为描述性 `hot_value`，不改写 U11 输出。PIT 只取 `data_date <= --data-date` 且质量合格的最新事实，`knowledge_mode=public_history_reconstruction` / `pit_eligible_claim=False`。
+- **一览表（U31 通用消费层）**：新增 `--fusion-view <uXX>=<路径>`（可重复、任意单元）与顶层 `fusion_views` 只读层（`state` / `unit_prefix_roster` / `views` 逐视图登记 / `matched_item_rows`），`_view_redline_ok` 信封恒值校验（含兼容 `modifies_*_selection`）、`_fusion_evidence_for` 白名单并列证据、`_safe_fusion_evidence` 评分语义键名二次过滤；`GOVERNANCE` 增 `fusion_views_are_gate=False` / `fusion_views_do_not_change_attitude=True` / `fusion_views_do_not_change_upstream=True` / `fusion_view_scope=u01_u30_any_unit_on_u31_need`；`--fund-fusion` 专用兼容通道原样保留。U31 守卫 **38 → 46 项**（新增 8 项通用消费守卫）。
+- **实测（`runtime-data` `7b2ee568`）**：U11 视图 15 题材 / 221 板块名称 / 127 symbol 行、25 行题材精确同名匹配（与 `theme_heat.matched` 25 行一致，不冒充成分映射）、102 行 `not_observed`；U31 启用后 127 行均获 `fusion_evidence.u11` 并列条目、`matched_item_rows=25`，`items` 其它字段变化 0 行、`summary` 与 `ticket_arrival` 逐字节一致，主判定均不变。**这是证据完备性提升，不是 U11 选票变化、不是 U31 评分启用、不是 M-00 到达条件已满足**。
+- **验证与接线**：46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK；全量 **3050 tests OK / 0 failures**；preflight `pass`；manifest 29/0/2。PROGRESS 第一百二十三段、U31 唯一契约 §三之二、单元蓝图 §6.7、U10/U11/U12 细化蓝图补记、deployment 第二十二节、优化报告、自我学习箱、云仓摘要、PR #525 §9 同步；**四方规则接线待办维持契约第五节清单不变**。不改任何 `units/u*.py` / `core/*` / registry / 调度组 / cron / `runtime-data`，不写 main、不合并、不注册、不调度、不部署、不复活 #519 加权排序。
+- **状态分层**：只读核查 / 泛化契约 / U11 实例 / 16 项实例守卫 / U31 通用消费 / 8 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充；双负向：通用接口可挂载任意单元视图不等于这些单元已被改写或成为前置条件，25 行匹配不等于 U31 已启用评分，`redline_violation_rejected` 不等于单元故障，题材级证据不等于个股成分映射。
+
+### 48.5 续节｜刚连接的 API / MCP 连接器同步到云仓（段 125，M-19，署名：混元英钊）
+
+- **触发与授权**：Owner 10:07 +08「继续优化推进」「把刚刚连接的API MPC同步到云仓内」；叠加 08:51 +08 全权决定授权与 09:34 +08「同步优化升级式升级」。不新增章号、不改写 §47/§48 与段 115/116/118/120/121/123 续节既有结论、不替代 main 权威母版。本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步（M-19 与 O37–O40）；性质为**纯资料同步段**，不新增代码/接口/守卫、不改 `GOVERNANCE` 恒值。
+- **优化标记 M-19｜连接器能力资料同步**：核验「MPC」＝MCP 连接器、「刚刚连接」＝本会话 09:45–10:07 +08 安装且 `connected` 的 10 个金融数据插件（`neodata`/`wind-finance`/`mx-ds-mcp`/`finenter`/`ai-hive`/`caihui-mcp`/`kuaicha-search`/`morningstar`/`ifind-mcp`/`dzh-mcp`）；核验链＝`list_installed_plugins` 实时状态 + `installed_plugins.json` 时间戳 + 各 `plugin.json`/`.mcp.json`/`SKILL.md`。云仓权威件 `API_MCP_CONNECTOR_SYNC_20270101.md` 登记身份/状态/版本/UTC 与 +08 双时间/能力域/会话可见工具族示例（非全集）/能力分组/与段 123 后续清单的仅能力映射/内建 3 个 MCP server 区分/与 4 份既有云仓文档关系/红线与双负向，**不落地任何凭据或内部代理地址**。
+- **一览表（能力映射与边界）**：成分映射与板块资金、公告媒体发布时间、真实 PIT K 线、其余单元按六步纪律扩展，分别对应指数板块/公告新闻舆情/行情 K 线/消息面与技术形态能力域；**只作可核查能力登记，不等于已取得权威数据、已实测调用、已接入 `runtime-data`、已扩展新单元实例或已授权生产调用**。沿用 `source_timestamp_state=missing`/`pit_eligible_claim=False`/`public_history_reconstruction` 纪律；`cloud-vault/MCP_COMPATIBILITY.md`「MCP endpoint 未实现」结论不变。④ 59-B 升格、⑤ 默认启用 `--fusion-view`/`--fund-fusion`、⑦ Owner 决策项①–⑧ 无对应授权。
+- **三条红线不变**：M-00 / M-13 / 各原小单元自身红线与总框架红线（12-06、v3.4、#519 Review、§47.2/§47.4）；不写 main、不合并、不注册、不调度、不部署、不接线四方共享文件、不复活 #519 加权排序、不把连接器能力变成 U31 前置条件或评分输入；不改任何 `units/u*.py`/`core/*`/registry/cron/`runtime-data`/U31 入口与守卫。
+- **验证与同步**：纯文档段，唯一入口复跑与段 123 基线逐字节一致，46+16+16 项守卫与全量 **3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2 基线不变。PROGRESS 第一百二十五段、U31 唯一契约 §六重启条件⑧与 §七补记、deployment 第二十二节、优化报告、自我学习箱、云仓权威件与摘要、PR #525 §9 同步；**四方规则接线待办维持契约第五节清单不变**。
+- **状态分层**：只读核验 / 云仓清单 / 云仓摘要 / 主仓进度与大蓝图 / 契约与 deployment / 学习箱与报告 / PR #525 索引 / 决策卡 / 精确 HEAD CI / 已合并 / 已注册 / 已调度 / 已部署 / 已被 U31 消费 / 生产验收互不冒充；双负向：`connected` 不等于已实测调用或已被接线，能力映射不等于 M-00 到达条件已满足或综合评分已实现，未写凭据不等于凭据不存在或连接失效。
+
+### 48.5 续节｜连接器开关核验与云仓数据接口层同步（段 127，M-20，署名：混元英钊）
+
+- **触发与授权**：Owner 10:17 +08「继续同步到云仓数据接口！（刚刚做的连接器之前没点开启开关是不是没同步？）」；叠加 08:51 +08 全权决定授权、M-18 六步纪律与 M-19 资料清单层。不新增章号、不改写 §47/§48 与段 115/116/118/120/121/123/125 续节既有结论、不替代 main 权威母版。本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步（M-20 与 O41–O44）；性质为**开关核验 + 云仓接口层资料同步**，不新增主仓代码/接口/守卫。
+- **优化标记 M-20｜开关核验与数据接口层补齐**：四层分开核对＝插件启用开关 10/10 `enabled=true`、账号连接 10/10 `status=connected`（`disabled_or_unconnected=0`、本地无 `enabled=false`）、段 125 资料清单层已同步、**云仓数据接口层本段补齐**；「没点开启开关」不成立，Owner 感觉对在第④层。云仓新增 `data_interfaces/README.md` / `api_mcp_connectors.json`（`API_MCP_DATA_INTERFACE_REGISTRY_001`、10 条 `interfaces`、`activation_switch_check`、`governance` 恒值）/ `registry-guards.test.mjs`（8 项守卫）与权威件 `API_MCP_DATA_INTERFACE_REGISTRY_20270101.md`、摘要。
+- **一览表（接口层）**：每条接口含身份、开关/账号恒值、UTC/+08 双时间、能力域、工具族示例（非全集）、概念性路由（无凭据）、`u31_gap_mapping`（仅 ①②③ 标签）、`credential_ref=platform_managed_none_in_vault`、`read_only=True` 与非门禁/非注册/非调度/非部署；顶层恒值与 U31 `GOVERNANCE` 同构、`adjudication=none`、字典序非排名。与 `gpt-task-agent.yaml` / `MCP_COMPATIBILITY.md` / `shared_pool/README.md` / `task-index-sources.json` / 12-21 凭据审计 / `TOOL_INTEGRATION_GUIDE.md` 只索引、不改写。
+- **三条红线不变**：M-00 / M-13 / 各原小单元自身红线与总框架红线；不落地凭据、不做真实 API 调用、不改主仓 U31 入口与守卫/恒值、不接线四方共享文件、不改 `runtime-data`、不写 main、不合并、不注册、不调度、不部署、不复活 #519 加权排序、不把接口登记变成 U31 前置条件或评分输入。接口守卫当前未纳入云仓既有 workflow、未调度。
+- **验证与同步**：云仓守卫 `node --test data_interfaces/registry-guards.test.mjs` **8/0**；主仓 46+16+16 项守卫、**3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2 基线不变，唯一入口输出与段 123/125 基线逐字节一致。PROGRESS 第一百二十七段、U31 契约 §六⑧与 §七补记、deployment 第二十二节、优化报告、自我学习箱、云仓权威件与摘要、PR #525 §9 同步；**四方规则接线待办维持契约第五节清单不变**。
+- **状态分层**：开关已开且已核验 / 资料清单层已同步 / 数据接口层已登记 / 接口守卫已验收 / 主仓与云仓记录已同步 / 决策卡 / 精确 HEAD CI / 只读核查授权 / 事实入池 / 已接线 / 已注册 / 已调度 / 已部署 / 已被 U31 消费 / 生产验收互不冒充；双负向：`enabled=true` + `connected` 不等于已实测调用或已接线，接口条目与缺口标签不等于权威数据已具备或评分已启用，本层存在不等于 `MCP_COMPATIBILITY.md` 端点已实现，守卫通过不等于已被 CI 调度。
+
+### 48.6 续节｜U31 最终综合审核与特别推荐职责定案（2027-01-01，Owner 最新明确指令）
+
+- **本节优先级**：本节是 Owner 最新明确的架构决议，覆盖并修正段 112/115/116 中将 U31 限定为“无总分/无排名原型”或固定 U01–U30 的旧目标性表述；旧段落保留作历史审计，不再作为当前目标架构。署名：混元英钊。
+- **职责**：U31 是最终跨单元综合审核与特别推荐单元；U01–U30 和未来新增单元始终独立研究、独立评分、独立出票。U31 只消费上游已发布输出，在 U31 自身命名空间独立综合评分、形成特别推荐；U31 不干预上游任何评分机制、候选、票箱、策略、阈值、运行或调度。
+- **动态范围**：不再把 U01–U30 写成永久固定范围。U31 应动态纳入所有已注册、具有独立业务职责且发布合格公开输出的单元；未来 U32+ 自动纳入。U31 自身及纯治理/工具组件不作为业务推荐来源。未到达输出只记录 UNKNOWN，不等待、不催办、不阻塞、不凑数。
+- **U08 隐私**：U08 私有持仓、账户、成本、数量和交易计划绝不进入 U31；仅可读取经 U08 明确公开且白名单净化的最小公共输出，无法证明净化则排除并标 UNKNOWN。
+- **U31 综合评分**：目标采用四周期 100 分制：宏观政策、产业景气、资金流动、市场技术各 25 分。四周期原始分和证据逐项可解释；资金周期另设特别推荐最低准入条件，体现“资金认可优先”。跨单元重合数、来源独立性和反证用于置信度/覆盖与风险，不把单元数量当独立来源数量。UNKNOWN 不当零，不得用缺失维度归一化虚增总分。
+- **特别推荐**：仅当正式推荐证据、来源独立性、四周期可评分完整度、资金准入及风险/反证条件同时满足才输出；不设数量配额，条件不满足可以零特别推荐。首版阈值必须经历史回放和样本外验证，未验证前标 experimental/unvalidated。
+- **权力边界**：U31 可以在自身结果中综合评分和排序，但不得写回、覆盖、命令、阻塞、门禁或反向影响任何上游单元；U31 综合分不替代任何上游原始分数。
+- **与 #519 区别**：本决议不复活被否决的 #519 旧加权排序实现；U31的动态WHAT维度研究、评分和推荐逻辑须独立设计、独立测试、独立回放验证。旧四周期只保留兼容映射。
+- **当前实现状态**：架构方向已确认；当前候选分支中的 U31 代码仍是无综合分只读矩阵/单元资格候选原型，动态WHAT正式评分、最终特别推荐、动态新单元发现及 U08 安全公共回执仍待实现和验证；不得把文档决议写成代码或生产完成。旧四周期评分仅历史兼容。详细契约见 docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md。
+
+### 48.5 续节｜U13 通用信封适配、多实例并列实测与全权授权核销（段 130，M-21 + M-22，署名：混元英钊）
+
+- **触发与授权**：Owner 10:31 +08「继续优化推进」+ 10:32 +08「以上只要是框架需要，验证没问题的，你全权处理！」（覆盖只读核查、事实入池与 PIT 口径、扩展新单元实例、守卫纳入 workflow 及原有 Owner 决策项①–⑧）。不新增章号、不改写 §47/§48 与段 115/116/118/120/121/123/125/127 续节既有结论、不替代 main 权威母版。本续节是**主仓一览表登记**，标记本体按 PR #525 演进稿 §9 索引同步（M-21/M-22 与 O45–O52）。
+- **优化标记 M-21｜契约声明与实现不一致的可核修复**：通用契约 §五 曾声明 U13 实例「亦可走 `--fusion-view u13=...`」，实测段 121 前序实例缺 `view_kind`/`unit_prefix` 被 bounded `view_kind_mismatch`。叠加式新增 `ci/u13_fund_fusion_view_envelope_adapter.py`（`U13_FUSION_VIEW_ENVELOPE_ADAPTER_001`）与 12 项守卫：只补信封白名单键、业务字段逐字段不变，不改 U13 脚本/契约/U31 入口/恒值/选票。通用契约 §五 补「信封适配补记」，明确原始段 121 视图仍走 `--fund-fusion`、通用通道 bounded 不构成故障。
+- **一览表（多实例并列实测）**：双通用通道 u11+u13 两条 `observed`（127/87 行）、`matched_item_rows=65`、`items` 其它字段变化 0 行、`summary`/`ticket_arrival` 逐字节一致、127 行按 `u11`/`u13` 分组获 `fusion_evidence`；三通道并用（加 `--fund-fusion`）时 `fusion_views` 与双通道完全一致，差异精确定位 `fund_support.fusion` 127 行（段 121 专用通道自有效果）、`summary`/`ticket_arrival`/`governance` 一致、无评分语义键。**两通道互不干扰由声明变为可核事实**。
+- **优化标记 M-22｜首次真实只读核查与 PIT 准入口径**：`neodata.trade_calendar` 单次真实只读调用成功（trace_id `b849a635a79b6a2cbdf13f44824fc730`、查询时间戳 `Fri Jan 01 10:33:39 CST 2027`、cost 3、7 条日期），确认 2026-12-31 开市、2027-01-01~03 元旦休市，故本轮属**非交易日候选分支资料与验收**。云仓 `PIT_INGESTION_GATE.md` 确立准入六条；本次结果因只有 `query_timestamp`、属市场日历元数据，**判定不入池**（`pit_eligible_claim=false`、`source_timestamp_state=missing`、`fact_pool_ingestion=not_performed`），未写 `data/shared_pool/facts` / `runtime-data`、未改 127 行基线。核查能力域 `trade_calendar` 未列于段 127 示例清单，与 `tool_catalog_is_complete=False` 一致，只补证不改写权威件。
+- **授权核销清单**：已核销＝只读核查、PIT 准入口径（入池按验证判定不做）、新单元实例常设授权（本轮不新开，余额属权威数据缺口）、接口守卫纳入云仓 workflow（`data-interface-guards-ci.yml`、本地 16/16、`cloud_run_observed=false`）；不核销＝审核时点/cron（`11/30` 且休市）、main 母版/SYS-01、#519 处置、U31 独立实现/M-03 准入、59-B 升格、`STRONG_BOXES` 收紧、默认启用融合通道；权威 PIT/成分映射仅口径部分核销。核销原则＝有可核证据且不动红线者自主执行，其余逐项给理由，不冒充核销。
+- **三条红线不变**：M-00 / M-13 / 各原小单元与总框架红线；不改任何 `units/u*.py` / `core/*` / registry / cron / `runtime-data` / U31 入口与 `GOVERNANCE` 恒值 / `ticket_arrival` / `summary`；不写 main、不合并、不注册、不调度、不部署、不接线四方共享文件、不复活 #519 加权排序、不启用综合评分、不落地凭据、不做第二次真实 API 调用。
+- **验证与同步**：新增 12 项适配守卫，46+16+16+12 项守卫 OK、全量 **3062 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2；云仓 `node --test data_interfaces/*.test.mjs` **16/0**；唯一入口缺省输出与段 123/125/127 基线逐字节一致。PROGRESS 第一百三十段、通用契约 §五补记、U31 唯一契约 §六⑩与 §七补记、deployment 第二十二节、优化报告、自我学习箱、云仓权威件 / 回执 / workflow / 守卫 / 摘要、PR #525 §9、#532 决策卡同步；**四方规则接线待办维持契约第五节清单不变**。
+- **与 §48.6 及并发提交的关系（段 130 补记）**：本续节开工后回读到 #532 远端 8 个并发提交（10:27–10:35 +08，Owner 最新架构决议「U31 最终综合审核与特别推荐职责定案」），已按 `ort` merge 合并、双方记录均保留；**§48.6 为当时Owner决议；其固定周期表述现由§48.7/§48.8动态WHAT口径更新**，本续节只做只读适配/核查/守卫核销，不改其特别推荐、动态单元范围、U08隐私与权力边界，也不把文档决议写成代码或生产完成。远端决议占用「第一百二十九段」段号（追加于 PROGRESS 末尾），故本轮段号顺延为**第一百三十段**；标记 M-21/M-22 与规则 ID 不变。
+- **状态分层**：开关已开 / 账号已连接 / 资料清单层 / 数据接口层 / 接口守卫 / 守卫纳入 workflow 文件 / 首次真实只读核查 / 核查回执 / PIT 准入口径 / 核查结果入池 / 权威 PIT 数据具备 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充；双负向：单次调用成功不等于全量能力或长期可用性已验收，`query_timestamp` 不等于 PIT 时间戳，核查结果不入池不等于核查失败，守卫纳入 workflow 文件不等于云端已运行，「2026-12-31 开市」不等于本轮在真实交易日运行过 U31。
+
+### 48.5 续节｜U31 独立选票可核验证与注册准入证据链（段 132，M-23，署名：混元英钊）
+
+- **触发与口径澄清**：Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并能。进行。独立选票。」+「**有31改U31**」＝主体为 U31 单元本身，不是 31 个小单元整体；不新增章号、不改写 §47/§48 与 §48.6 既有结论、不替代 main 权威母版。本续节是**主仓一览表登记**，标记本体按 PR #525 演进稿 §9 索引同步（M-23 与 O53–O56）。
+- **优化标记 M-23｜最大合规增量**：§48.6 优先级最高且明确「不得把文档决议写成代码或生产完成」，故「验证通过注册」拆为两层：① **独立选票属性 12/12 可核验通过**（`U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_001`）；② **注册准入 14 gate 证据链闭合**（证据状态是分类不是裁决，`registration_verdict=not_adjudicated`）。只读、零裁决、fail-open、双负向、零网络/零时钟。
+- **一览表（核验层）**：C01 不参与上游选票；C02 不写回/不阻塞；C03 到达层非门禁；C04 原型不投票不裁决；C05 入口 AST 无 forbidden token；C06 自身命名空间稳定顺序非排名；C07 不引用 `units`；C08 票定义只读已发布输出；C09 §48.6 权力边界；C10 M-00「接到」与 M-13「独立、互相协同、互不干扰」；C11 注册/调度/部署恒为未发生；C12 独立选票双向语义。恒值 `upstream_vote_mechanism_participation=False`、`does_not_interfere_upstream=True`、`final_ballot_form_implemented=False`。
+- **一览表（准入层）**：`evidence_observed 2`（G01/G02）、`evidence_absent 4`（G03 `10/30`、G11/G12/G13）、`declared_only_not_implemented 4`（G04–G07）、`not_observed 3`（G08/G09/G14）、`not_adjudicated 1`（G10 M-03）；重启条件 7 条（Owner 批准独立单元实现、架构修订与 M-03 核销、四周期/特别推荐/动态发现/U08 公共回执独立实现与验证、历史回放与样本外验证、架构审查、权威 PIT 数据、四方接线与 cron 单独决策）。
+- **云仓同步件**：`data_interfaces/u31_registration_readiness.json`、`U31_REGISTRATION_READINESS_SYNC_20270101.md`、10 项守卫与自我学习箱摘要；与段 125 资料清单层、段 127 数据接口层、段 130 PIT 准入口径并列而不覆盖；不落地凭据。
+- **三条红线不变**：M-00 / M-13 / 各原小单元与总框架红线；不改任何 `units/u*.py` / `core/*` / registry / cron / `runtime-data` / U31 入口与 `GOVERNANCE` 恒值 / `ticket_arrival` / `summary`；不写 main、不合并、不注册、不调度、不部署、不接线四方共享文件、不复活 #519 加权排序、不启用综合评分、不做真实 API 调用。
+- **验证与同步**：新增 16 项守卫，46+16+16+12+16 项守卫 OK、全量 **3078 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2、云仓 26/0；唯一入口复跑 `items`/`summary` 与段 123/125/127/130 基线逐字节一致（并发 Owner 正式推荐票口径决议使 `ticket_arrival` 由 `11/30` → `10/30`，非本轮改动）。PROGRESS 第一百三十二段、U31 唯一契约 §六⑪与 §七补记、单元蓝图 §9、deployment 第二十二节、优化报告、自我学习箱、云仓权威件 / 注册准备件 / 守卫 / 摘要、PR #525 §9、#532 决策卡同步；**四方规则接线待办维持契约第五节清单不变**。
+- **状态分层**：架构方向已确认 / 只读原型与守卫 / 独立选票可核验证 / 注册准入证据链 / 契约与记录同步 / 精确 HEAD CI / 已合并 / 架构审查 / M-03准入核销 / 动态WHAT评分实现 / 特别推荐 / 动态单元发现 / U08 安全公共回执 / 历史回放与样本外验证 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收互不冒充；双负向：12/12 通过不等于注册完成，`not_adjudicated` 不等于验证失败。
+
+
+### 48.7 续节｜U31 跨单元异构理由融合与特别推荐口径最终统一（2027-01-01，Owner 最新确认）
+
+本节是 §48.6 之后的最新语义修订，优先于此前“必须四周期完整/资金最低门槛/两个周期独立证据链才可特别推荐”的旧特别推荐门槛表述。旧内容保留作决策演进记录，不再作为当前基础特别推荐入口。
+
+- **U31 独特定位**：U31 是全系统跨单元“精华再提炼”层，不是另一个单元的专业选股器，也不是简单投票器。每个上游单元继续独立研究、独立评分、独立出票；U31 只消费其已发布且合格的公开输出，在自身层面做跨单元去重、理由保真、互补提炼、冲突识别、风险审查、综合解释、评分、排序与特别推荐。
+- **基础特别推荐唯一入口**：同一股票至少被 **两个不同、合格、独立业务职责单元正式触发**，且风险核验完成、无重大风险/关键反证时，由 U31 输出 **基础特别推荐（special）**；风险核验未完成则保留为 `special_pending_risk_review`。不要求两个单元理由映射到不同四周期；不要求四周期先凑齐；不要求两个单元引用不同供应商或不同底层事实。妖股雷达 + 市场生态、老龙头复活 + 题材生态等是可成立的组合类型示例，但前提是两个单元都对同一股票发布合格正式票；当前U05市场生态只输出 `ENV:MARKET` 环境观察，不是个股正式票，暂不能作为第二张正式票。
+- **正式触发资格**：由各单元类元数据 `u31_eligibility_class` 声明，并由 `ci.governance_manifest.build_manifest()` 动态读取；仅 `independent_business`、`independent_research` 可成为正式票来源候选，且仍须实际输出正式票箱（recommend/candidate/confirmed/active）、`stance=support`、日期合格、身份一致、非私有，并通过 `U31_PUBLIC_UNIT_TICKET_ROW_001` 公开票行结构校验（正式票理由非空、字段类型合格）。`context_only/evidence_only/risk_only/data_only/support_only/observation_only/verification_only/private/unknown`不增加正式单元计数，但可在公开输出合格时作为上下文、事实、风险或观察证据。`UnitBase`默认`unknown`；未来U32+须在自身类元数据显式声明，不靠U01–U30固定ID白名单。资格字段只读，不改变各单元自己的研究、评分、出票或运行逻辑。
+- **独立性分轴，不混为一谈**：单元身份/业务职责独立性决定是否算两个不同单元；理由方法独特性决定融合增量；供应商独立性、raw-source lineage 独立性、时间窗独立性决定事实证据质量。两个不同专业单元即使引用同一新闻/底层事实，仍可构成两个业务单元发现，但必须标记共享事实来源，不能冒充两份独立事实或增加来源置信度。
+- **四周期的正确角色**：宏观政策、产业景气、资金流动、市场技术仍各25分，保留为 U31 的并行解释、评分、风险和强化层支线；不可强迫妖股情绪、历史身份、生态变化等无法合理归属的专业理由硬塞进周期。UNKNOWN 不填零、不缩小分母虚增总分；周期缺失不阻止满足“两独立业务单元正式触发”的基础特别推荐。
+- **层级递进**：2个合格单元正式触发＝基础特别推荐；3个及以上只构成强化候选，必须另有可核验的理由互补、市场接受度、证据质量/资金响应等条件，不按数量机械升级；最高层须有更充分的资金认可、技术响应、风险验证及历史回放/样本外验证。验证前评分与强化阈值标记 experimental/unvalidated。不得把资金UNKNOWN等同资金否定，也不得把资金强负向自动解释为上游票无效；它可作为U31自身的风险降级/否决依据，须解释证据。
+- **融合结果的可解释性**：输出必须保留每个单元原始理由与来源引用，并分别给出重复理由、互补理由组、冲突理由组、共享/独立事实、反证、失效条件、四周期UNKNOWN、市场接受度与风险状态。U31提炼的是“多专业视角共同增加了什么信息”，不能把简单重合数当成综合价值。
+- **权力与隐私边界**：仅影响U31自己的输出；不写回、不覆盖、不命令、不门禁、不阻塞、不回流任何上游单元。U08私有持仓、账户、成本、数量、交易计划和内部结论不读取；只有明确公开白名单净化的最小公共回执可进入，否则排除/UNKNOWN。未来U32+由权威注册动态发现，无固定U01–U30名单，不要求所有单元票齐。
+- **阶段状态**：PR #532 已有单元共振纯函数、四周期纯函数、矩阵正式票计数纠偏和测试，但纯函数尚未完整接入真实矩阵决策编排；动态注册资格、理由融合引擎、lineage builder、历史回放/样本外验证、注册/调度/部署/生产验收仍未完成。文档决议不等于代码接线或生产运行。
+
+**与旧口径冲突时的唯一解释**：基础特别推荐看“两个不同合格业务单元的正式触发”，而不是“两个四周期”；四周期和资金是并行综合解释、质量判断、强化/最高层条件及风险审查，不是基础入口的额外硬门槛。
+
+
+### 风险核验的负向保护语义（2027-01-01）
+
+两个不同合格业务单元正式触发同一标的，是基础特别推荐的充分正向入口；**风险核验不是额外正向门槛，也不能要求凑齐四周期**。但最终输出前必须明确风险核验状态：
+- risk_review_verified=True 且无重大风险/关键反证：输出基础特别推荐 special。
+- 风险核验尚未完成/状态UNKNOWN：保留两个单元共振事实，输出 special_pending_risk_review；不得把UNKNOWN当作无风险，也不得伪装成最终推荐。
+- 已确认重大风险或关键反证：U31自身输出 not_recommended/降级，并展示依据；不删除或改写上游推荐。
+这只是U31自己的负向保护，不影响上游独立出票。
+
+
+## 注册清单驱动的矩阵决策适配层（候选实现，2027-01-01）
+
+新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来U32+自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
+
+边界必须明确：
+- raw-source lineage仍为UNKNOWN；matrix source_refs不能冒充raw-source lineage，独立事实来源不虚增。
+- 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
+- 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
+- 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+### 48.8 纵贯式自我学习系统与动态维度演化（Owner 最新补充，2027-01-01）
+
+本节优先于此前把四周期固定为永久评分维度/固定4×25的历史方案；保留旧四周期作为兼容和历史解释，不把它作为U31未来维度数量、权重或特别推荐入口的限制。
+
+- **动态维度**：U31可随市场结构和研究能力演化，动态发现、增加、拆分、合并、降级、停用研究维度。WHAT定义实际研究对象/现象维度；WHEN描述时间尺度；WHERE描述证据来源/血缘；WHY描述研究解释/策略视角。WHEN/WHERE/WHY是元信息，不与WHAT混作同类计分维度。
+- **验证后评分**：新维度先为research_candidate/experimental；只有历史回放、样本外、市场状态分层、基线对照、漂移分析、失败分析和增量价值证据全部满足，才可进入validated/正式评分。未知不补零，不得把结构验证说成事实认证。
+- **基础特别推荐保持不变**：同一标的至少两个不同、合格、独立业务职责单元正式触发；观察票不计，同一单元多票只计一次。动态维度和周期映射都不是额外准入门槛。
+- **自我学习系统纵贯全局**：全局自我学习系统贯穿现有及未来所有业务小单元，持续了解它们的独立职责、研究方法、评分、接口、证据、协作关系、失败和演进，以更好地复盘、优化和升级整个系统。它是元学习层，不是新业务单元、中央评分器或业务控制器。
+- **U31资料边界**：U31自己的研究档案和跨单元融合知识只向全局自我学习系统开放；学习系统可按需只读索取。U31不向其他业务单元分享这些资料，不向上游写回、不控制或门禁任何单元。U31特别推荐业务结果仍按既定用户/报告输出。
+- **学习系统边界**：学习系统不得写回、覆盖、改变单元评分/阈值/候选池/正式票/调度；它可提出优化建议，各单元在自身边界内独立评估。学习系统故障不得阻断业务运行。
+- **业务隔离**：A股专属股票/策略/交易/持仓知识留在A股业务域；中央全局学习库只接收可迁移的通用方法及脱敏来源元数据，经独立复核后采纳。U08私有数据永不进入。
+- **实现状态（PR #557当前候选）**：唯一只读入口、候选矩阵适配、精确文本理由去重和动态维度结构validator已具备。底层矩阵适配器不接受调用方自报风险验证/重大风险布尔值；无可信reviewer身份与证据正文验证器时风险始终pending。矩阵新增`fact_id`/`fact_version`对本地不可变事实快照的SHA-256内容核对，并识别跨单元共享的同一fact版本；这只证明内部fact引用与快照内容一致，不认证供应商/采集器身份或raw-source真实性。`source_ids`/字符串引用差异只属声明引用多样性，供应商独立性保持UNKNOWN。动态WHAT正式评分/交互增量验证/历史回放/样本外仍未完成；旧四周期25分制仅历史兼容；无跨仓自动拉取器/自动hook/生产运行回执。PR #557仍Draft/Open；U31未注册、未调度、未部署。
+
+权威契约：`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、`docs/U31_SELF_LEARNING_SYSTEM_INTERFACE.md`；动态维度结构校验：`core/u31_dynamic_dimension_contract.py`；全局学习索引：中央云仓`GPT_SELF_LEARNING_INDEX.md`。

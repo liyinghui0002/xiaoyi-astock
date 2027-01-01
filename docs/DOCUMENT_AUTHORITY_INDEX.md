@@ -10,6 +10,8 @@
 |---|---|---|
 | 当前main、开放PR、分支HEAD、ahead/behind、PR是否合并 | GitHub实时API：当前main commit、PR元数据、compare、branch refs | PROGRESS旧快照、聊天摘要、旧PR描述 |
 | 当前业务目标和单元职责 | main的docs/blueprint.md；单元实现清单以main的registry.py的UNITS为准 | README中的历史单元数量、旧蓝图分支 |
+| U31正式票单元资格 | U31唯一契约§14、`core/u31_unit_eligibility.py`、各单元自身 `u31_eligibility_class` 与 `ci.governance_manifest.build_manifest()`；动态读取、默认UNKNOWN | 仅凭已注册/非私有、票箱名称或聊天示例推断业务资格 |
+| U31公开票行结构资格 | `core/u31_public_output_schema.py`、`ci/u31_resonance_evidence_matrix.py`、`core/u31_matrix_decision_adapter.py` 与U31唯一契约§14.4；正式理由非空、字段类型校验 | 把结构校验误称事实真实性/来源lineage认证 |
 | 当前进度和待办 | main的PROGRESS.md顶部最新快照，必须核对as_of与source_main_sha；再用GitHub实时状态复核 | PROGRESS中“历史快照”段、旧分支中的PROGRESS |
 | 当前工作流触发与执行语义 | main的.github/workflows/*.yml、ci/run_group.py及对应最新Run/Job/steps | 旧部署说明、旧workflow分支、仅有cron文本的截图 |
 | 当前缺陷状态 | main的ERRORS.md、error-fingerprint-map.json及精确HEAD测试/Run | 旧PR中的错误状态、未刷新的指纹快照 |
@@ -377,3 +379,25 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 实现：`units/u30_cross_board.py::_board_observation_session_interval`、`build_board_event_timeline`，复用`core.calendar`。
 - 回归：`tests/test_u30_cross_board.py`覆盖质量、连续/非连续、日历UNKNOWN、休市日和缺失指标。
 - 学习档案：`docs/self_learning/2026-12-31-u30-board-event-calendar-continuity.md`。
+
+
+## U31跨单元精华提炼与特别推荐（Owner最新统一口径）
+- 全局目标权威：docs/blueprint.md §48.7（两个不同合格业务单元正式触发即基础特别推荐；四周期为并行解释/评分支线）。
+- 系统架构地图：SYSTEM_OVERVIEW.md §8。
+- U31输入/输出与实现边界：docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md。
+- U31单元职责与实施阶段：docs/unit_blueprints/U31-cross-unit-resonance.md。
+- 跨单元理由融合设计：docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md。
+- 演进任务与全系统一览：PR #525候选 docs/blueprint-evolution/31-unit-system-evolution-blueprint-proposal-2027-01-01.md §10、31-unit-system-evolution-matrix-2027-01-01.md §H；未合并前不冒充main权威现状。
+- 当前实现状态：PR #532候选；未注册/未调度/未部署/未生产验收。实际状态按最新PR HEAD、CI和registry回读。
+
+
+- U31矩阵决策适配层候选：core/u31_matrix_decision_adapter.py（消费调用方提供的只读registry manifest与矩阵快照；未接CLI/生产）。
+- U31适配层验收：tests/test_u31_matrix_decision_adapter.py（14项测试；最终精确HEAD CI以PR #532记录为准）。
+
+## U31动态维度与全局自我学习权威关系（2027-01-01）
+
+- **U31现行基础入口**：`docs/blueprint.md §48.7`，同一标的两个不同合格独立业务单元正式触发；四周期/动态维度不作为基础门槛。
+- **动态维度结构契约**：`core/u31_dynamic_dimension_contract.py`、`tests/test_u31_dynamic_dimension_contract.py`、`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md §18`；validator不计算评分、不认证事实。
+- **U31→自我学习系统接口**：`docs/U31_SELF_LEARNING_SYSTEM_INTERFACE.md`；U31研究档案只向全局自我学习系统开放，只读索取，无写回/控制；当前未连接运行时。
+- **全局学习权威索引**：中央仓`liyinghui0002/ai-cloud-workstation:GPT_SELF_LEARNING_INDEX.md`；全局通用库只收录脱敏可迁移方法，A股专属策略/标的/交易知识留在业务域。
+- **历史兼容**：旧“两个周期门槛”“固定4×25”及“U31不评分/不排名”表述分别属于被替代的早期决策、兼容模型或只读原型阶段；不得作为当前最终目标。
