@@ -377,3 +377,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 实现：`units/u30_cross_board.py::_board_observation_session_interval`、`build_board_event_timeline`，复用`core.calendar`。
 - 回归：`tests/test_u30_cross_board.py`覆盖质量、连续/非连续、日历UNKNOWN、休市日和缺失指标。
 - 学习档案：`docs/self_learning/2026-12-31-u30-board-event-calendar-continuity.md`。
+
+
+## U31跨单元精华提炼与特别推荐（Owner最新统一口径）
+- 全局目标权威：docs/blueprint.md §48.7（两个不同合格业务单元正式触发即基础特别推荐；四周期为并行解释/评分支线）。
+- 系统架构地图：SYSTEM_OVERVIEW.md §8。
+- U31输入/输出与实现边界：docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md。
+- U31单元职责与实施阶段：docs/unit_blueprints/U31-cross-unit-resonance.md。
+- 跨单元理由融合设计：docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md。
+- 演进任务与全系统一览：PR #525候选 docs/blueprint-evolution/31-unit-system-evolution-blueprint-proposal-2027-01-01.md §10、31-unit-system-evolution-matrix-2027-01-01.md §H；未合并前不冒充main权威现状。
+- 当前实现状态：PR #532候选；未注册/未调度/未部署/未生产验收。实际状态按最新PR HEAD、CI和registry回读。
