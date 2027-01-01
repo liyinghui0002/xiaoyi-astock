@@ -85,8 +85,8 @@ STATE_LAYERING = (
 RESTART_CONDITIONS = (
     "④ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组",
     "⑤ 完成文档化架构修订与 M-03 四步准入核销（演进稿 §7）",
-    "⑥ §48.6：四周期 100 分制评分、特别推荐、动态新单元发现与 U08 安全公共回执须独立实现与验证",
-    "⑦ §48.6：首版阈值须经历史回放与样本外验证，未验证前标 experimental/unvalidated",
+    "⑥ §48.7：跨单元正式触发（≥2单元基础特别推荐）、四周期并行评分、动态新单元发现与 U08 安全公共回执须独立实现与验证",
+    "⑦ §48.7：强化层级/评分首版须经历史回放与样本外验证，未验证前标 experimental/unvalidated",
     "⑧ §48.6：架构审查通过后才可另行申请注册/调度/部署",
     "⑨ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度",
     "⑩ 四方规则接线、main 母版/SYS-01、审核时点/cron 均为独立 Owner 决策",
@@ -233,8 +233,8 @@ def independent_ballot_checks(root: Path, gov: Dict[str, Any],
         and gv("per_unit_arrival_observations_are_descriptive_only", True)))
 
     checks.append(_check(
-        "C09", "§48.6 权力边界：不干预上游任何机制",
-        "docs/blueprint.md §48.6",
+        "C09", "§48.6/§48.7 权力边界：不干预上游任何机制",
+        "docs/blueprint.md §48.6/§48.7",
         "evidence_observed" if bp else "unknown",
         UPSTREAM_BOUNDARY_TEXT,
         UPSTREAM_BOUNDARY_TEXT in bp))
@@ -258,22 +258,22 @@ def independent_ballot_checks(root: Path, gov: Dict[str, Any],
         "C12", "独立选票双向语义：上游独立出票 + U31 自身命名空间",
         "docs/blueprint.md §48.6",
         "evidence_observed" if bp else "unknown",
-        "§48.6 职责与自身命名空间评分措辞同时成立",
+        "§48.6/§48.7 职责与自身命名空间评分措辞同时成立",
         (FINAL_BALLOT_TEXT in bp) and (OWN_NAMESPACE_TEXT in bp)))
 
     return checks
 
 
 GATE_REQUIRES = {
-    "G01_architecture_direction": "已具备（§48.6 Owner 最新决议）",
+    "G01_architecture_direction": "已具备（§48.7 Owner 最新跨单元融合决议，覆盖旧周期入口）",
     "G02_readonly_prototype_guards": "已具备（46 项 U31 守卫 + 全量测试 + 精确 HEAD CI）",
     "G03_m00_ticket_arrival": "M-00 到达条件：需接到全部声明性前缀的已发布推荐票",
-    "G04_four_cycle_scoring": "§48.6 四周期 100 分制独立实现与隔离负向验收",
-    "G05_special_recommendation": "§48.6 特别推荐与资金周期最低准入条件独立实现",
-    "G06_dynamic_unit_discovery": "§48.6 动态纳入所有已注册合格单元（含未来 U32+）",
-    "G07_u08_safe_public_receipt": "§48.6 U08 白名单净化最小公共输出与无法证明则排除",
-    "G08_replay_and_oos_validation": "§48.6 首版阈值历史回放与样本外验证；未验证前 experimental/unvalidated",
-    "G09_architecture_review": "§48.6 架构审查通过",
+    "G04_four_cycle_scoring": "§48.7 四周期100分制作为并行解释/评分支线独立实现与隔离负向验收",
+    "G05_special_recommendation": "§48.7 两个不同合格业务单元正式触发即基础特别推荐；3+强化需理由互补/市场接受度/事实质量支持",
+    "G06_dynamic_unit_discovery": "§48.7 动态纳入所有已注册合格单元（含未来 U32+）",
+    "§48.7 U08 白名单净化最小公共输出与无法证明则排除",
+    "G08_replay_and_oos_validation": "§48.7 强化层级/评分首版历史回放与样本外验证；未验证前 experimental/unvalidated",
+    "G09_architecture_review": "§48.7 架构审查通过",
     "G10_m03_admission": "M-03 四步准入核销（演进稿 §7）",
     "G11_registry_entry": "Owner 单独批准注册后写 registry/PLANNED（本脚本永不代做）",
     "G12_schedule_and_cron": "Owner 指定审核时点/调度组与 cron",
@@ -338,13 +338,13 @@ def registration_gates(root: Path, gov: Dict[str, Any],
         "G14_natural_run_and_production": "not_observed",
     }
     basis: Dict[str, str] = {
-        "G01_architecture_direction": "§48.6 为 Owner 最新明确架构决议，覆盖段 112/115/116 旧表述",
+        "G01_architecture_direction": "§48.7 为 Owner 最新跨单元融合决议，覆盖§48.6旧特别推荐入口及段112/115/116旧表述",
         "G02_readonly_prototype_guards": "唯一入口 + 契约 + 46 项守卫 + 全量测试 + 精确 HEAD CI",
         "G03_m00_ticket_arrival": arrival_basis,
         "G10_m03_admission": "契约 §六：段 116/118 到达层不等于准入核销或综合评分实现",
         "G11_registry_entry": "governance.registry_entry_created=False；manifest 29 单元不含 U31",
         "G12_schedule_and_cron": "governance.scheduled=False；审核时点/cron 属独立 Owner 决策",
-        "G13_deployment": "governance.deployed=False；§48.6 须架构审查后另行申请",
+        "G13_deployment": "governance.deployed=False；§48.7 须架构审查后另行申请",
         "G14_natural_run_and_production": "无自然运行回执；不得以文档/契约/测试代替生产验收",
     }
     gates: List[Dict[str, Any]] = []
