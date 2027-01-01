@@ -399,3 +399,8 @@ PR #532候选代码/测试HEAD：`82e2d51b893d189b37226639936a6c98d16af851`。�
 - PR #546在#545之后恢复严格字面bool校验、隐私状态UNKNOWN拒绝、同单元重复票/理由/lineage冲突披露；精确HEAD `7df13d0daaf346b86a00deaf8ea5f7b4bf2a2c9b` 的U28 Run `53102234651` / Job `164437568869` SUCCESS，3190 tests OK。Freshness因base落后main 3个运行锁快照提交失败，与测试结果分开。
 - PR #547继续补理由融合第一步：仅按Unicode NFKC、空白折叠、casefold识别完全相同文本；保留原始理由；不把不同措辞推断为语义互补，不推断语义冲突或来源独立。精确HEAD `99233175880aa04713150f919f663f4716f4efa4` 的CI正在运行，结果待回读。
 - 三个PR均为Draft/Open、未合并；U31仍未注册、未调度、未部署、未生产启用。风险身份认证、真实来源lineage、理由语义类型/互补模型、历史回放/样本外仍是独立后续任务，不阻塞唯一入口和精确文本融合主链。
+
+
+### PR #547理由融合验收回执（最终代码/测试HEAD）
+
+PR #547最终代码/测试HEAD为`710503548af7a86f5da32974a75412d7ae353e0b`，U28 Run`53103061710`/Job`164440125032` SUCCESS，**3198 tests OK**；治理manifest 29 units、0 errors、2 warnings。后续仅提交文档记录，代码/测试未变。Freshness Run`53103061680`因PR base落后main 3个运行锁快照提交失败，head与事件base一致；未修改运行锁。
