@@ -8,6 +8,7 @@ from core.u31_matrix_decision_adapter import (
     build_u31_unit_assessments, evaluate_u31_matrix_candidates,
 )
 from core.u31_unit_eligibility import derive_u31_eligibility
+from ci.u31_resonance_evidence_matrix import PUBLIC_OUTPUT_CONTRACT_VERSION
 
 
 def registry(*unit_ids: str, roles: dict[str, str] | None = None) -> dict:
@@ -33,10 +34,25 @@ def registry(*unit_ids: str, roles: dict[str, str] | None = None) -> dict:
 
 
 def matrix(rows: list[dict], *, loaded: list[str] | None = None) -> dict:
+    loaded_ids = loaded or sorted({r["unit_id"] for r in rows})
     return {
         "status": "matrix_ready",
         "data_date": "2026-12-31",
-        "inputs": {"units_loaded": loaded or sorted({r["unit_id"] for r in rows})},
+        "inputs": {
+            "units_loaded": loaded_ids,
+            "unit_output_contracts": {
+                uid: {
+                    "state": "qualified",
+                    "contract_version": PUBLIC_OUTPUT_CONTRACT_VERSION,
+                    "unit_id": uid,
+                    "data_date": "2026-12-31",
+                    "run_id": "test-run-" + uid,
+                    "rule_version": "test-v1",
+                    "published_at": "2026-12-31T10:00:00+00:00",
+                }
+                for uid in loaded_ids
+            },
+        },
         "items": [{
             "symbol": "sz000001",
             "unit_evidence": rows,
@@ -71,6 +87,44 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
             symbol="sz000001", risk_review_verified=True,
         )
         self.assertEqual(r["tier"], "special")
+
+    def test_missing_public_output_contract_cannot_create_formal_ticket(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        del m["inputs"]["unit_output_contracts"]["u06_demon_radar"]
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "public_output_contract_missing_or_invalid",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
+    def test_wrong_output_contract_version_cannot_create_formal_ticket(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        m["inputs"]["unit_output_contracts"]["u06_demon_radar"]["contract_version"] = "unknown-v99"
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "public_output_contract_missing_or_invalid",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
+    def test_output_contract_date_and_rule_version_must_match(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        contract = m["inputs"]["unit_output_contracts"]["u06_demon_radar"]
+        contract["data_date"] = "2027-01-01"
+        contract["rule_version"] = ""
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "public_output_contract_missing_or_invalid",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
 
     def test_observation_ticket_does_not_count(self):
         m = matrix([
