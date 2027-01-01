@@ -4117,3 +4117,16 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 当前评分口径为开放WHAT维度，旧四周期/25分制仅历史兼容；G03 10/30为描述性`evidence_observed`，G04动态评分仍`declared_only_not_implemented`。两个合格独立业务单元基础特别推荐入口未变；未认证风险线索不自动否决，风险审核未认证仍pending。
 - 未完成：动态评分计算、历史回放/样本外验证、可信reviewer身份与证据正文认证、raw-source lineage认证、语义互补/冲突识别、跨仓自动拉取器/后台同步。
 - 状态：PR #554仍Draft/Open；U31未注册、未调度、未部署、未生产运行。本回执仅证明候选分支CI，不代表生产验收。保留之前所有HEAD与回执作为历史，不覆盖。
+
+
+### U31内部事实引用哈希核验与来源独立性降级（2027-01-02）
+
+- 复核既有 `core.facts.public_ref()`：公共事实引用已包含稳定`fact_id`、SHA-256`fact_version`、kind、data_date、source_timestamp、collected_at、source与quality_status。U31旧矩阵虽保留部分`fact_ref`，却没有验证引用版本，也把不同source_refs字符串多样性显示成独立来源状态，容易把“引用不同”误读成“供应商独立”。
+- 新增`ci/u31_fact_lineage.py`：按`fact_id`/`fact_version`在共享事实仓`facts/<kind>/<data_date>/`查找不可变快照，重算SHA-256并校验内容；支持JSON/JSON.GZ，拒绝路径穿越与符号链接。只输出payload-free身份、时间、来源/质量元数据，不回传事实正文。
+- 矩阵正向票和反向doubted证据均附带fact_lineage；可识别跨单元引用同一fact版本。无身份/版本、事实仓不可用、事实缺失或hash不匹配均保持UNKNOWN。
+- 关键边界：SHA-256匹配只证明公开fact_ref与本地事实快照内容一致，不证明上游供应商、采集器或原始来源真实。source/provider目前仍是声明元数据，`source_identity_state=declared_unverified`、`supplier_independence_state=unknown_not_authenticated`。
+- 修正来源独立性误判：`source_independence.state`在可信供应商身份未接入前恒为UNKNOWN；旧字符串差异保留为`declared_reference_state`描述性字段，不再计为已认证独立来源。
+- 新增事实引用验证单元测试、矩阵集成测试与跨文档守卫。首次精确PR事件Run `53177451342` / Job `164673223843` 对PR API旧HEAD `c6cc4e1d5ea39901fcfa47d03adb6818191ee2d6`执行，3235 tests中2项失败：非法日期错误分类、单引用fixture预期状态。分别由后续提交`6b935d67927db9abe0243d0fd7722fc6c7815442`与`ab59b8e1f66edd10709f95b17c00a023ca3fd206`修复。
+- **验收限制**：实际分支ref已推进到PR API head之后；GitHub PR #554的`head.sha`和`pulls/554/commits`仍停留在旧`c6cc4e1`，而分支ref已有后续提交，导致后续新HEAD没有PR CI。未把旧HEAD失败或通过结果外推到新HEAD；当前精确HEAD CI仍待PR head关联刷新。
+- 分支曾落后main 1个自动运行更新的`.worker.lock`提交；已通过非强制双父merge commit `2416f2104128b9ed0db7d3a783930da50dbb7297`同步，第一父为当时集成HEAD `737d71def3c4d9c2e59d04bfa5c98d2eee8d0808`，第二父为main `9b68f49daa5b396427fc0c688032e733234c1f95`。同步前核验main唯一差异文件为该运行锁；未强推、未改main。当前分支对main为0 behind。
+- 当前仍未完成：可信供应商/采集器身份注册或签名认证、原始来源真实性核验、风险reviewer身份与证据正文认证、动态WHAT正式评分、历史回放/样本外。U31未注册/调度/部署/生产运行。
