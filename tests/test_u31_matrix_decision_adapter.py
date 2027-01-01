@@ -103,6 +103,54 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         )
         self.assertEqual(r["tier"], "special")
 
+    def test_matrix_requires_supported_public_output_envelope_contract(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        m["public_output_envelope_version"] = "1"
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["status"], "unknown")
+        self.assertEqual(r["reason"], "matrix_public_output_envelope_unsupported")
+
+    def test_missing_unit_envelope_rejects_that_formal_ticket(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        del m["unit_output_contracts"]["u06_demon_radar"]
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "public_output_envelope_unqualified",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
+    def test_unit_envelope_identity_and_date_must_match_matrix_row(self):
+        for field, value in (("unit_id", "u05_ecosystem"), ("data_date", "2027-01-01")):
+            with self.subTest(field=field):
+                m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+                m["unit_output_contracts"]["u06_demon_radar"][field] = value
+                m["items"][0]["unit_evidence"][1]["unit_output_contract"][field] = value
+                r = build_u31_unit_assessments(
+                    m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+                )
+                self.assertEqual(r["formal_unit_count"], 1)
+                self.assertIn(
+                    "public_output_envelope_unqualified",
+                    [row["reason"] for row in r["rejected_rows"]],
+                )
+
+    def test_unit_row_envelope_must_equal_matrix_envelope_map(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        m["items"][0]["unit_evidence"][1]["unit_output_contract"]["run_id"] = "forged"
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "public_output_envelope_unqualified",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
     def test_observation_ticket_does_not_count(self):
         m = matrix([
             ticket("u01_leader"),
