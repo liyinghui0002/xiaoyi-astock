@@ -53,6 +53,7 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         branch_map = read_repo_text("docs/audit/2027-01-01-u31-branch-consolidation-map.md")
         for marker in ("PR #521", "PR #525", "PR #532", "PR #533", "PR #535", "PR #541", "PR #542", "PR #543", "PR #544", "PR #545", "PR #546", "PR #547", "PR #548", "PR #550", "PR #551", "PR #519", "PR #534"):
             self.assertIn(marker, branch_map)
+        self.assertIn("段109–111资金态度断点续传复核", branch_map)
         self.assertIn("独立研究视图，不是U31实现", branch_map)
         self.assertIn("不把该分数或排序移植进U31", branch_map)
         self.assertIn("四周期仅兼容", branch_map)
