@@ -1041,6 +1041,9 @@ def build_matrix(outputs_dir: Path,
         "status": "date_unspecified",
         "public_output_schema_version": U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
         "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
+        "public_output_envelope_contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+        "public_output_envelope_version": PUBLIC_OUTPUT_ENVELOPE_VERSION,
+        "unit_output_contracts": {},
         "data_date": data_date,
         "review_lag_hours": review_lag_hours,
         "review_lag_note": ("调用方声明的推荐后审核滞后小时数，仅为元数据；不读时钟、不推断时间、不改 cron/调度组"
@@ -1064,6 +1067,7 @@ def build_matrix(outputs_dir: Path,
         return result
 
     documents, meta = load_outputs(outputs_dir, data_date)
+    result["unit_output_contracts"] = dict(meta.get("unit_output_contracts") or {})
     result["inputs"] = {
         **meta,
         "facts_dir": str(facts_dir) if facts_dir else None,
@@ -1133,6 +1137,7 @@ def build_matrix(outputs_dir: Path,
                 "risks": list(row.get("risks") or []) if isinstance(row.get("risks"), list) else [],
                 "invalid_conditions": list(row.get("invalid_conditions") or []) if isinstance(row.get("invalid_conditions"), list) else [],
                 "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
+                "unit_output_contract": doc.get("output_contract"),
                 **qualification,
             })
         for _box, row in _items(doc["payload"], NEGATIVE_BOXES):
@@ -1146,6 +1151,7 @@ def build_matrix(outputs_dir: Path,
                     "unit_id": uid, "box": "doubted",
                     "reason": row.get("reason"), "name": row.get("name"),
                     "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
+                    "unit_output_contract": doc.get("output_contract"),
                     **qualification,
                 })
 
