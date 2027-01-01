@@ -185,3 +185,28 @@
 - 最终修正：未匹配反对理由仅为`unmatched_reason_not_classified`，语义冲突保持`unknown_not_inferred`；仅精确规范化文本匹配才报告精确文本对立。
 - PR #547后续HEAD`af93b9464f79e242c446a7b850781d2156d79900`仅追加PROGRESS/架构/契约/学习文档，未改变代码/测试。
 - Freshness失败原因仍为PR base落后main 3个运行锁快照提交；未改锁、未强推。PR #547仍Draft/Open。
+
+
+## 九、动态WHAT维度与交互项schema落地（2027-01-01）
+
+### 规则
+1. U31不预设4/6/8个固定市场维度，也不固定权重。只有WHAT是维度本体；WHEN时间尺度、WHERE证据来源/lineage、WHY策略视角为正交描述轴。
+2. 维度必须版本化，状态仅research_candidate/experimental/validated/deprecated；同一dimension_id允许保留多个版本，(dimension_id, version)唯一，不能覆盖历史。
+3. 每个维度记录definition、boundary、regime_applicability、time_horizon、evidence_contract、source_lineage_policy、missing_state、interaction_ids、validation_receipt、activation_reason、deactivation_reason。
+4. missing_state严格区分unknown/insufficient/not_applicable；不得填0、不得缩小分母制造虚高。
+5. 交互项绑定两个维度的精确版本、两端证据引用、fact lineage、时间对齐状态、关联/因果边界、baseline/candidate模型与增量价值验证。相关性不得冒充因果，共享事实不得重复计分。
+6. 只有历史回放、时间外/样本外、分市场状态、基准对照、漂移/稳定性、失败样本分析全部通过且增量价值为正，才可validated并申请正式评分。
+7. schema通过只表示结构合格，不表示事实真实、供应商身份认证、reviewer身份认证或raw-source lineage已认证。
+8. 旧四周期降为legacy_current_candidate_model；保留兼容解释，不作为固定4×25/100分模型、不要求完整度、不设置资金周期最低准入。
+9. 两个不同合格业务单元正式触发仍是基础特别推荐入口；动态维度仅用于U31自身解释和经验证的强化/评分，不得成为基础入口门槛。
+
+### 实现与验收
+- 新增`core/u31_dynamic_dimension_contract.py`与20项测试；覆盖开放数量、候选/实验/验证状态、验证回执、弃用原因、交互证据、因果边界、UNKNOWN及版本历史。
+- 精确HEAD `0a634fa17b5b79fd7466e1860fa11bcfafeb802a`：Core/U27/U28三组CI均SUCCESS，各3185 tests OK。
+- 注册准入审计G04曾因依赖旧四周期文案失败；改用`U31_DYNAMIC_DIMENSION_REGISTRY_V1`契约标识后通过。此类架构迁移必须同步更新依赖文案的审计器/断言。
+- Freshness仍因PR base落后main 10个运行锁快照提交失败，唯一文件为`reports/notifications/outbox/.worker.lock`；未改锁、未强推。
+
+### 失败预防
+- 新模型必须有稳定schema/version标识；审计器不能以某句自然语言是否出现作为唯一判据。
+- 版本化注册表必须允许历史版本并存，唯一键为(id, version)，交互项也须绑定两端精确版本。
+- 未验证维度只作研究/解释；风险身份、事实真实性和raw-source lineage未接入时明确DEFERRED/UNKNOWN，不阻塞主链。

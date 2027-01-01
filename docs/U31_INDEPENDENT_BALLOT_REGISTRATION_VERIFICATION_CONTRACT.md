@@ -54,7 +54,7 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 | G01_architecture_direction | `evidence_observed` | §48.6确立独立职责/权力边界，§48.7确立两单元正式触发基础特别推荐 |
 | G02_readonly_prototype_guards | `evidence_observed` | 只读原型 + 46 项守卫 + 全量测试 + 精确 HEAD CI |
 | G03_m00_ticket_arrival | `evidence_observed` | 只读覆盖描述（实测 `10/30`）；不要求所有单元票齐，不是特别推荐/注册前置条件 |
-| G04_four_cycle_scoring | `declared_only_not_implemented` | §48.7 四周期100分制作为并行解释/评分支线独立实现与隔离负向验收 |
+| G04_four_cycle_scoring | `declared_only_not_implemented` | 兼容ID；动态WHAT维度registry/交互项及经验证正式评分仍待实现，旧四周期仅legacy |
 | G05_special_recommendation | `declared_only_not_implemented` | §48.7 两个不同合格业务单元正式触发即基础特别推荐；3+强化须理由互补/市场接受度/事实质量支持 |
 | G06_dynamic_unit_discovery | `declared_only_not_implemented` | §48.7 动态纳入所有已注册合格单元（含 U32+） |
 | G07_u08_safe_public_receipt | `declared_only_not_implemented` | §48.7 U08 白名单净化最小公共输出 |
@@ -66,7 +66,7 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 | G13_deployment | `evidence_absent` | 架构审查、注册与调度完成后的独立部署决策 |
 | G14_natural_run_and_production | `not_observed` | 自然运行回执、真实行情验收与生产验收 |
 
-**重启条件**：④ Owner 批准进入独立单元实现并指定审核时点/调度组；⑤ 文档化架构修订与 M-03 四步准入核销；⑥ 按§48.7独立实现“两单元正式触发基础特别推荐”、四周期并行评分/解释、动态发现和U08安全公共回执；⑦ 强化层级/评分首版历史回放与样本外验证；⑧ 架构审查；⑨ 权威成分映射/消息发布时间/真实PIT K线；⑩ 四方规则接线、main母版/SYS-01、cron均为独立Owner决策。
+**重启条件**：④ Owner 批准进入独立单元实现并指定审核时点/调度组；⑤ 文档化架构修订与 M-03 四步准入核销；⑥ 按§48.7独立实现“两单元正式触发基础特别推荐”、动态WHAT维度/交互项经验证评分、动态发现和U08安全公共回执；⑦ 强化层级/评分首版历史回放与样本外验证；⑧ 架构审查；⑨ 权威成分映射/消息发布时间/真实PIT K线；⑩ 四方规则接线、main母版/SYS-01、cron均为独立Owner决策。
 
 ## 五、云仓同步件
 
@@ -74,7 +74,7 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 
 ## 六、状态分层与不冒充
 
-架构方向已确认 / 只读原型与守卫 / **独立选票可核验证（12/12）** / **注册准入证据链（14 gates）** / 契约与记录同步 / 精确 HEAD CI / 已合并 / 架构审查 / M-03 准入核销 / 四周期评分实现 / 特别推荐 / 动态单元发现 / U08 安全公共回执 / 历史回放与样本外验证 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收 **互不冒充**。
+架构方向已确认 / 只读原型与守卫 / **独立选票可核验证（12/12）** / **注册准入证据链（14 gates）** / 契约与记录同步 / 精确 HEAD CI / 已合并 / 架构审查 / M-03 准入核销 / 动态维度/交互项经验证评分 / 特别推荐 / 动态单元发现 / U08 安全公共回执 / 历史回放与样本外验证 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收 **互不冒充**。
 
 三条红线（M-00 / M-13 / 各原小单元与总框架红线）不变；不写 main、不合并、不改 `registry.py` / `PLANNED` / `run_group` / cron / `units/*` / `core/*` / `runtime-data` / U31 入口与 `GOVERNANCE` 恒值 / `ticket_arrival` / `summary`；不注册、不调度、不部署、不接线四方共享文件、不复活 #519 加权排序、不启用综合评分、不做真实 API 调用、不落地凭据。
 

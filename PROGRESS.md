@@ -4008,3 +4008,33 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 最终修正：未匹配反对理由仅为`unmatched_reason_not_classified`，语义冲突保持`unknown_not_inferred`；仅精确规范化文本匹配才报告精确文本对立。
 - PR #547后续HEAD`af93b9464f79e242c446a7b850781d2156d79900`仅追加PROGRESS/架构/契约/学习文档，未改变代码/测试。
 - Freshness失败原因仍为PR base落后main 3个运行锁快照提交；未改锁、未强推。PR #547仍Draft/Open。
+
+
+## U31动态维度registry与交互项schema候选实现（2027-01-01）
+
+### 本轮完成的候选代码与契约
+- 新增`core/u31_dynamic_dimension_contract.py`与`tests/test_u31_dynamic_dimension_contract.py`：开放数量的WHAT维度注册、版本化状态（research_candidate/experimental/validated/deprecated）、定义/边界、市场状态适用性、时间尺度、证据契约、source-lineage政策、缺失状态、交互项引用、验证回执及启停原因。
+- 明确WHAT/WHEN/WHERE/WHY正交：只有WHAT计为市场观察维度；WHEN描述时间窗，WHERE描述来源/lineage，WHY保留策略/研究视角。不得把四周期机械替换为固定6/8维度。
+- 维度允许同一dimension_id保留多个历史版本，以(dimension_id, version)唯一；交互项同样版本化，并通过dimension_versions精确绑定两端。两端证据、fact lineage、时间对齐、关联/因果边界和增量价值状态分别校验。
+- 只有历史回放、时间外/样本外、分市场状态、基准对照、漂移/稳定性、失败样本分析全部通过且证明正向增量价值，才允许validated并申请正式评分。schema本身不计算分数、不认证事实真实性、来源身份或lineage。
+- 旧四周期状态降为`legacy_current_candidate_model`；固定4×25、100分制、完整度及资金周期最低准入均不作为当前目标。两合格单元正式触发仍是基础特别推荐入口。
+- 同步更新`docs/blueprint.md` §48.6/§48.7、U31唯一契约 §7.3/§18、U31跨单元架构、U31单元蓝图；注册准入审计G04保留兼容ID，但已改为核验动态WHAT维度schema/正式评分，避免继续硬编码四周期文本。
+
+### 精确HEAD验收
+- PR #532代码/测试HEAD：`0a634fa17b5b79fd7466e1860fa11bcfafeb802a`。
+- Core Run `53116706951` / Job `164482522442`：SUCCESS，**3185 tests OK**。
+- U27 Run `53116706846` / Job `164482522428`：SUCCESS，**3185 tests OK**。
+- U28 Run `53116706855` / Job `164482521909`：SUCCESS，**3185 tests OK**。
+- 动态维度模块20项测试覆盖开放数量、候选/实验/验证状态、验证回执、弃用原因、交互两端证据、因果边界、UNKNOWN不补零和多版本历史并存。
+- Freshness Run `53116706847` / Job `164482521888`：FAIL，PR事件base `1c00bf1c...` 相对live main `a42fa114...` 落后10个自动运行提交；比较文件清单仅`reports/notifications/outbox/.worker.lock`。未覆盖锁、未force-push、未合并main。此项不影响三组代码/测试CI。
+
+### 失败恢复与防重复
+- 首轮CI出现1项审计测试失败：`test_11_gate_states_evidence_chain`仍按蓝图中旧字符串“ 四周期100分制 ”判定G04；动态维度模型更新后该字符串已正确移除，导致G04误报UNKNOWN。
+- 根因是审计器依赖自然语言精确字串而非版本化契约标识。已将G04描述改为动态WHAT维度registry/交互项与经验证评分，按`U31_DYNAMIC_DIMENSION_REGISTRY_V1`和legacy标记识别；保留“正式综合评分尚未实现”的`declared_only_not_implemented`状态。修复后3185项全绿。
+- 预防：架构模型迁移时同步更新蓝图、契约、实施蓝图、审计器和断言；状态识别优先依赖稳定contract/version ID，避免硬编码旧文案。
+
+### 当前边界与下一步
+- 已实现的是schema/纯函数候选，不代表已经建立真实维度registry、真实市场维度数据、正式评分、维度validated或生产推荐。
+- 下一步将动态维度schema接入PR #551单一推荐入口的只读诊断输出；不新增第二CLI、不自动注册维度、不产生分数/排名。
+- 风险审核者身份与证据内容认证、raw-source lineage真实构建、历史回放/样本外的全量验证继续标记DEFERRED/UNKNOWN，不阻塞单入口、矩阵、理由融合和常规回归。
+- PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生产运行/验收。
