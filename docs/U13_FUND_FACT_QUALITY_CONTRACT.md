@@ -80,10 +80,10 @@
 ### 3.1 分子与分母必须分别证明单位
 
 - `amount_unit` 只证明资金净额 `net_amount` 的单位，不能自动证明 `turnover_amount` 的单位。
-- 成交额分母必须独立提供 `turnover_amount_unit`；只有明确为 `CNY` 且成交额为有限正数时，才可计算 `net_pct_of_turnover`。
+- 成交额分母必须独立提供 `turnover_amount_unit`；只有明确为 `CNY`、带有非空 `turnover_amount_unit_evidence` 且成交额为有限正数时，才可计算 `net_pct_of_turnover`。
 - Eastmoney适配器将资金流接口 `f64` 总成交额映射为 `turnover_amount`，并单独标记 `turnover_amount_unit=CNY` 与字段映射证据；这属于适配器字段映射证据，不等于供应商书面授权。
 - Sina历史资金流没有可用成交额分母，必须保持 `turnover_amount=null`、单位未知；不得从新浪行情快照或其他日期/供应商拼接分母。
-- 历史旧记录若没有独立分母单位字段，即使 `amount_unit=CNY`，也不得回填为已验证分母；净额窗口仍可完整，比例保持UNKNOWN。
+- 历史旧记录若没有独立分母单位字段或单位证据，即使 `amount_unit=CNY`，也不得回填为已验证分母；净额窗口仍可完整，比例保持UNKNOWN。
 - 分母缺失、单位未知、单位不兼容或无效时，只降级成交额覆盖和比例，不影响已通过独立契约的净额窗口。
 
 ## 四、多源校验（同源内部 + 跨源符号，只标注不裁决）
