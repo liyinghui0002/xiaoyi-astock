@@ -86,6 +86,13 @@
 - 历史旧记录若没有独立分母单位字段或单位证据，即使 `amount_unit=CNY`，也不得回填为已验证分母；净额窗口仍可完整，比例保持UNKNOWN。
 - 分母缺失、单位未知、单位不兼容或无效时，只降级成交额覆盖和比例，不影响已通过独立契约的净额窗口。
 
+### 3.2 来源授权与用途边界（不由字段映射推定）
+
+- Eastmoney资金流接口 `push2his.eastmoney.com/api/qt/stock/fflow/daykline/get` 的自动化采集、调用频率、长期存储、GitHub Actions日志/Artifacts、内部展示及对外再分发许可，当前没有本项目可回读的端点级书面授权，状态为 `NOT_VERIFIED`。
+- Sina Finance用户协议对其服务内容的复制/读取、机器人或蜘蛛工具使用、源页面外展示等设有书面许可条件；本项目的具体资金流历史接口、自动化用途和存储/展示范围仍需单独确认。既有详细审查见 `docs/audit/u14-multi-source-index-fallback-qualification.md`，不在本契约重复建立第二套来源授权门。
+- AKShare是客户端库，不授予底层数据的采集、存储、展示或再分发权。第三方字段说明、接口可访问、历史runtime-data存在，均不等于数据使用授权。
+- 当前状态只记录已存在历史事实，不证明其授权已完成；本次没有发起新在线探针、扩大采集、修改调度或写入runtime-data。来源权利应复用项目既有 `U14_INDEX_PROVIDER_RIGHTS_GATE_001` 治理入口并明确扩展到U13供应商，不能由本PR私自建立第二套门禁。
+
 ### 3.2 当前真实数据覆盖（runtime-data回读）
 
 - 事实位置：`runtime-data/data/shared_pool/outputs/u13_fund_flow/latest.json`。
@@ -148,7 +155,7 @@
 ## 六、硬边界与状态分层
 
 - 不新建第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不进入评分、不改任何阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
-- 不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 的取数口径与上游字段含义；不改切分与请求重试策略。
+- 不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 的接口请求、采集频率、切分与重试策略；仅将语义/单位未证实的Eastmoney `f64` 从 `turnover_amount` 降级为 `vendor_extra_f64`，不把它用于派生指标。
 - 不 `run_now` / dispatch / rerun / cancel；不追改 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。
 - 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然运行回执 / 生产验收**互不冒充**：本契约存在不等于下一次自然 U13 运行已产出非零板块覆盖，也不等于板块窗口已连续可算。
 - `provider_date_only` 的上下界是「收盘 ~ 首次观察」的区间证据，不是精确发布时刻；`sign_only` 多源校验是分歧提示，不是对任一源的修正。
