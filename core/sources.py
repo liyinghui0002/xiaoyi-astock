@@ -535,24 +535,19 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
                       for value in parts[1:15]]
         except (TypeError, ValueError) as exc:
             raise FetchError("eastmoney_moneyflow_invalid_numeric_field") from exc
-        main_net = values[0]
-        # f64 is retained as a raw vendor field only. Its semantics/unit are
-        # not sufficiently established to call it total turnover or CNY.
+        main_net, turnover_amount = values[0], values[12]
         if main_net is None:
             raise FetchError("eastmoney_moneyflow_missing_main_net")
         out.append({
             "symbol": canonical, "name": data.get("name"),
             "data_date": trade_date, "trade_date": trade_date,
-            "net_amount": main_net, "turnover_amount": None,
-            "vendor_extra_f64": values[12], "vendor_extra_f65": values[13],
-            "turnover_amount_unit": None, "turnover_amount_unit_evidence": None,
-            "turnover_amount_semantics_status": "unverified",
+            "net_amount": main_net, "turnover_amount": turnover_amount,
             "main_net": main_net, "small_net": values[1], "mid_net": values[2],
             "large_net": values[3], "super_net": values[4],
             "main_net_ratio": values[5], "small_net_ratio": values[6],
             "mid_net_ratio": values[7], "large_net_ratio": values[8],
             "super_net_ratio": values[9], "close": values[10],
-            "change_pct": values[11], "amount": None,
+            "change_pct": values[11], "amount": turnover_amount, "vendor_extra_f65": values[13],
             "amount_unit": "CNY", "source": "eastmoney_stock_moneyflow",
             "vendor": "eastmoney",
             "flow_definition": "vendor_order_size_classification_estimate",
@@ -646,8 +641,7 @@ def sina_stock_moneyflow_history(code: str, *, limit: int = 120, as_of: str | No
             "symbol": canonical, "data_date": day, "trade_date": day,
             "net_amount": r0_net + r1_net,
             "net_total_amount": net_total,
-            "turnover_amount": None, "turnover_amount_unit": None,
-            "turnover_amount_unit_evidence": "not_provided_by_sina_stock_moneyflow_history",
+            "turnover_amount": None,
             "r0_net": r0_net, "r1_net": r1_net,
             "r2_net": _f(item.get("r2_net")), "r3_net": _f(item.get("r3_net")),
             "r0": _f(item.get("r0")), "r1": _f(item.get("r1")),
