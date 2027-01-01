@@ -23,6 +23,12 @@ from typing import Any, Iterator
 from .clock import now_iso, today_str
 from .config import POOL, POOL_TEST
 
+PUBLIC_OUTPUT_ENVELOPE_CONTRACT = "POOL_PUBLIC_OUTPUT_ENVELOPE_V1"
+PUBLIC_OUTPUT_ENVELOPE_VERSION = 1
+PUBLIC_OUTPUT_ENVELOPE_FIELDS = frozenset({
+    "unit_id", "published_at", "data_date", "run_id", "rule_version", "payload",
+})
+
 _wlock = threading.Lock()
 _DROP = object()
 _consumed_output_refs: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
