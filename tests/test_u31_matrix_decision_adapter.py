@@ -4,7 +4,7 @@ from __future__ import annotations
 import copy
 import unittest
 
-from core.u31_matrix_decision_adapter import build_u31_unit_assessments
+from core.u31_matrix_decision_adapter import (\n    build_u31_unit_assessments, evaluate_u31_matrix_candidates,\n)
 
 
 def registry(*unit_ids: str) -> dict:
@@ -128,6 +128,26 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         )
         self.assertEqual(r["formal_unit_count"], 2)
         self.assertEqual(r["formal_unit_ids"], ["u05_ecosystem", "u06_demon_radar"])
+
+    def test_matrix_orchestration_keeps_missing_risk_review_pending(self):
+        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        r = evaluate_u31_matrix_candidates(
+            m, registry("u05_ecosystem", "u06_demon_radar")
+        )
+        self.assertEqual(r["candidate_count"], 1)
+        self.assertEqual(r["candidates"][0]["tier"], "special_pending_risk_review")
+        self.assertFalse(r["score_calculated"])
+        self.assertFalse(r["ranking"])
+        self.assertFalse(r["upstream_modified"])
+
+    def test_matrix_orchestration_accepts_explicit_per_symbol_risk_receipt(self):
+        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        r = evaluate_u31_matrix_candidates(
+            m, registry("u05_ecosystem", "u06_demon_radar"),
+            risk_reviews={"sz000001": {"verified": True}},
+        )
+        self.assertEqual(r["candidates"][0]["tier"], "special")
+        self.assertTrue(r["candidates"][0]["risk_review_verified"])
 
     def test_input_is_not_mutated(self):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
