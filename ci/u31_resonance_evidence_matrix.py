@@ -395,7 +395,9 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
         "outputs_dir": str(outputs_dir),
         "units_loaded": [], "units_skipped_date": [],
         "units_excluded": [], "units_invalid_document": [],
+        "units_invalid_contract": [], "units_not_registered_public": [],
         "units_rejected_identity": [], "files_seen": 0,
+        "registered_public_unit_ids": [], "unit_output_contracts": {},
         "private_exclusion_state": "unknown",
         "privacy_fail_closed": True,
     }
@@ -411,10 +413,16 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
         meta["outputs_root_state"] = "not_directory"
         return documents, meta
 
+    registry_snapshot = _public_registry_snapshot()
+    if registry_snapshot is None:
+        meta["outputs_root_state"] = "public_registry_unknown"
+        return documents, meta
     private_ids = _snapshot_private_unit_ids()
-    if private_ids is None:
+    if private_ids is None or set(private_ids) != registry_snapshot["private_unit_ids"]:
         meta["outputs_root_state"] = "private_exclusion_unknown"
         return documents, meta
+    registered_public_ids = registry_snapshot["public_unit_ids"]
+    meta["registered_public_unit_ids"] = sorted(registered_public_ids)
     meta["private_exclusion_state"] = "verified"
     meta["privacy_fail_closed"] = False
     meta["outputs_root_state"] = "verified"
@@ -443,6 +451,9 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
         if unit_id in private_ids:
             meta["units_excluded"].append(unit_id)
             continue
+        if unit_id not in registered_public_ids:
+            meta["units_not_registered_public"].append(unit_id)
+            continue
         doc = _load_json(path)
         if doc is None:
             meta["units_invalid_document"].append(unit_id)
@@ -465,16 +476,32 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
         if not isinstance(payload, dict):
             meta["units_invalid_document"].append(unit_id)
             continue
+        output_contract = _qualify_public_output_envelope(
+            doc, expected_unit_id=unit_id, expected_data_date=data_date
+        )
+        if output_contract.get("state") != "verified":
+            meta["units_invalid_contract"].append({
+                "unit_id": unit_id, "state": output_contract.get("state"),
+            })
+            continue
         documents.append({
             "unit_id": unit_id,
             "data_date": str(doc.get("data_date")),
+            "published_at": doc.get("published_at"),
             "run_id": doc.get("run_id"),
             "rule_version": doc.get("rule_version"),
+            "output_contract": output_contract,
             "payload": payload,
         })
+        meta["unit_output_contracts"][unit_id] = output_contract
         meta["units_loaded"].append(unit_id)
-    for key in ("units_loaded", "units_skipped_date", "units_excluded", "units_invalid_document"):
+    for key in ("units_loaded", "units_skipped_date", "units_excluded",
+                "units_invalid_document", "units_not_registered_public"):
         meta[key] = sorted(set(meta[key]))
+    meta["units_invalid_contract"] = sorted(
+        meta["units_invalid_contract"],
+        key=lambda row: (row.get("unit_id", ""), row.get("state", "")),
+    )
     meta["units_rejected_identity"] = sorted(
         meta["units_rejected_identity"],
         key=lambda row: (row.get("unit_id", ""), row.get("reason", "")),
