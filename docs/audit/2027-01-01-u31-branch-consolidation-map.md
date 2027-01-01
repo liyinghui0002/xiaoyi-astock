@@ -167,3 +167,13 @@ PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SU
 - E-178：旧文案测试断言已修复；E-179：ERRORS blob SHA、fingerprint map、AGENTS/selfcheck/preflight marker闭环已修复；两项错误均有最终精确HEAD验证记录。
 - Fact-lineage仍仅为本地已存储快照内容SHA-256核对；存储层不可变性未验证，供应商/采集器/raw-source真实性及供应商独立性未认证。
 - PR #557保持Draft/Open；U31未注册、调度、部署或生产运行。动态评分、历史回放、样本外验证、可信风险审核、语义理由融合仍未完成。
+
+
+## 2027-01-02续接：多AI规则与U31主线最新状态
+
+- 最新代码-bearing提交为 `195861a49a3ac3c041da679ba442d4c053490731`；其新增 `MULTI_AI_OPEN_COLLABORATION_WRITE_SCOPE_001`，覆盖多AI并行贡献、任务拆分、共享文件单写协调和全局规则变更协商。该规则已进入AGENTS、启动自检、preflight必需标记与负向测试。
+- 该代码-bearing HEAD的五项精确CI全部SUCCESS：unit-tests `53208920822` / Job `164772978379`（3,237 tests / OK）；receipt-lineage `53208920823` / Job `164772978491`；notification-safety `53208920820` / Job `164772978378`；fingerprint-map `53208920833` / Job `164772978638`；freshness `53208920931` / Job `164772978600`。治理manifest 29 units / 0 errors / 2 warnings。
+- #557随后只追加本进度与本融合图的交接记录；本文件更新前分支HEAD为 `d5f16bbf7fbeb3e6285c88037f31080e0b4f95b1`。这两份文档更新后的新HEAD仍须等待新一轮精确HEAD CI；不得把代码-bearing HEAD的旧CI冒充文档更新后HEAD验收。
+- PR #549的四文件治理贡献与#557规则功能重叠，但#549仍为独立Draft/Open分支，审查时相对main diverged 4 ahead / 13 behind，另含生成的 `reports/notifications/outbox/.worker.lock`。不整支合并、不关闭；待逐文件Blob/语义/依赖审查确认独有价值后再处理。
+- #558/#559/#560是U14 provider-probe权限门、U13成交额分母证据门、U14指数序列身份规范化三个独立候选，分别保留各自PR和验收，不被U31吸收。其精确HEAD历史测试回执已写入PROGRESS。
+- U31仍未注册、未调度、未部署、未生产运行；动态WHAT评分、历史回放/样本外、可信reviewer身份/证据正文认证、raw-source供应商/采集器真实性、语义互补/冲突识别、跨仓自动拉取同步均未完成或UNKNOWN。
