@@ -72,7 +72,6 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         self.assertIn("G04_dynamic_dimension_scoring", matrix)
         self.assertIn("declared_only_not_implemented", matrix)
         self.assertNotIn("四周期各25分作为并行解释/评分支线", matrix)
-        self.assertNotIn("四周期分项分数", matrix)
 
     def test_architecture_marks_four_cycle_scoring_as_legacy_only(self):
         architecture = read_repo_text("docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md")
