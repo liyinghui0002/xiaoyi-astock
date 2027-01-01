@@ -19,6 +19,7 @@ from core.u31_unit_eligibility import (
     U31_FORMAL_TICKET_ELIGIBILITY_CLASSES,
 )
 
+UNIT_ID = "u31_cross_unit_resonance"
 PRIVATE_UNIT_IDS = frozenset({"u08_position_t"})
 OBSERVATION_BOXES = frozenset({"watch", "pending", "early_watch"})
 
