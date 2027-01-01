@@ -406,3 +406,11 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **U31→自我学习系统接口**：`docs/U31_SELF_LEARNING_SYSTEM_INTERFACE.md`；U31研究档案只向全局自我学习系统开放，只读索取，无写回/控制；当前未连接运行时。
 - **全局学习权威索引**：中央仓`liyinghui0002/ai-cloud-workstation:GPT_SELF_LEARNING_INDEX.md`；全局通用库只收录脱敏可迁移方法，A股专属策略/标的/交易知识留在业务域。
 - **历史兼容**：旧“两个周期门槛”“固定4×25”及“U31不评分/不排名”表述分别属于被替代的早期决策、兼容模型或只读原型阶段；不得作为当前最终目标。
+
+
+## 2027-01-02｜分支隔离归档引用恢复核验（只读）
+
+- `docs/branch-quarantine-manifest.json`记录13条精确archive refs；本轮GitHub远端refs API复核13/13与`expected_sha`一致。
+- 11条状态仍为`eligible`，没有`quarantined_at`，不启动50天保留期；2条既有`quarantined`条目的原始时间戳不变。
+- `eligible`且已存在精确archive ref仅代表可进入后续人工确认；不得自动转为quarantined或删除源ref。
+- 回归测试：`tests/test_branch_quarantine.py`覆盖missing-source/archive hold与restored-exact-archive read-only readiness。

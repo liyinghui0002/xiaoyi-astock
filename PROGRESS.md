@@ -4197,3 +4197,12 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - **PR #549去重状态**：#549的四文件治理贡献与#557最新规则功能重叠，但#549分支相对当前main为diverged（审查时4 ahead / 13 behind），另包含生成文件 `reports/notifications/outbox/.worker.lock`。不整支合并、不批量关闭；保留PR历史，待逐文件Blob/语义/依赖审查确认独有增量后再决定交接。
 - **独立并行候选**：#558 U14 provider-probe manual gate：13 files，精确HEAD相关CI成功，2,979 tests / OK；#559 U13 denominator evidence gate：9 files，Core/U28/Freshness成功，2,980 tests / OK；#560 U14 index-series identity normalizer：6 files，unit-tests/Freshness成功，2,975 tests / OK。三项职责独立，不因U31整合而丢弃；共享fixture文件需按Blob SHA和base同步，避免重复覆盖。
 - **未完成边界**：U31仍未注册、未调度、未部署、未生产运行。动态WHAT评分、历史回放/样本外验证、可信reviewer身份与证据正文验证、供应商/采集器/raw-source真实性、语义互补/冲突识别、跨仓自动拉取/后台同步仍未完成或UNKNOWN。没有改main、没有合并PR、没有dispatch/rerun、没有改生产cron/Secret/Runner/通知/交易策略/U08私有数据。
+
+
+## 2027-01-02｜分支隔离归档引用恢复与只读复核
+
+- 当前manifest的13条候选均有确定的`archive/quarantine/*`引用；本轮重新读取GitHub远端refs并逐条比对`expected_sha`，结果 **13/13精确匹配**。
+- 11条仍为`eligible`，无`quarantined_at`，50天保留时钟未启动；PR #39/#57两条仍为`quarantined`，原始`quarantined_at=2026-12-29T10:26:42Z`保持不变。
+- 将11条既有归档引用和恢复事件登记到manifest，并补充本次只读检查时间/回执；不更改状态、不启动保留期。
+- 新增两项回归：缺少source与archive refs时进入人工复核；恢复的精确archive ref只表示可供后续确认，不自动隔离、不删除任何源分支。
+- 本轮未创建、移动、强推或删除任何Git ref；未触发apply workflow；未更改cron、Secret、Runner或通知。

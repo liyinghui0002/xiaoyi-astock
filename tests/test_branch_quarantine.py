@@ -237,6 +237,32 @@ class BranchQuarantineTests(unittest.TestCase):
         self.assertEqual(first, second)
 
 
+    def test_missing_source_and_archive_refs_are_held_for_manual_review(self):
+        api = FakeAPI()
+        api.branches.pop(BRANCH)
+        item = entry()
+        result = process_entry(item, api, NOW, allow_mutations=False)
+        self.assertEqual(result, "archive_missing_hold")
+        self.assertNotIn(BRANCH, api.branches)
+        self.assertFalse(api.refs)
+        self.assertFalse(api.deleted)
+        self.assertEqual(item["status"], "archive_missing_hold")
+
+    def test_restored_exact_archive_ref_is_ready_without_deleting_anything(self):
+        api = FakeAPI()
+        api.branches.pop(BRANCH)
+        item = entry()
+        archive = archive_ref_for(item)
+        api.refs[archive] = SHA
+        result = process_entry(item, api, NOW, allow_mutations=False)
+        self.assertEqual(result, "ready_for_confirmed_quarantine")
+        self.assertNotIn(BRANCH, api.branches)
+        self.assertEqual(api.refs[archive], SHA)
+        self.assertFalse(api.deleted)
+        self.assertEqual(item["status"], "eligible")
+        self.assertNotIn("archive_ref", item)
+        self.assertNotIn("quarantined_at", item)
+
     def test_main_branch_can_never_be_quarantined(self):
         api = FakeAPI()
         item = entry()
