@@ -203,12 +203,14 @@ def build_u31_unit_assessments(
         if unit_id not in loaded:
             rejected.append({"unit_id": unit_id, "reason": "output_not_date_qualified"})
             continue
+        if box not in PICK_BOXES:
+            rejected.append({"unit_id": unit_id, "reason": "box_not_in_recommendation_contract"})
+            continue
         row_qualification = qualify_public_ticket_row(
             symbol, box, row, reason_required=box in STRONG_BOXES
         )
         if (
-            box not in PICK_BOXES
-            or row.get("public_output_qualified") is not True
+            row.get("public_output_qualified") is not True
             or row.get("public_output_schema_contract") != U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT
             or type(row.get("public_output_schema_version")) is not int
             or row.get("public_output_schema_version") != U31_PUBLIC_OUTPUT_SCHEMA_VERSION
