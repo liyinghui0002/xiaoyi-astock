@@ -74,7 +74,7 @@ def _record_consumed_output(record: dict[str, Any] | None, requested_unit_id: st
 
 _PUBLIC_BOX_NAMES = {"recommend", "candidate", "watch", "pending"}
 _PUBLIC_ITEM_FIELDS = {
-    "symbol", "name", "score", "reason", "evidence", "source_ids", "pick_date",
+    "symbol", "name", "score", "reason", "reason_type", "reason_id", "evidence", "source_ids", "pick_date",
     "source_timestamp", "risks", "invalid_conditions", "discovery_path", "recommendation_scope",
 }
 _PUBLIC_EVIDENCE_FIELDS = {

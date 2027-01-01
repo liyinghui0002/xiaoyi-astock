@@ -682,5 +682,34 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
         )
 
 
+    def test_open_collaboration_rule_is_required_in_authoritative_entrypoints(self):
+        required = (
+            "MULTI_AI_OPEN_COLLABORATION_WRITE_SCOPE_001",
+            "多AI、多平台、多窗口、多线并行共同建造",
+            "同一共享文件或不可分割写入范围设唯一主写入责任人",
+            "不得把只读审查扩大成禁止开发或贡献",
+        )
+        for relative in (
+            "AGENTS.md",
+            "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
+        ):
+            for marker in required:
+                with self.subTest(relative=relative, marker=marker):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        self._write_fixture(root)
+                        path = root / relative
+                        path.write_text(
+                            path.read_text(encoding="utf-8").replace(marker, ""),
+                            encoding="utf-8",
+                        )
+                        result = preflight.evaluate(root)
+                    self.assertEqual(result["status"], "fail")
+                    self.assertTrue(any(
+                        item["marker"] == marker and item["file"] == relative
+                        for item in result["missing_rule_markers"]
+                    ))
+
+
 if __name__ == "__main__":
     unittest.main()

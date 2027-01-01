@@ -529,6 +529,7 @@ def _attach_u29_context(items: list[dict[str, Any]], contexts: dict[str, str]) -
 
 
 class U28PreLayout(UnitBase):
+    u31_eligibility_class = "independent_research"
     unit_id = "u28_pre_layout"
     name = "低位反复异动与资金预布局观察"
     cycle = "daily"

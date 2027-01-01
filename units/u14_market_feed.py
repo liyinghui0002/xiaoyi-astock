@@ -103,6 +103,7 @@ def _cross_verify_date(rows: list[dict[str, Any]], collection_date: str,
 
 
 class U14MarketFeed(UnitBase):
+    u31_eligibility_class = "data_only"
     unit_id = "u14_market_feed"
     name = "公共行情采集与快照单元"
     cycle = "intraday"

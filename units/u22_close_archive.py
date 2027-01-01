@@ -33,6 +33,7 @@ def _counted_items(payload: dict[str, Any]) -> int:
 
 
 class U22CloseArchive(UnitBase):
+    u31_eligibility_class = "support_only"
     unit_id = "u22_close_archive"
     name = "收盘归档与当日复盘单元"
     cycle = "close"
