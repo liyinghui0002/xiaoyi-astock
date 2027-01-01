@@ -21,7 +21,7 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
     def test_two_units_trigger_without_cycle_mapping(self):
         result = classify_u31_unit_convergence([
             unit("u06_demon_radar"), unit("u05_ecosystem")
-        ])
+        ], risk_review_verified=True)
         self.assertEqual(result["tier"], "special")
         self.assertEqual(result["formal_unit_count"], 2)
 
@@ -29,8 +29,18 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
         result = classify_u31_unit_convergence([
             unit("u06_demon_radar", reason_type="demon_theme"),
             unit("u03_old_leader", reason_type="old_leader_revival"),
-        ])
+        ], risk_review_verified=True)
         self.assertEqual(result["tier"], "special")
+
+    def test_two_units_wait_for_explicit_risk_review_not_cycle_completion(self):
+        result = classify_u31_unit_convergence([
+            unit("u06_demon_radar"), unit("u05_ecosystem")
+        ])
+        self.assertEqual(result["tier"], "special_pending_risk_review")
+        self.assertEqual(result["formal_unit_count"], 2)
+        self.assertFalse(result["risk_review_verified"])
+        self.assertEqual(result["reason"],
+                         "two_unit_convergence_found_but_risk_review_not_verified")
 
     def test_duplicate_rows_from_one_unit_count_once(self):
         result = classify_u31_unit_convergence([
@@ -61,15 +71,15 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
         result = classify_u31_unit_convergence([
             unit("u06_demon_radar", raw_source_lineage_id="same"),
             unit("u05_ecosystem", raw_source_lineage_id="same"),
-        ])
+        ], risk_review_verified=True)
         self.assertEqual(result["tier"], "special")
         self.assertTrue(result["shared_raw_source_lineage_observed"])
 
     def test_three_units_need_quality_for_enhanced_tier(self):
         rows = [unit("u01_leader"), unit("u05_ecosystem"), unit("u06_demon_radar")]
-        plain = classify_u31_unit_convergence(rows)
+        plain = classify_u31_unit_convergence(rows, risk_review_verified=True)
         enhanced = classify_u31_unit_convergence(
-            rows, complementary_reasons_verified=True,
+            rows, risk_review_verified=True, complementary_reasons_verified=True,
             market_acceptance_verified=True, strong_capital_verified=True,
         )
         self.assertEqual(plain["tier"], "special")
@@ -77,12 +87,15 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
 
     def test_unit_count_alone_does_not_make_top_tier(self):
         rows = [unit(f"u{i:02d}_sample") for i in range(1, 5)]
-        self.assertEqual(classify_u31_unit_convergence(rows)["tier"], "special")
+        self.assertEqual(
+            classify_u31_unit_convergence(rows, risk_review_verified=True)["tier"],
+            "special",
+        )
 
     def test_top_tier_requires_validation_and_all_quality_conditions(self):
         rows = [unit(f"u{i:02d}_sample") for i in range(1, 5)]
         result = classify_u31_unit_convergence(
-            rows, complementary_reasons_verified=True,
+            rows, risk_review_verified=True, complementary_reasons_verified=True,
             independent_fact_sources_verified=True, market_acceptance_verified=True,
             strong_capital_verified=True, technical_response_verified=True,
             historical_validation_passed=True,
@@ -93,7 +106,9 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
         rows = [unit("u01_leader"), unit("u05_ecosystem")]
         for kwargs in ({"major_risk": True}, {"key_counterevidence": True}):
             self.assertEqual(
-                classify_u31_unit_convergence(rows, **kwargs)["tier"],
+                classify_u31_unit_convergence(
+                    rows, risk_review_verified=True, **kwargs
+                )["tier"],
                 "not_recommended",
             )
 
