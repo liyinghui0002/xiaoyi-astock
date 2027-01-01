@@ -16,6 +16,7 @@ on:
     branches:
       - main
       - gpt/doubao-receipt-write-lineage-20261226
+      - "fix/u31-*"
     paths:
       - "units/u08_position_t.py"
       - "tests/test_u08_position_input.py"
