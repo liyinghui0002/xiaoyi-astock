@@ -377,3 +377,69 @@ def evaluate_u31_matrix_candidates(
         "upstream_modified": False,
         "note": "只读候选编排适配层；缺少逐标的风险核验回执时保留special_pending_risk_review；不生成综合分/排名，不写回上游。",
     }
+
+
+def evaluate_u31_matrix_candidates_from_authority(
+    matrix: dict[str, Any] | None,
+    *,
+    risk_reviews: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Public candidate entry: build a fresh manifest internally; accept no caller registry."""
+    provenance = {
+        "source": "ci.governance_manifest.build_manifest",
+        "state": "unknown",
+        "unit_count": None,
+        "u31_public_registered": None,
+        "private_unit_ids": [],
+        "external_manifest_accepted": False,
+    }
+    if not isinstance(matrix, dict) or matrix.get("status") != "matrix_ready":
+        return {
+            "status": "unknown",
+            "reason": "matrix_not_ready",
+            "candidate_count": 0,
+            "candidates": [],
+            "manifest_provenance": provenance,
+            "upstream_modified": False,
+        }
+    try:
+        from ci.governance_manifest import build_manifest
+
+        manifest = build_manifest(Path(__file__).resolve().parents[1])
+    except Exception:  # noqa: BLE001 - authority failure must remain UNKNOWN
+        return {
+            "status": "unknown",
+            "reason": "authoritative_manifest_unavailable",
+            "candidate_count": 0,
+            "candidates": [],
+            "manifest_provenance": provenance,
+            "upstream_modified": False,
+        }
+    registered, manifest_state = _registered_unit_map(manifest)
+    if manifest_state != "manifest_verified":
+        provenance["state"] = manifest_state
+        return {
+            "status": "unknown",
+            "reason": manifest_state,
+            "candidate_count": 0,
+            "candidates": [],
+            "manifest_provenance": provenance,
+            "upstream_modified": False,
+        }
+    private_ids = sorted(
+        uid for uid, row in registered.items() if row.get("private") is True
+    )
+    provenance.update({
+        "state": "verified",
+        "unit_count": len(registered),
+        "u31_public_registered": (
+            UNIT_ID in registered and registered[UNIT_ID].get("private") is False
+        ),
+        "private_unit_ids": private_ids,
+    })
+    result = evaluate_u31_matrix_candidates(
+        matrix, manifest, risk_reviews=risk_reviews
+    )
+    result["manifest_provenance"] = provenance
+    result["external_manifest_accepted"] = False
+    return result
