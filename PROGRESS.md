@@ -3858,3 +3858,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - Freshness Run 53081528757 / Job 164372157042：FAIL，原因是main在PR事件基线后新增提交 b08537819df447d9e58ed2a20bb848d28126f04e（仅reports/notifications/outbox/.worker.lock运行锁快照），PR #532 base仍为1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8，head相对main落后1；日志 event_base_sha_stale=true。不是U31单元测试失败。
 - 全仓freshness audit同时观察到37个旧PR分支落后/分叉（包括PR #533等），不是本PR单独造成。未强制更新、未改写runtime-data/运行锁、未force-push；保持Draft，等待安全集成基线方案。
 - PR #525当前HEAD d4ea0bf0626cd91b0da8d55964a74c6f0c8aff7e，main比较ahead54/behind1；其Freshness同样因main新增b085运行锁快照而基线过时。候选蓝图/矩阵文档已远端回读。
+
+
+## 最新HEAD复验（2027-01-01 03:24Z）
+
+- PR #532 HEAD：a94c2c1bd8f19e5a57ee4c4fcd99e0db6f4f0aba。
+- U28 unit-tests Run 53081775930 / Job 164372966101：SUCCESS；expected_pr_head_sha精确匹配a94c2c1；3104 tests；新增G03非门禁测试与10/30覆盖fixture测试通过。
+- U27 notification-safety Run 53081775900 / Job 164372966313：SUCCESS；3104 tests。
+- Freshness Run 53081775899、53081780345：FAIL；PR事件base 1c00bf1c...落后live main b0853781...一个提交，新增提交仅改reports/notifications/outbox/.worker.lock运行锁快照；全仓stale PR审计也观察到37个旧PR。未改运行锁、未强制同步、未force-push。
+- PR #532代码/测试状态为通过；分支基线状态为落后1；仍Draft/未合并。U31未注册/未调度/未部署/未生产验收。
