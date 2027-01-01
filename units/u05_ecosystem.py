@@ -27,6 +27,7 @@ def _limit_up_down(s: dict[str, Any]) -> tuple[bool, bool]:
 
 
 class U05Ecosystem(UnitBase):
+    u31_eligibility_class = "context_only"
     unit_id = "u05_ecosystem"
     name = "市场生态策略单元"
     cycle = "daily"

@@ -15,6 +15,7 @@ from core.unit import UnitBase
 
 
 class U16Prewarm(UnitBase):
+    u31_eligibility_class = "support_only"
     unit_id = "u16_prewarm"
     name = "交易日预热单元"
     cycle = "premarket"

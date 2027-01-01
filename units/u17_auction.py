@@ -17,6 +17,7 @@ SKIP_REASON_NO_SYMBOLS = "no_watch_symbols"
 
 
 class U17Auction(UnitBase):
+    u31_eligibility_class = "observation_only"
     unit_id = "u17_auction"
     name = "集合竞价观察单元"
     cycle = "auction"

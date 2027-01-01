@@ -34,3 +34,9 @@
 - 公司完整资产清单、子公司/参股历史关系、产品/客户/供应商关系图谱、历史有效期与全量点时证据尚未完整实现。
 - 公司主营、公开披露、供应链证据、市场附加概念、媒体映射和未经核验线索必须分层，不得把概念标签写成主营事实。
 - 该蓝图不表示新增数据源或自动抓取已启用。
+
+## 只读融合视图补记（段 123，M-18，署名：混元英钊；不改写本文既有结论）
+
+Owner 2027-01-01 09:34 +08 澄清「资金小单元」只是比喻、可扩到任意小单元，只要 U31 需要且**不改变原小单元红线 / 总框架红线**。据此为 U11 按本文「行业、板块、产业链与社会舆情」设定新增**只读全盘融合视图** `ci/u11_theme_heat_fusion_view.py`（契约 `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md`、16 项守卫）：复用 `units/u11_theme_sentiment.py` 的 `default_params` 与已发布 `hot` 榜、`boards_concept` / `boards_industry` 已发布公共事实，题材级全盘并列、symbol 级只按单元显式 `main_lines` 精确同名挂载，`unit_level_only=True`、`does_not_claim_component_mapping=True`；遵守本文「公司真实主营/资产关系与市场附加概念分开维护」「不用今天的成分名单回填过去」，不把概念标签写成主营事实、不重造第二套热度公式或板块 taxonomy。
+
+该视图**不改 U11 单元实现、选票/评分/候选/推荐状态/策略参数/阈值/调度/输出结构**，不写回上游、不注册/调度/部署，也不是 U31 或其他单元的前置门槛（M-13）；U31 侧仅为可选只读消费 `--fusion-view u11=<视图>`，缺省关闭，通用纪律见 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`。社媒/传闻核验数据源、公告与媒体真实发布时间未接入即标 `not_observed`，不臆造消息时点或传播强度；`source_timestamp=missing`、`pit_eligible_claim=False`，采集时间不冒充源端时间。本文「当前实现边界」结论不因该只读视图改变。
