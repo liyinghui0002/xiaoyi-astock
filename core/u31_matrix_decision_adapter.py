@@ -31,8 +31,22 @@ def _registered_unit_map(manifest: dict[str, Any]) -> tuple[dict[str, dict[str, 
             or manifest.get("u31_eligibility_schema_version") != 1):
         return {}, "manifest_u31_eligibility_schema_unsupported"
     consistency = manifest.get("consistency")
-    if not isinstance(consistency, dict) or consistency.get("ok") is not True:
+    if (not isinstance(consistency, dict)
+            or consistency.get("ok") is not True
+            or type(consistency.get("error_count")) is not int
+            or consistency.get("error_count") != 0):
         return {}, "manifest_consistency_not_ok"
+    source_files = manifest.get("source_files")
+    if (not isinstance(source_files, list)
+            or not {"registry.py", "ci/run_group.py", "ci/snapshot.py"}.issubset(
+                set(source_files)
+            )):
+        return {}, "manifest_authority_sources_missing"
+    snapshot_policy = manifest.get("snapshot_policy")
+    excluded = snapshot_policy.get("excluded_units") if isinstance(snapshot_policy, dict) else None
+    if (not isinstance(excluded, list)
+            or any(not isinstance(uid, str) or not uid.strip() for uid in excluded)):
+        return {}, "manifest_privacy_exclusion_unknown"
     rows = manifest.get("units")
     declared_count = manifest.get("unit_count")
     if not isinstance(rows, list) or type(declared_count) is not int:
@@ -40,15 +54,25 @@ def _registered_unit_map(manifest: dict[str, Any]) -> tuple[dict[str, dict[str, 
     if declared_count != len(rows):
         return {}, "manifest_count_mismatch"
     units: dict[str, dict[str, Any]] = {}
+    private: set[str] = set()
     for row in rows:
         if not isinstance(row, dict):
             return {}, "manifest_row_invalid"
         unit_id = row.get("unit_id")
+        private_flag = row.get("private")
         if (not isinstance(unit_id, str) or not unit_id
                 or unit_id != unit_id.strip() or unit_id != unit_id.lower()
-                or unit_id in units):
-            return {}, "manifest_unit_identity_invalid"
+                or unit_id in units or type(private_flag) is not bool
+                or not isinstance(row.get("u31_eligibility_class"), str)
+                or type(row.get("u31_formal_ticket_eligible")) is not bool
+                or not isinstance(row.get("scheduled_crons"), list)
+                or any(not isinstance(cron, str) for cron in row.get("scheduled_crons", []))):
+            return {}, "manifest_unit_identity_or_role_invalid"
+        if private_flag:
+            private.add(unit_id)
         units[unit_id] = row
+    if private != set(excluded):
+        return {}, "manifest_privacy_exclusion_mismatch"
     return units, "manifest_verified"
 
 
