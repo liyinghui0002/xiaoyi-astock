@@ -15,7 +15,7 @@ python ci/u31_resonance_evidence_matrix.py \
   [--facts-dir <只读事实池>] \
   [--cases <U26 cases.jsonl>] \
   [--fund-fusion <U13 只读资金融合视图 JSON>] \
-  [--fusion-view <uXX>=<任意 U01–U30 单元融合视图 JSON>] ... \
+  [--fusion-view <uXX>=<当前原型范围内任意 U01–U30 单元；最终目标动态发现全部合格独立业务单元融合视图 JSON>] ... \
   [--review-lag-hours N] \
   [--format json|markdown] \
   [--output <本地报告>]
@@ -35,7 +35,7 @@ python ci/u31_resonance_evidence_matrix.py \
 
 **bounded 状态**：`date_unspecified` / `invalid_date` / `invalid_review_lag` / `no_outputs` / `date_mismatch_only` / `matrix_ready`。零网络、零时钟、零日历、不读 GitHub、默认 stdout 不写盘。
 
-> **【混元英钊｜M-13 溯源补记】** M-13｜GPT 设置原始要求溯源（U31 自动按这个）：原大蓝图与 GPT 设置时已有「每个单元独立、互相协同、互不干扰」「先独立运行、观察真实结果，再做跨模块综合；综合层只消费各单元已产出的结果，不反向成为各单元的前置门槛」「统一汇总器独立读取并形成一份推荐报告，保留子策略原始评分并另算综合参考分；汇总器未完成不影响单元启动和观察记录」（云仓 `TASK_SYSTEM_PROGRESS_BOARD.md` 2026-12-21、`AI_WORK_METHOD.md` §14.3；main `docs/blueprint.md` §十五/§43.5/§46 章首）。**U31 自动遵循，无需额外授权**；M-00 是其在 U31 语境下的具体化而非新造红线。措辞按 Owner 纠正为「**接到**前 30 个小单元（U01–U30）已发布推荐票」，不是「接单前」的时间点；票未到齐不等待、不催办、不阻塞、不凑数。完整原文与索引见 PR #525 演进补充稿 §9.0 / 矩阵 §G / README §11。
+> **【混元英钊｜M-13 溯源补记】** M-13｜GPT 设置原始要求溯源（U31 自动按这个）：原大蓝图与 GPT 设置时已有「每个单元独立、互相协同、互不干扰」「先独立运行、观察真实结果，再做跨模块综合；综合层只消费各单元已产出的结果，不反向成为各单元的前置门槛」「统一汇总器独立读取并形成一份推荐报告，保留子策略原始评分并另算综合参考分；汇总器未完成不影响单元启动和观察记录」（云仓 `TASK_SYSTEM_PROGRESS_BOARD.md` 2026-12-21、`AI_WORK_METHOD.md` §14.3；main `docs/blueprint.md` §十五/§43.5/§46 章首）。**U31 自动遵循，无需额外授权**；M-00 是其在 U31 语境下的具体化而非新造红线。措辞此处为历史范围措辞；当前统一口径为动态发现全部合格独立业务单元，缺失输出只标记UNKNOWN，不等待、不催办、不阻塞、不凑数。完整原文与索引见 PR #525 演进补充稿 §9.0 / 矩阵 §G / README §11。
 
 ## 二、治理恒值（`governance`）
 
@@ -59,7 +59,7 @@ python ci/u31_resonance_evidence_matrix.py \
 | `strong_box_contrast_is_arrival_count` | `False` | M-15：强票箱口径敏感性对照不计入到达计数、不改 `review_eligible` |
 | `fusion_views_are_gate` | `False` | M-18：任意单元融合视图不得成为 U31 前置门槛 |
 | `fusion_views_do_not_change_attitude` / `fusion_views_do_not_change_upstream` | `True` | M-18：只在每行并列追加描述性证据，不改主判定、不改任何上游单元选票 |
-| `fusion_view_scope` | `u01_u30_any_unit_on_u31_need`（当前原型兼容范围） | 当前融合视图实现仍有U01–U30范围约束；最终输入目标动态发现全部合格独立业务单元，含未来U32+，需在后续实现中升级 |
+| `fusion_view_scope` | `u01_u30_any_unit_on_u31_need（当前原型范围；最终目标动态发现全部合格独立业务单元）`（当前原型兼容范围） | 当前融合视图实现仍有U01–U30范围约束；最终输入目标动态发现全部合格独立业务单元，含未来U32+，需在后续实现中升级 |
 
 静态守卫断言源码可执行 token 中不存在 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` / 按分数排序等，且不存在 `requests.get` / `datetime.now` / `now_sh` / `subprocess` / `GITHUB_TOKEN` / `run_group` / `dispatch_workflow`。
 
