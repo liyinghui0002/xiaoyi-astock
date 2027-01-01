@@ -12,6 +12,7 @@ from core.pool import safe_public_payload
 from ci import governance_manifest as gm
 from ci.u31_recommendation_entry import (
     REPORT_CONTRACT,
+    _load_risk_reviews,
     build_u31_recommendation_report,
     main,
 )
@@ -155,6 +156,26 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         self.assertNotIn("u08_position_t", loaded)
         self.assertIn("u08_position_t", excluded)
         self.assertEqual(report["candidate_assessment"]["candidates"][0]["formal_unit_count"], 2)
+
+    def test_risk_review_loader_keeps_only_symbol_to_mapping_records(self):
+        path = self.root / "risk-reviews.json"
+        path.write_text(json.dumps({
+            "sz000001": {"verified": True},
+            "sz000002": "not-a-review-object",
+            "bad-symbol": {"verified": False},
+        }), encoding="utf-8")
+        self.assertEqual(
+            _load_risk_reviews(str(path)),
+            {
+                "sz000001": {"verified": True},
+                "bad-symbol": {"verified": False},
+            },
+        )
+
+    def test_risk_review_loader_returns_none_for_malformed_json(self):
+        path = self.root / "broken-risk-reviews.json"
+        path.write_text("{broken", encoding="utf-8")
+        self.assertIsNone(_load_risk_reviews(str(path)))
 
     def test_cli_refuses_to_write_report_inside_shared_outputs(self):
         target = self.outputs / "u01_leader" / "latest.json"
