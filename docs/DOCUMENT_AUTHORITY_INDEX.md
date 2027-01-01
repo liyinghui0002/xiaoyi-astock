@@ -387,3 +387,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 跨单元理由融合设计：docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md。
 - 演进任务与全系统一览：PR #525候选 docs/blueprint-evolution/31-unit-system-evolution-blueprint-proposal-2027-01-01.md §10、31-unit-system-evolution-matrix-2027-01-01.md §H；未合并前不冒充main权威现状。
 - 当前实现状态：PR #532候选；未注册/未调度/未部署/未生产验收。实际状态按最新PR HEAD、CI和registry回读。
+
+
+- U31矩阵决策适配层候选：core/u31_matrix_decision_adapter.py（消费调用方提供的只读registry manifest与矩阵快照；未接CLI/生产）。
+- U31适配层验收：tests/test_u31_matrix_decision_adapter.py（14项测试；最终精确HEAD CI以PR #532记录为准）。
