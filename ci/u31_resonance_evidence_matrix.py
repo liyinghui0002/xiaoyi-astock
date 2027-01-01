@@ -350,7 +350,7 @@ def _qualify_public_output_envelope(
                 "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
     published_at = doc.get("published_at")
     if not isinstance(published_at, str) or not re.fullmatch(
-        r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})",
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})",
         published_at,
     ):
         return {"state": "published_at_invalid", "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
