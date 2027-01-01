@@ -23,3 +23,18 @@
 
 ## 验证边界
 本次为代码与离线测试候选；未发起外部数据请求、未写runtime-data、未运行生产U13、未改变评分/阈值/调度。字段映射、数据可访问和授权状态分别验收。
+
+
+## E-177｜逐日资金窗口保留时间证据层级（2027-01-01）
+
+### 发现
+U13底层 `fund_flow_daily` 已按 `U13_FUND_FACT_QUALITY_001` 记录 `first_observed_at`、`time_evidence_tier`、可得性上下界和供应商原始时间。但窗口的 `daily_direction_sequence` 只投影 `data_date`、方向、`source_available_at` 与 `collected_at`，下游仅凭序列无法区分供应商完整发布时间与系统首次观察上界。
+
+### 修复
+- 逐日序列新增透传 `first_observed_at`、`time_evidence_tier`、`availability_lower_bound`、`availability_upper_bound`、`provider_reported_available_at`、`availability_basis`。
+- 字段只从对应原始日记录复制；旧记录缺字段时保持null，不根据现有时间字段推断证据等级或伪造供应商发布时间。
+- 增加完整证据透传测试和legacy缺字段不推断测试；更新质量契约和契约守卫。
+- 不改窗口完整性、净额/方向、评分、来源适配器、采集时间构造、调度或生产facts/runtime-data。
+
+### 验收边界
+此改动仅提高窗口输出的逐日可追溯性，不代表历史记录全部具有完整时间证据。真实覆盖仍需下一次自然U13运行回读，并按四种时间证据tier分别统计；不发在线探针、不写生产数据。
