@@ -4016,7 +4016,7 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - **失败修正**：PR #551精确HEAD `83afaa22d07b14a7441b790b09434ae2065e092a` 的U28 Run `53106500991`失败，12项U31 adapter测试失败/错误，根因是adapter与测试版本错配（例如测试传入`trusted_risk_review_verified`而函数签名未接受）；本集成线改用PR #546已通过测试的adapter+test配对，不沿用失败配对。
 - **旧口径处理**：两周期/四周期作为基础特别推荐门槛、永久固定4×25维度、U31禁止自身评分排序等历史语句均标记为历史/兼容或原型阶段约束；现行基础入口为两个不同合格业务单元正式触发，U31未来评分使用可演化维度，不影响上游。
 - **自我学习关系**：新增U31只读资料接口契约。U31研究档案只向全局自我学习系统开放；学习系统可按需只读索取；不向其他业务单元分享、不写回、不控制。学习系统纵贯当前与未来所有小单元。
-- **状态**：这是基于GitHub文件/Blob的候选分支移植；本地全量测试未执行；最新候选HEAD `f8e96adb5cc3259c4b31546d7212114bdd79384b` 已完成远端四条精确HEAD workflow验证，全部SUCCESS；全仓3220项测试通过。；U31仍未注册/调度/部署/生产验收。历史PR的测试回执不冒充本集成HEAD验收。
+- **状态**：这是基于GitHub文件/Blob的候选分支移植；本地全量测试未执行；最新候选HEAD `b23a7fd2038d6b11930de24ad14d099825e390bf` 已完成远端四条精确HEAD workflow验证，全部SUCCESS；全仓3220项测试通过；U31仍未注册/调度/部署/生产验收。历史PR的测试回执不冒充本集成HEAD验收。
 
 ### PR #554 首个集成HEAD精确CI回执（2027-01-01）
 
@@ -4052,7 +4052,7 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 
 ## 当前候选HEAD最终精确CI回执（2027-01-01）
 
-- 精确HEAD：`f8e96adb5cc3259c4b31546d7212114bdd79384b`。
-- 四条workflow全部SUCCESS：Core/receipt/public-contract Run `53123002940` / Job `164502278344`；U27 notification safety Run `53123002953` / Job `164502278080`；U28 pre-layout research Run `53123002949` / Job `164502278460`；branch freshness Run `53123002926` / Job `164502251159`。
+- 精确HEAD：`b23a7fd2038d6b11930de24ad14d099825e390bf`。
+- 四条workflow全部SUCCESS：Core/receipt/public-contract Run `53124439114` / Job `164506807286`；U27 notification safety Run `53124439110` / Job `164506807222`；U28 pre-layout research Run `53124439120` / Job `164506807404`；branch freshness Run `53124439205` / Job `164506807690`。
 - 全仓测试 `Ran 3220 tests`；U31动态维度27项、统一规则文档7项通过；治理manifest `units=29 errors=0 warnings=2`。
 - 该HEAD对应PR #554当前Draft候选；CI证明代码/契约在该SHA通过，不代表U31已注册、调度、部署或生产运行。动态维度评分与历史回放、跨仓自动拉取器仍未实现。
