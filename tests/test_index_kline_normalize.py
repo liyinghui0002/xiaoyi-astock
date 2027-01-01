@@ -13,11 +13,11 @@ class IndexKlineNormalizerTests(unittest.TestCase):
 
     def test_cross_source_ohlc_match_excludes_volume_and_amount(self):
         left = [{
-            "data_date": "2026-12-28", "open": 100, "high": 105,
+            "symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": 105,
             "low": 99, "close": 104, "volume": 1000, "amount": 50000,
         }]
         right = [{
-            "data_date": "2026-12-28", "open": 100, "high": 105,
+            "symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": 105,
             "low": 99, "close": 104, "volume": 9999, "amount": 90000,
         }]
         result = compare_index_kline_ohlc(left, right)
@@ -25,18 +25,62 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result["compared_field_count"], 4)
         self.assertEqual(result["mismatches"], [])
 
+    def test_cross_source_ohlc_refuses_different_index_symbols(self):
+        left = [{
+            "symbol": "sh000001", "data_date": "2026-12-28",
+            "open": 100, "high": 105, "low": 99, "close": 104,
+        }]
+        right = [{
+            "symbol": "sz399001", "data_date": "2026-12-28",
+            "open": 100, "high": 105, "low": 99, "close": 104,
+        }]
+        result = compare_index_kline_ohlc(left, right)
+        self.assertEqual(result["status"], "incomparable")
+        self.assertEqual(result["reason"], "index_symbol_mismatch")
+        self.assertEqual(result["left_symbol"], "sh000001")
+        self.assertEqual(result["right_symbol"], "sz399001")
+        self.assertEqual(result["compared_field_count"], 0)
+
+    def test_cross_source_ohlc_requires_one_explicit_symbol_per_source(self):
+        left = [{
+            "data_date": "2026-12-28", "open": 100, "high": 105,
+            "low": 99, "close": 104,
+        }]
+        right = [{
+            "symbol": "sh000001", "data_date": "2026-12-28",
+            "open": 100, "high": 105, "low": 99, "close": 104,
+        }]
+        result = compare_index_kline_ohlc(left, right)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["reason"], "index_symbol_missing_or_mixed")
+        self.assertEqual(result["compared_field_count"], 0)
+
+    def test_cross_source_ohlc_rejects_mixed_symbols_within_one_source(self):
+        left = [
+            {"symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": 105, "low": 99, "close": 104},
+            {"symbol": "sz399001", "data_date": "2026-12-29", "open": 101, "high": 106, "low": 100, "close": 105},
+        ]
+        right = [
+            {"symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": 105, "low": 99, "close": 104},
+            {"symbol": "sh000001", "data_date": "2026-12-29", "open": 101, "high": 106, "low": 100, "close": 105},
+        ]
+        result = compare_index_kline_ohlc(left, right)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["reason"], "index_symbol_missing_or_mixed")
+        self.assertEqual(result["compared_field_count"], 0)
+
     def test_cross_source_ohlc_reports_price_mismatch(self):
-        left = [{"data_date": "2026-12-28", "open": 100, "high": 105, "low": 99, "close": 104}]
-        right = [{"data_date": "2026-12-28", "open": 100, "high": 105.2, "low": 99, "close": 104}]
+        left = [{"symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": 105, "low": 99, "close": 104}]
+        right = [{"symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": 105.2, "low": 99, "close": 104}]
         result = compare_index_kline_ohlc(left, right)
         self.assertEqual(result["status"], "mismatch")
         self.assertEqual(result["mismatches"][0]["field"], "high")
 
     def test_cross_source_ohlc_keeps_missing_dates_and_fields_incomplete(self):
-        left = [{"data_date": "2026-12-28", "open": 100, "high": 105, "low": 99, "close": 104}]
+        left = [{"symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": 105, "low": 99, "close": 104}]
         right = [
-            {"data_date": "2026-12-28", "open": 100, "high": None, "low": 99, "close": 104},
-            {"data_date": "2026-12-29", "open": 101, "high": 106, "low": 100, "close": 105},
+            {"symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": None, "low": 99, "close": 104},
+            {"symbol": "sh000001", "data_date": "2026-12-29", "open": 101, "high": 106, "low": 100, "close": 105},
         ]
         result = compare_index_kline_ohlc(left, right)
         self.assertEqual(result["status"], "incomplete")
@@ -44,7 +88,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result["unknown_fields"][0]["field"], "high")
 
     def test_cross_source_ohlc_rejects_duplicate_dates_and_negative_tolerance(self):
-        duplicate = [{"data_date": "2026-12-28"}, {"data_date": "2026-12-28"}]
+        duplicate = [{"symbol": "sh000001", "data_date": "2026-12-28"}, {"symbol": "sh000001", "data_date": "2026-12-28"}]
         with self.assertRaisesRegex(ValueError, "duplicate_index_kline_date"):
             compare_index_kline_ohlc(duplicate, [])
         with self.assertRaisesRegex(ValueError, "negative_ohlc_tolerance"):
@@ -60,7 +104,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result["mismatches"], [])
 
     def test_calendar_coverage_ignores_confirmed_closed_days(self):
-        rows = [{"data_date": "2026-12-28"}, {"data_date": "2026-12-30"}]
+        rows = [{"symbol": "sh000001", "data_date": "2026-12-28"}, {"symbol": "sh000001", "data_date": "2026-12-30"}]
         calendar = {"2026-12-28": True, "2026-12-29": False, "2026-12-30": True}
         result = assess_index_kline_date_coverage(
             rows, "2026-12-28", "2026-12-30",
@@ -70,7 +114,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result["missing_trading_dates"], [])
 
     def test_calendar_coverage_reports_missing_confirmed_trading_day(self):
-        rows = [{"data_date": "2026-12-28"}]
+        rows = [{"symbol": "sh000001", "data_date": "2026-12-28"}]
         calendar = {"2026-12-28": True, "2026-12-29": True}
         result = assess_index_kline_date_coverage(
             rows, "2026-12-28", "2026-12-29",
@@ -80,7 +124,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result["missing_trading_dates"], ["2026-12-29"])
 
     def test_calendar_coverage_keeps_uncached_dates_unknown(self):
-        rows = [{"data_date": "2026-12-28"}]
+        rows = [{"symbol": "sh000001", "data_date": "2026-12-28"}]
         calendar = {"2026-12-28": True, "2026-12-29": None}
         result = assess_index_kline_date_coverage(
             rows, "2026-12-28", "2026-12-29",
@@ -101,7 +145,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
 
 
     def test_calendar_coverage_rejects_duplicate_observed_dates(self):
-        rows = [{"data_date": "2026-12-28"}, {"data_date": "2026-12-28"}]
+        rows = [{"symbol": "sh000001", "data_date": "2026-12-28"}, {"symbol": "sh000001", "data_date": "2026-12-28"}]
         with self.assertRaisesRegex(ValueError, "duplicate_index_kline_date"):
             assess_index_kline_date_coverage(
                 rows, "2026-12-28", "2026-12-28",
@@ -191,7 +235,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(ValueError, "non_finite_numeric_field"):
                     normalize_index_kline_rows("sina", "sh000001", [row])
-        left = [{"data_date": "2026-12-28", "open": 100, "high": 105,
+        left = [{"symbol": "sh000001", "data_date": "2026-12-28", "open": 100, "high": 105,
                  "low": 99, "close": 104}]
         with self.assertRaisesRegex(ValueError, "non_finite_numeric_field"):
             compare_index_kline_ohlc(left, left, abs_tolerance=float("nan"))
@@ -226,7 +270,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
     def test_first_observation_is_preserved_and_last_observation_advances(self):
         rows = [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}]
         prior = [{
-            "data_date": "2026-12-29",
+            "symbol": "sh000001", "data_date": "2026-12-29",
             "first_observed_at": "2026-12-30T16:00:00+08:00",
             "collected_at": "2026-12-30T16:00:00+08:00",
             "knowledge_mode": "system_collected_by_asof",
@@ -246,7 +290,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertTrue(result["pit_eligible"])
     def test_historical_prior_observation_cannot_be_promoted_to_pit(self):
         prior = [{
-            "data_date": "2026-12-29",
+            "symbol": "sh000001", "data_date": "2026-12-29",
             "first_observed_at": "2026-12-30T16:00:00+08:00",
             "collected_at": "2026-12-30T16:00:00+08:00",
             "knowledge_mode": "public_history_reconstruction",
@@ -266,8 +310,8 @@ class IndexKlineNormalizerTests(unittest.TestCase):
 
     def test_duplicate_prior_observation_dates_are_rejected(self):
         prior = [
-            {"data_date": "2026-12-29", "first_observed_at": "2026-12-30T16:00:00+08:00"},
-            {"data_date": "2026-12-29", "first_observed_at": "2026-12-30T17:00:00+08:00"},
+            {"symbol": "sh000001", "data_date": "2026-12-29", "first_observed_at": "2026-12-30T16:00:00+08:00"},
+            {"symbol": "sh000001", "data_date": "2026-12-29", "first_observed_at": "2026-12-30T17:00:00+08:00"},
         ]
         with self.assertRaisesRegex(ValueError, "duplicate_prior_observation_date"):
             attach_index_observation_metadata(
@@ -278,7 +322,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
 
     def test_malformed_prior_observation_timestamp_is_not_silently_discarded(self):
         prior = [{
-            "data_date": "2026-12-29",
+            "symbol": "sh000001", "data_date": "2026-12-29",
             "first_observed_at": "not-a-timestamp",
         }]
         with self.assertRaisesRegex(ValueError, "invalid_prior_observation_time"):
@@ -290,7 +334,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
 
     def test_prior_first_observation_before_market_close_is_rejected(self):
         prior = [{
-            "data_date": "2026-12-29",
+            "symbol": "sh000001", "data_date": "2026-12-29",
             "first_observed_at": "2026-12-29T14:59:00+08:00",
             "knowledge_mode": "system_collected_by_asof",
             "pit_eligible": True,
@@ -304,7 +348,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
 
     def test_prior_first_observation_after_current_asof_is_rejected(self):
         prior = [{
-            "data_date": "2026-12-29",
+            "symbol": "sh000001", "data_date": "2026-12-29",
             "first_observed_at": "2026-12-31T16:00:00+08:00",
             "knowledge_mode": "system_collected_by_asof",
             "pit_eligible": True,
