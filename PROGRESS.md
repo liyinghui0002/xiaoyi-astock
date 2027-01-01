@@ -3848,3 +3848,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 新增第17项回归测试 test_17_partial_ticket_coverage_is_descriptive_not_a_gate；修正票覆盖测试名为10/30，与实际夹具一致。
 - 独立选票注册准入契约同步：G03由旧的“需全部到齐”改为只读覆盖描述。M-00 ticket_arrival原型字段仍保留历史描述性范围，不再作为推荐/注册门槛。
 - 精确HEAD 6286971b6e4cc26e3041b1a326951a17ea184360：U28 unit-tests Run 53081361689 SUCCESS，日志 Ran 3104 tests in 9.556s；U27 notification-safety Run 53081361760 SUCCESS；freshness Run 53081361725 SUCCESS。该Run覆盖本轮G03修正与17项独立选票守卫；之后仅测试名称和本段进度记录若再提交，必须按新HEAD重新验收。
+
+
+## 最新精确HEAD验收与基线漂移（2027-01-01）
+
+- 当前PR #532 HEAD：2365cd2f16bbd974729b87781d074a3f451b6b73。
+- U28 unit-tests Run 53081528780 / Job 164372157006：SUCCESS，日志确认expected_pr_head_sha=2365cd2f16bbd974729b87781d074a3f451b6b73，3104 tests；新增 test_17_partial_ticket_coverage_is_descriptive_not_a_gate 与 test_12_ticket_coverage_basis_reports_10_of_30 均通过。
+- U27 notification-safety Run 53081528749 / Job 164372156824：SUCCESS，3104 tests。
+- Freshness Run 53081528757 / Job 164372157042：FAIL，原因是main在PR事件基线后新增提交 b08537819df447d9e58ed2a20bb848d28126f04e（仅reports/notifications/outbox/.worker.lock运行锁快照），PR #532 base仍为1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8，head相对main落后1；日志 event_base_sha_stale=true。不是U31单元测试失败。
+- 全仓freshness audit同时观察到37个旧PR分支落后/分叉（包括PR #533等），不是本PR单独造成。未强制更新、未改写runtime-data/运行锁、未force-push；保持Draft，等待安全集成基线方案。
+- PR #525当前HEAD d4ea0bf0626cd91b0da8d55964a74c6f0c8aff7e，main比较ahead54/behind1；其Freshness同样因main新增b085运行锁快照而基线过时。候选蓝图/矩阵文档已远端回读。
