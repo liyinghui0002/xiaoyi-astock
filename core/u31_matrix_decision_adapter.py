@@ -184,7 +184,11 @@ def build_u31_unit_assessments(
 
 
 def _risk_review_receipt(review: Any, data_date: Any) -> tuple[bool, bool, bool, str]:
-    """Accept only a date-matched, evidence-backed U31 risk-review receipt."""
+    """Check receipt shape/date/evidence references, not reviewer authenticity.
+
+    A schema-valid receipt is not independent proof that its reviewer or
+    referenced evidence is genuine; production review provenance remains open.
+    """
     if not isinstance(review, dict):
         return False, False, False, "missing"
     if review.get("verified") is not True:
@@ -202,7 +206,7 @@ def _risk_review_receipt(review: Any, data_date: Any) -> tuple[bool, bool, bool,
         True,
         review.get("major_risk") is True,
         review.get("key_counterevidence") is True,
-        "verified",
+        "schema_valid_not_independently_authenticated",
     )
 
 
