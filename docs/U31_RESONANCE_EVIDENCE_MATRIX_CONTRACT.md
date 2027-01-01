@@ -367,5 +367,5 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 ### 14.4 实现与未完成边界
 - 当前候选代码已把角色写入治理manifest（`u31_eligibility_schema_version=1`），适配器核对manifest schema、`consistency.ok`、明确布尔private状态、角色类别和派生资格字段；旧schema/缺失资格字段不计正式票。
-- 已新增公开票行结构契约 `U31_PUBLIC_UNIT_TICKET_ROW_001`：校验symbol、正式票理由、可选字段类型；矩阵逐行标记 `public_output_qualified`，适配器要求根schema与逐行资格同时通过。正式票缺少非空理由或字段类型异常时不计票；观察票允许缺少理由，但仍须有合法symbol。
+- 已新增公开票行结构契约 `U31_PUBLIC_UNIT_TICKET_ROW_001`：校验symbol、正式正向票理由、负向doubted理由及可选字段类型；矩阵逐行标记 `public_output_qualified`，适配器要求根schema与逐行资格同时通过。正式票或负向doubted行缺少非空理由、或字段类型异常时不计入；观察票允许缺少理由，但仍须有合法symbol。
 - 该schema只验证结构，不认证事实真实性、来源权威性、raw-source lineage或风险回执身份。矩阵中的 `formal_unit_count` 仅是结构合格强票箱计数，尚未应用单元角色；最终正式单元数由适配器按权威manifest计算。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。
