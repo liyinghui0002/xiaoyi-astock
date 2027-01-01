@@ -24,3 +24,10 @@
 - 不把易变的自然语言句子作为唯一合同断言；对来源可信、时间可信、存储范围等边界，优先断言机器可读字段（如 `verification_scope`、`storage_immutability_state`、`source_origin_authentication`）。
 - 修改术语时同步更新代码docstring、矩阵聚合输出、合同文档、测试断言和进度回执；保留旧失败日志并记录修复HEAD。
 - U31 fact_ref当前只验证本地已存储快照内容哈希；不验证存储层不可变性、供应商身份、采集器身份或raw-source真实性。
+
+
+## SUG-2027-01-02-ERROR-AND-RULE-LEDGER-CLOSURE
+
+- 新增/修改 `ERRORS.md` 中的E-ID时，必须在同一变更中更新 `docs/self_learning/error-fingerprint-map.json` 的 `errors_blob_sha`、entries和inventory，并运行 `tests/test_error_fingerprint_map.py`。
+- 新增规则ID时，必须同时接入 `AGENTS.md`、`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 与 `ci/xiaoyi_full_mode_preflight.py::REQUIRED_MARKERS`；preflight失败前不得标记“规则已接入调用入口”。
+- 变更后读取CI原始日志，逐项核对missing_rule_markers、blob SHA和inventory，不以workflow已启动代替闭环。

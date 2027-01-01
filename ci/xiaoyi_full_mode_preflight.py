@@ -228,6 +228,7 @@ REQUIRED_MARKERS = {
         "自然回执与交付链状态表只读对齐",
         "U30_PRODUCTION_ADMISSION_RECONCILIATION_001",
         "U30 投产准入证据核销",
+        "U31_FACT_LINEAGE_SCOPE_001",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -368,6 +369,7 @@ REQUIRED_MARKERS = {
         "SCHEDULE_GROUP_AWARE_WATCHDOG_001",
         "U14_INDEX_PROVIDER_RIGHTS_GATE_001",
         "U30_BOARD_EVENT_SESSION_CONTINUITY_001",
+        "U31_FACT_LINEAGE_SCOPE_001",
     ),
     "docs/self_learning/2026-12-30-u27-report-window-delivery.md": (
         "报告来源新鲜度补强",

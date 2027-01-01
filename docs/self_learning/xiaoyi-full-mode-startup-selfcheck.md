@@ -630,3 +630,11 @@ U14指数历史K线必须逐endpoint核对覆盖、字段单位、发布时间�
 ## U30_BOARD_EVENT_SESSION_CONTINUITY_001｜板块观察差值必须验证交易日连续性
 
 U30只消费quality_status=ok的板块观察；只有两端为交易日且闭区间恰为2个交易日时才标记加速/减速。跨缺失交易日保留原始差值但标记nonconsecutive；日历未知、休市日和两条观察但指标缺失必须分别输出UNKNOWN状态。该研究规则不注册U30、不改变生产策略。
+
+
+## U31_FACT_LINEAGE_SCOPE_001｜事实引用验证范围
+
+- U31 fact_ref验证器只核对公开fact_ref与本地已存储事实快照在读取时的SHA-256内容一致性。
+- 必须同时检查 `verification_scope=local_stored_fact_snapshot_sha256_content_only` 与 `storage_immutability_state=not_verified`。
+- 不得将该能力描述为存储层不可变性证明、供应商/采集器身份认证、raw-source真实性或供应商独立性验证。
+- U08私有数据不进入U31；所有业务单元保持自己的分析、评分和决策独立。

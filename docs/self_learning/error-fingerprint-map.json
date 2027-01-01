@@ -2,11 +2,11 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/main",
-  "source_head_sha": "bbd173be2271419b9132af12fcda45bfb72e23bc",
-  "errors_blob_sha": "2709635e7bb1305feadf1fc7085b6b6301b521f1",
+  "source_head_sha": "9b68f49daa5b396427fc0c688032e733234c1f95",
+  "errors_blob_sha": "0a68c8b830a6b831ead3f5aa706516743c7ba959",
   "inventory": {
-    "heading_blocks": 88,
-    "unique_error_ids": 70,
+    "heading_blocks": 90,
+    "unique_error_ids": 72,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
@@ -22,7 +22,7 @@
       "E-55": 2,
       "E-57": 4
     },
-    "as_of": "2026-12-31"
+    "as_of": "2027-01-02"
   },
   "entries": [
     {
@@ -1042,6 +1042,40 @@
       "head_sha": "2f0a35328588657da716708a1bb18a18dc5d774b",
       "fact_date": "2026-12-31",
       "notes": "Static review of stale PR #483 found U30 board timeline computing acceleration from two observed snapshots without verifying consecutive exchange sessions; degraded/unknown quality rows were included; two observations with a missing return were mislabeled as single snapshot. Clean-main port reuses core.calendar, filters quality_status=ok, distinguishes nonconsecutive/calendar-unknown/holiday/missing-change states, and normalizes malformed/nonfinite changes. U30 remains unregistered and unscheduled."
+    },
+    {
+      "error_id": "E-178",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "stale_status_doc"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_u31_unified_contract_docs.py::test_source_independence_strings_are_not_promoted_to_authenticated_lineage; tests/test_u31_fact_lineage.py; tests/test_u31_resonance_evidence_matrix.py",
+      "regression_test_status": "passed_final_exact_head_CI",
+      "recorded_date": "2027-01-02",
+      "recurrence_count": 1,
+      "observation_count": 3,
+      "run_id": "53181918421;53181918418;53181918422",
+      "head_sha": "fd67393416a70d0879ad100ee348c0456ead2438",
+      "fact_date": "2027-01-02",
+      "notes": "Fact-lineage wording was correctly narrowed from immutable snapshot to stored snapshot content hash only, but one contract test retained the old literal phrase. The same assertion failed in Core/U27/U28; the semantic scope assertions were updated. Exact HEAD 8f4fce passed all four workflows, 3236 tests / OK."
+    },
+    {
+      "error_id": "E-179",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "stale_status_doc"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_error_fingerprint_map.py::FingerprintMapValidatorTests.test_current_repository_map_is_complete_and_blob_bound; tests/test_xiaoyi_full_mode_preflight.py",
+      "regression_test_status": "pending_exact_head_CI",
+      "recorded_date": "2027-01-02",
+      "recurrence_count": 1,
+      "observation_count": 2,
+      "run_id": "53182375730;53182375729",
+      "head_sha": "2bb212b3b44dc9b13a4e14321bb2d0a4d0fb6ee8",
+      "fact_date": "2027-01-02",
+      "notes": "New E-ID and rule marker were written without updating the fingerprint map blob SHA/inventory and the startup-selfcheck/preflight marker tables. CI correctly rejected both incomplete closures; corrective update now synchronizes all linked artifacts."
     }
   ],
   "limitations": [
