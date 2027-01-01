@@ -159,6 +159,10 @@ GOVERNANCE = {
     "strong_box_contrast_is_arrival_count": False,
     "fund_fusion_is_gate": False,
     "fund_fusion_does_not_change_attitude": True,
+    "fusion_views_are_gate": False,
+    "fusion_views_do_not_change_attitude": True,
+    "fusion_views_do_not_change_upstream": True,
+    "fusion_view_scope": "u01_u30_any_unit_on_u31_need",
     "blueprint_source": "PR #525 docs/blueprint-evolution/ (candidate, not main authoritative)",
 }
 
@@ -175,6 +179,7 @@ LIMITATIONS = (
     "ticket_arrival 只登记已发布推荐票到达事实，不等待/不催办/不阻塞/不凑数；票到齐也不触发评分或门禁，不控制也不参与其他独立单元的自我选票机制",
     "per_unit_observations 只是逐已发布输出的票箱行描述性观察（box 行数与带 symbol 行数），不推断上游是否出票/故障/被阻塞；strong_box_contrast 仅作口径敏感性对照，不计入到达、不改 review_eligible",
     "--fund-fusion 只是可选只读的 U13 资金证据融合视图引用；缺省关闭，启用时也只在 fund_support 并列追加描述性证据，不改 attitude 主判定、不改 items 其它字段、不成为 U31 前置门槛、不反向牵引 U13 选票机制",
+    "--fusion-view <uXX>=<视图 JSON> 是 M-18 通用可选只读通道，可并列提供 U01–U30 任意单元按通用契约产出的融合视图；缺省关闭、信封恒值不符 bounded 拒绝，启用时也只在每行并列追加 fusion_evidence 描述性字段，不改任何既有字段、不改 ticket_arrival、不成为 U31 前置门槛、不反向牵引任何单元选票机制",
     "unknown / insufficient_data / 无充分共振候选 不等于资金不认可、消息不存在或单元判断错误",
 )
 
@@ -368,6 +373,165 @@ def _fund_fusion_map(path: Path | None) -> tuple[dict[str, dict[str, Any]], str]
         if symbol:
             out[symbol] = row
     return out, "observed"
+
+
+# M-18 通用跨单元融合视图消费（docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md）。
+# 可扩到 U01–U30 任意单元，只要 U31 需要；三条红线不变，缺省关闭、非门禁。
+FUSION_VIEW_KIND = "cross_unit_fusion_view"
+FUSION_VIEW_SCOPE = "u01_u30_any_unit_on_u31_need"
+FUSION_VIEW_STATES = (
+    "not_provided", "invalid_spec", "prefix_out_of_scope", "duplicate_prefix_rejected",
+    "unreadable", "view_kind_mismatch", "unit_prefix_mismatch", "rule_id_mismatch",
+    "fusion_not_ready", "redline_violation_rejected", "no_items", "observed",
+)
+FUSION_VIEW_BASE: dict[str, Any] = {
+    "state": "not_provided",
+    "view_kind": FUSION_VIEW_KIND,
+    "scope": FUSION_VIEW_SCOPE,
+    "declaration_basis": "owner_2027_01_01_generalization_any_unit_m18",
+    "unit_prefix_roster": list(DECLARED_TICKET_PREFIXES),
+    "unit_prefix_roster_is_authoritative_roster": False,
+    "views": [],
+    "matched_item_rows": 0,
+    "fusion_views_are_gate": False,
+    "fusion_views_do_not_change_attitude": True,
+    "fusion_views_do_not_change_upstream": True,
+    "fusion_views_do_not_change_ticket_arrival": True,
+    "fusion_views_are_not_u31_prerequisite": True,
+    "no_wait": True,
+    "no_chase": True,
+    "no_padding": True,
+    "no_blocking": True,
+    "note": ("按通用契约可并列挂载 U01–U30 任意单元按自身设定产出的只读融合视图；"
+             "每个视图只作并列描述性证据，不混算、不改各单元选票或输出、不改 M-00 到达层、"
+             "不触发评分/排名/投票/注册、不成为 U31 前置门槛"),
+}
+# 只从视图行取描述性白名单键；evidence 内再做一次评分语义键名过滤（双保险）。
+FUSION_EVIDENCE_FIELDS = (
+    "state", "attribution", "unit_level_only", "does_not_claim_component_mapping",
+    "evidence_completeness", "risk_gaps", "source_independence", "evidence",
+)
+FUSION_BANNED_KEY_PARTS = ("score", "rank", "vote", "weight", "total")
+
+
+def _safe_fusion_evidence(row: dict[str, Any]) -> dict[str, Any]:
+    ev = row.get("evidence")
+    if not isinstance(ev, dict):
+        return {}
+    return {k: v for k, v in ev.items()
+            if not any(part in str(k).lower() for part in FUSION_BANNED_KEY_PARTS)}
+
+
+def _parse_fusion_views(specs: list[str] | None) -> tuple[list[tuple[str, Path]], list[dict[str, Any]]]:
+    """Bounded parsing of <uXX>=<path>; never raises, never waits, never pads."""
+    parsed: list[tuple[str, Path]] = []
+    states: list[dict[str, Any]] = []
+    for spec in specs or []:
+        prefix, sep, raw = str(spec).partition("=")
+        prefix = prefix.strip().lower()
+        path_text = raw.strip()
+        if not sep or not prefix or not path_text:
+            states.append({"unit_prefix": prefix or None, "path": path_text,
+                           "state": "invalid_spec"})
+            continue
+        if prefix not in DECLARED_TICKET_PREFIXES:
+            states.append({"unit_prefix": prefix, "path": path_text,
+                           "state": "prefix_out_of_scope"})
+            continue
+        if any(p == prefix for p, _ in parsed):
+            states.append({"unit_prefix": prefix, "path": path_text,
+                           "state": "duplicate_prefix_rejected"})
+            continue
+        parsed.append((prefix, Path(path_text)))
+    return parsed, states
+
+
+def _view_redline_ok(doc: dict[str, Any]) -> bool:
+    """Envelope governance must keep every cross-unit redline constant."""
+    gov = doc.get("governance")
+    if not isinstance(gov, dict):
+        return False
+    for key in ("composite_score", "weighted_sum", "ranking", "vote",
+                "writes_upstream", "writes_runtime", "pit_eligible_claim",
+                "registry_entry_created", "scheduled", "deployed"):
+        if gov.get(key) is not False:
+            return False
+    for key in ("non_gate", "fail_open", "not_a_u31_prerequisite"):
+        if gov.get(key) is not True:
+            return False
+    selection_keys = [k for k in gov
+                      if k.startswith("modifies_") and k.endswith("_selection")]
+    if not selection_keys or any(gov[k] is not False for k in selection_keys):
+        return False
+    return (gov.get("adjudication") == "none"
+            and str(gov.get("ordering") or "") == "symbol_lexicographic_stable_not_ranking")
+
+
+def _fusion_view_map(specs: list[str] | None) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
+    """Load any-unit fusion views as OPTIONAL parallel evidence, never a gate."""
+    parsed, states = _parse_fusion_views(specs)
+    views: dict[str, dict[str, Any]] = {}
+    for prefix, path in parsed:
+        doc = _load_json(path)
+        rec: dict[str, Any] = {"unit_prefix": prefix, "path": str(path),
+                              "state": "observed", "rule_id": None,
+                              "items": 0, "matched_symbols": 0}
+        if doc is None:
+            rec["state"] = "unreadable"
+        elif str(doc.get("view_kind") or "") != FUSION_VIEW_KIND:
+            rec["state"] = "view_kind_mismatch"
+        elif str(doc.get("unit_prefix") or "") != prefix:
+            rec["state"] = "unit_prefix_mismatch"
+        elif not str(doc.get("rule_id") or "").strip():
+            rec["state"] = "rule_id_mismatch"
+        elif doc.get("status") != "fusion_ready":
+            rec["state"] = "fusion_not_ready"
+        elif not _view_redline_ok(doc):
+            rec["state"] = "redline_violation_rejected"
+        else:
+            rows = doc.get("items")
+            if not isinstance(rows, list):
+                rec["state"] = "no_items"
+            else:
+                mapping: dict[str, dict[str, Any]] = {}
+                for row in rows:
+                    if isinstance(row, dict):
+                        symbol = str(row.get("symbol") or "").strip()
+                        if symbol:
+                            mapping[symbol] = row
+                rec["items"] = len(rows)
+                rec["matched_symbols"] = len(mapping)
+                rec["rule_id"] = doc.get("rule_id")
+                views[prefix] = {"envelope": doc, "rows": mapping}
+        states.append(rec)
+    return views, states
+
+
+def _fusion_evidence_for(symbol: str, views: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Whitelisted, per-unit-prefix parallel evidence; never changes attitudes."""
+    out: dict[str, Any] = {}
+    for prefix in sorted(views):
+        view = views[prefix]
+        doc = view["envelope"]
+        row = view["rows"].get(symbol)
+        entry: dict[str, Any] = {
+            "unit_prefix": prefix,
+            "unit_scope": doc.get("unit_scope"),
+            "rule_id": doc.get("rule_id"),
+            "state": "observed" if row else "not_observed",
+            "does_not_change_attitude": True,
+            "does_not_change_upstream": True,
+            "is_gate": False,
+            "note": ("按该单元自身设定产出的只读并列证据，经通用契约信封校验后挂载；"
+                     "不改任何 U31 既有判定、不改上游选票、不构成门禁或评分输入"),
+        }
+        if row:
+            for key in FUSION_EVIDENCE_FIELDS:
+                if key in row:
+                    entry[key] = (_safe_fusion_evidence(row) if key == "evidence"
+                                  else row[key])
+        out[prefix] = entry
+    return out
 
 
 def _fund_attitude_map(documents: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -578,7 +742,8 @@ def build_matrix(outputs_dir: Path,
                  facts_dir: Path | None = None,
                  cases_path: Path | None = None,
                  review_lag_hours: int | None = None,
-                 fund_fusion: Path | None = None) -> dict[str, Any]:
+                 fund_fusion: Path | None = None,
+                 fusion_views: list[str] | None = None) -> dict[str, Any]:
     result: dict[str, Any] = {
         "tool": "u31_resonance_evidence_matrix",
         "rule_id": RULE_ID,
@@ -592,6 +757,7 @@ def build_matrix(outputs_dir: Path,
         "governance": dict(GOVERNANCE),
         "inputs": {},
         "ticket_arrival": dict(TICKET_ARRIVAL_BASE),
+        "fusion_views": dict(FUSION_VIEW_BASE),
         "summary": {},
         "items": [],
         "case_consensus_crosscheck": None,
@@ -632,6 +798,11 @@ def build_matrix(outputs_dir: Path,
     fusion_map, fusion_state = _fund_fusion_map(fund_fusion)
     result["inputs"]["fund_fusion_state"] = fusion_state
     result["inputs"]["fund_fusion_symbols"] = len(fusion_map)
+    view_maps, view_states = _fusion_view_map(fusion_views)
+    result["fusion_views"]["views"] = view_states
+    result["fusion_views"]["state"] = (
+        "parallel_evidence_attached" if view_maps else
+        "not_provided" if not view_states else "no_observed_views")
     theme_doc = _unit_of(documents, "u11_theme_sentiment")
     ecosystem_doc = _unit_of(documents, "u05_ecosystem")
     hot_scores = _named_scores(theme_doc["payload"], "hot", "score") if theme_doc else {}
@@ -808,7 +979,7 @@ def build_matrix(outputs_dir: Path,
         else:
             completeness = "single_unit_only"
 
-        items.append({
+        item = {
             "symbol": symbol,
             "name": name,
             "unit_count": len(units),
@@ -828,7 +999,10 @@ def build_matrix(outputs_dir: Path,
             "risk_gaps": risk_gaps,
             "evidence_completeness": completeness,
             "evidence_completeness_note": "描述性结构标签，不是分数、等级、排名或阈值",
-        })
+        }
+        if view_maps:
+            item["fusion_evidence"] = _fusion_evidence_for(symbol, view_maps)
+        items.append(item)
 
     # Descriptive counts only, never a ranking or score table.
     resonance_candidates = sorted(
@@ -870,6 +1044,10 @@ def build_matrix(outputs_dir: Path,
     }
     result["summary"] = summary
     result["items"] = items
+    result["fusion_views"]["matched_item_rows"] = sum(
+        1 for i in items
+        if any(v["state"] == "observed"
+               for v in (i.get("fusion_evidence") or {}).values()))
     result["no_sufficient_resonance_statement"] = (
         "无充分共振候选：本轮并列证据未形成满足条件的跨单元候选；不凑数、不强行输出特别推荐，"
         "也不代表资金不认可、消息不存在或上游单元判断错误"
@@ -953,6 +1131,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fund-fusion", type=Path, default=None,
                         help="optional read-only U13 fund-attitude fusion view JSON; "
                              "never a gate, never changes the attitude verdict")
+    parser.add_argument("--fusion-view", action="append", default=None,
+                        metavar="uXX=PATH",
+                        help="optional read-only fusion view of ANY u01-u30 unit "
+                             "(general contract M-18); repeatable, parallel only, "
+                             "never a gate, never changes any unit's selection")
     parser.add_argument("--review-lag-hours", type=int, default=None,
                         help="caller-declared metadata only; no clock, no cron, no scheduling")
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
@@ -960,7 +1143,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
     result = build_matrix(args.outputs_dir, args.data_date, args.facts_dir,
-                          args.cases, args.review_lag_hours, args.fund_fusion)
+                          args.cases, args.review_lag_hours, args.fund_fusion,
+                          args.fusion_view)
     text = (json.dumps(result, ensure_ascii=False, indent=2)
             if args.format == "json" else markdown_report(result))
     if args.output is not None:

@@ -102,6 +102,13 @@
 - **U31 侧**：新增 `--fund-fusion <视图 JSON>` 与 `_fund_fusion_map()`，缺省关闭时 `items` 与段 118 基线逐字节一致；启用时只在 `fund_support` 并列追加 `fusion`（`fund_fact_attitude` / `source_independence` / `evidence_completeness` / `risk_gaps` / `is_gate=False` / `does_not_change_attitude=True`），**不改 `attitude` 主判定**、不改 `ticket_arrival`、不触发评分/排名/投票/注册。实测 55/127 行获得并列证据。
 - **红线**：`fund_fusion_is_gate=False`、`fund_fusion_does_not_change_attitude=True`；不改 `units/u13_fund_flow*.py` / `core/fund_attitude.py` / registry / 调度 / cron，不写回上游、不成为 U31 前置门槛（M-13）、不参与 U13 自我选票（M-00）。守卫 33 → 38 项。
 
+## 6.7 「比喻」泛化到任意小单元与通用融合视图消费（段 123，M-18，署名：混元英钊）
+
+- **授权澄清**：Owner 09:34 +08「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」——段 121 的「资金小单元」只是举例；适用 U01–U30 任意单元、触发＝「只要 U31 需要」，三条红线（M-00 / M-13 / 各原小单元与总框架红线）不变。通用纪律与统一信封见 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`。
+- **泛化首例**：`ci/u11_theme_heat_fusion_view.py` + `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md` + 16 项守卫。按 U11 既有设定复用 `hot` 榜与 `boards_concept` / `boards_industry` 已发布事实；15 题材 / 221 板块名称 / 127 symbol 行、25 行题材精确同名匹配（与 `theme_heat.matched` 一致）、102 行 `not_observed`；题材级全盘并列，symbol 级只按单元显式 `main_lines` 精确同名挂载，`unit_level_only=True`、`does_not_claim_component_mapping=True`，不冒充成分映射、不重造热度公式。
+- **U31 通用可选消费**：`--fusion-view <uXX>=<路径>`（可重复）、顶层 `fusion_views` 只读层、`_view_redline_ok` 信封恒值校验、白名单 `fusion_evidence`（`evidence` 内评分语义键名二次过滤）；`GOVERNANCE` 增 `fusion_views_are_gate=False` 等 4 键。缺省关闭逐字节一致；bounded 状态 `redline_violation_rejected` / `view_kind_mismatch` 等只登记不改矩阵。实测 127 行获并列条目、`matched_item_rows=25`，`items` 其它字段变化 0 行、`summary` / `ticket_arrival` 逐字节一致、主判定均不变。守卫 **38 → 46 项**（8 项通用消费守卫，含 30 票全到齐且挂载通用视图仍无评分/排名/投票/注册）。
+- **红线与边界**：`--fund-fusion` 兼容通道原样保留；不成为 U31 前置门槛、不改任何单元选票机制、不启用评分；不新增接口以外的调度入口、不注册、不调度、不部署、不复活 #519 加权排序。后续任意单元实例按通用契约 §二 六步纪律逐段同步与验收。
+
 ## 7. 边界与状态分层
 
 不改 `registry.py`/`PLANNED`/单元代码/评分/阈值/调度组/三层白名单/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不 `run_now`/dispatch/rerun/cancel；零网络/零时钟/零日历；默认 stdout 不写盘。

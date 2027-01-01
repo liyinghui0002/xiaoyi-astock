@@ -15,12 +15,13 @@ python ci/u31_resonance_evidence_matrix.py \
   [--facts-dir <只读事实池>] \
   [--cases <U26 cases.jsonl>] \
   [--fund-fusion <U13 只读资金融合视图 JSON>] \
+  [--fusion-view <uXX>=<任意 U01–U30 单元融合视图 JSON>] ... \
   [--review-lag-hours N] \
   [--format json|markdown] \
   [--output <本地报告>]
 ```
 
-守卫：`tests/test_u31_resonance_evidence_matrix.py`（**38 项**，含静态红线守卫、M-00 到达层负向守卫、M-15 逐单元观察守卫与 U13 融合消费守卫；段 116 由 18 → 27 项、段 118 由 27 → 33 项、段 121 由 33 → 38 项）。报告：`docs/audit/2027-01-01-u31-resonance-evidence-matrix-check-and-plan.md`，段 116 优化报告 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md`，段 118 优化报告 `docs/audit/2027-01-01-u31-m00-arrival-observability-optimization.md`。单元蓝图：`docs/unit_blueprints/U31-cross-unit-resonance.md`。接口登记：`docs/deployment.md` 第二十二节。
+守卫：`tests/test_u31_resonance_evidence_matrix.py`（**46 项**，含静态红线守卫、M-00 到达层负向守卫、M-15 逐单元观察守卫、U13 融合消费守卫与 M-18 通用融合消费守卫；段 116 由 18 → 27 项、段 118 由 27 → 33 项、段 121 由 33 → 38 项、段 123 由 38 → 46 项）。通用契约：`docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；段 123 优化报告 `docs/audit/2027-01-01-u31-general-fusion-view-scope-check-and-plan.md`。报告：`docs/audit/2027-01-01-u31-resonance-evidence-matrix-check-and-plan.md`，段 116 优化报告 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md`，段 118 优化报告 `docs/audit/2027-01-01-u31-m00-arrival-observability-optimization.md`。单元蓝图：`docs/unit_blueprints/U31-cross-unit-resonance.md`。接口登记：`docs/deployment.md` 第二十二节。
 
 | 参数 | 语义 | 缺省行为 |
 |---|---|---|
@@ -29,6 +30,7 @@ python ci/u31_resonance_evidence_matrix.py \
 | `--facts-dir` | 只读取 `market_kline_daily_<symbol>/<YYYY-MM-DD>/latest.json.gz` 等已发布事实 | 缺省则 `price_shape.state=not_observed` |
 | `--cases` | U26 历史案例共识，仅交叉对照不与当日混算 | 缺省 `state=not_provided` |
 | `--fund-fusion`（段 121） | 可选只读 U13 资金态度融合视图 JSON；**缺省关闭、非门禁、不改 `attitude` 主判定** | 缺省 `fund_fusion_state=not_provided`，`items` 与段 118 基线逐字节一致；bounded 状态 `rule_id_mismatch` / `fusion_not_ready` / `unreadable` / `no_items` 均早退 |
+| `--fusion-view`（段 123，M-18） | 可选只读**任意 U01–U30 单元**按通用契约产出的融合视图，格式 `uXX=<路径>`、可重复；**缺省关闭、非门禁、信封恒值不符 bounded 拒绝、多单元彼此并列不混算** | 缺省 `fusion_views.state=not_provided`、`items` 与段 118/121 基线逐字节一致；bounded 状态 `invalid_spec` / `prefix_out_of_scope` / `duplicate_prefix_rejected` / `unreadable` / `view_kind_mismatch` / `unit_prefix_mismatch` / `rule_id_mismatch` / `fusion_not_ready` / `redline_violation_rejected` / `no_items` 均早退且矩阵仍 `matrix_ready` |
 | `--review-lag-hours` | 调用方声明的「推荐后 3–4 小时审核」滞后，**仅元数据** | 缺省 `review_lag_note` 声明不臆造时点；越界 `invalid_review_lag` |
 
 **bounded 状态**：`date_unspecified` / `invalid_date` / `invalid_review_lag` / `no_outputs` / `date_mismatch_only` / `matrix_ready`。零网络、零时钟、零日历、不读 GitHub、默认 stdout 不写盘。
@@ -53,6 +55,9 @@ python ci/u31_resonance_evidence_matrix.py \
 | `fund_fusion_is_gate` | `False` | 段 121：U13 融合视图不得成为 U31 前置门槛 |
 | `fund_fusion_does_not_change_attitude` | `True` | 段 121：只在 `fund_support` 并列追加描述性证据，不改主判定 |
 | `strong_box_contrast_is_arrival_count` | `False` | M-15：强票箱口径敏感性对照不计入到达计数、不改 `review_eligible` |
+| `fusion_views_are_gate` | `False` | M-18：任意单元融合视图不得成为 U31 前置门槛 |
+| `fusion_views_do_not_change_attitude` / `fusion_views_do_not_change_upstream` | `True` | M-18：只在每行并列追加描述性证据，不改主判定、不改任何上游单元选票 |
+| `fusion_view_scope` | `u01_u30_any_unit_on_u31_need` | M-18：喻体泛化到任意 U01–U30 单元，只要 U31 需要；不是注册名单 |
 
 静态守卫断言源码可执行 token 中不存在 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` / 按分数排序等，且不存在 `requests.get` / `datetime.now` / `now_sh` / `subprocess` / `GITHUB_TOKEN` / `run_group` / `dispatch_workflow`。
 
@@ -72,6 +77,7 @@ python ci/u31_resonance_evidence_matrix.py \
 | `price_shape` | `core.features.kline_features` 曲线/位置/技术形态（`ma5/10/20/60`、`ret5/20`、`from_high60_pct`、`from_low60_pct`、`smoothness`、`above_ma20`、`breakout20` 等） | 仅取 `quality.status=ok`、`data_date <= --data-date` 的最新已发布事实；`knowledge_mode=public_history_reconstruction`、`source_timestamp_state=missing`、`pit_eligible_claim=False`；事实日期落后时标 `staleness_note` |
 | `risk_gaps` | 逐条列出来源缺失 / 资金窗口缺失 / 公告时间缺失 / K 线缺失 / 题材板块未同名 | UNKNOWN 不降级为零 |
 | `evidence_completeness` | 描述性结构标签（`COMPLETENESS_LABELS` 六态） | 不是分数、等级、排名或阈值；`evidence_completeness_note` 显式声明 |
+| `fusion_evidence`（段 123，M-18，可选） | 按 `unit_prefix` 分组的白名单描述性并列证据（`state` / `unit_scope` / `rule_id` / `attribution` / `unit_level_only` / `evidence_completeness` / `risk_gaps` / `source_independence` / `evidence`），恒带 `does_not_change_attitude=True` / `does_not_change_upstream=True` / `is_gate=False` | **只在提供有效通用视图时出现**；不改任何既有字段、不改 `ticket_arrival` / `summary`，`evidence` 内评分语义键名再过滤一次；多单元并列不混算 |
 
 `summary` 全部是**描述性计数**；`resonance_candidate_symbols` 是「待二次审核的跨单元重合观察行」按 symbol 字典序的并列枚举，**不是筛选结果、不是推荐名单**；`no_sufficient_resonance=True` 时输出「无充分共振候选」声明，不凑数、不强行输出特别推荐（§2.5 禁止⑤）。
 
@@ -95,6 +101,16 @@ python ci/u31_resonance_evidence_matrix.py \
 
 **负向守卫（M-03 四步的测试侧落地）**：静态 NAME-token 守卫禁止 `sleep` / `wait_for` / `poll` / `retry` / `backoff` / `dispatch_workflow` / `run_group` / `registry` / `adjudicate` / `cast_vote` 等可执行 token；功能守卫覆盖票未到齐仍出矩阵、缺失差集只作 UNKNOWN、空票箱不凑数、调用前后上游 `latest.json` 字节不变、bounded 状态保留描述性到达、**30 票全到齐也不启用评分/排名/投票/注册**（`composite_score` 等仍 `False`、`items` 仍无分数字段）。到达层**不等于**架构审查通过，也不等于 M-00 授权的综合评分实现。
 
+### 三之二、任意单元融合视图通用消费层（段 123，M-18，署名：混元英钊）
+
+Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」：段 121 的「资金小单元」只是**举例**，按单元自身设定做只读全盘融合 → U31 可选只读消费 → 非门禁的模式**泛化到 U01–U30 任意单元**。统一纪律与信封见 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；三条红线（M-00 / M-13 / 各原小单元自身红线与总框架红线）不变。
+
+顶层 `fusion_views` 只读层：`state`（`not_provided` / `no_observed_views` / `parallel_evidence_attached`）、`view_kind=cross_unit_fusion_view`、`scope=u01_u30_any_unit_on_u31_need`、`declaration_basis=owner_2027_01_01_generalization_any_unit_m18`、`unit_prefix_roster`＝30 个声明性前缀（不是注册名单）、`views`（逐视图 `unit_prefix` / `path` / `state` / `rule_id` / `items` / `matched_symbols`）、`matched_item_rows`，恒 `fusion_views_are_gate=False` / `fusion_views_do_not_change_attitude=True` / `fusion_views_do_not_change_upstream=True` / `fusion_views_do_not_change_ticket_arrival=True` / `fusion_views_are_not_u31_prerequisite=True` / `no_wait` / `no_chase` / `no_padding` / `no_blocking`=`True`。
+
+信封校验 `_view_redline_ok()` 恒要求 `governance` 的 `composite_score` / `weighted_sum` / `ranking` / `vote` / `writes_upstream` / `writes_runtime` / `pit_eligible_claim` / `registry_entry_created` / `scheduled` / `deployed`=`False`，`non_gate` / `fail_open` / `not_a_u31_prerequisite`=`True`，`adjudication=none`、`ordering=symbol_lexicographic_stable_not_ranking`，且至少一个 `modifies_*_selection` 键为 `False`（兼容 U13 的 `modifies_u13_selection` 与 U11 的 `modifies_upstream_selection`）。不满足一律 bounded `redline_violation_rejected`，不抛异常、不凑数、不改矩阵状态。
+
+**负向守卫 38 → 46 项**：通用范围与恒值、缺省关闭逐字节一致、信封 bounded 状态、非法规格 bounded、并列证据不改既有字段、描述性白名单无评分键、多单元并列不混算、**30 票全到齐且挂载通用视图仍无评分/排名/投票/注册**。`--fusion-view` 与段 121 的 `--fund-fusion` 两条通道互不干扰，可同时使用。
+
 ## 四、实测（`runtime-data` `7b2ee568` 只读导出，2026-12-31）
 
 `--review-lag-hours 4`：24 个单元公开输出 → **127 个并列证据行**、46 个多单元标的、36 个来源独立、15 个来源未知、2 个 `fund_backed`、12 个消息线索、25 个题材命中、25 个板块命中、14 个 K 线形态可用、45 个待二次审核重合观察行（其中 2 行带资金支撑）；`support` 131 条 / `observe` 104 条 / `doubted` 0 条。U26 120 条案例 → 11 个历史共识组（仅交叉对照）。
@@ -104,6 +120,8 @@ python ci/u31_resonance_evidence_matrix.py \
 **段 116 到达层实测（同快照）**：24 个单元已发布输出，其中仅 **11 个**带 symbol 票箱行 → `state=partial_tickets_received`、`received_declared_prefix_count=11/30`、`review_eligible=False`、缺失 19 个前缀（`u05/u08/u10/u11/u12/u14/u15/u16/u17/u18/u20/u21/u22/u23/u24/u25/u26/u27/u30`）；矩阵与 `items` 与段 113 基线**逐字节一致**（127 行、45 候选），证明到达层纯描述、非门禁、不改输出。11/30 只说明该只读快照中这些前缀无票箱行，属 UNKNOWN 观察差集，**不推断上游单元是否出票、是否故障、是否被阻塞**；按 M-00 此快照下二次审核/综合评分的到达条件未满足，原型仍只输出并列证据矩阵。
 
 **段 118 逐单元可核验化实测（同快照）**：`per_unit_observations` 共 **24 条**（＝`documents_loaded`），其中 **11 条** `symbol_bearing_pick_box_rows_observed`（与 `published_ticket_units` 逐项一致）、**13 条** `no_symbol_bearing_pick_box_rows_in_published_output`（属已发布输出但此口径下无带 symbol 票箱行，仍列入 `published_output_units`，不推断未出票/故障/被阻塞）。`ticket_box_scope` 显式声明票箱行口径与 `items` 同源且含观察类 box；`strong_box_ticket_units` 10 个 / `strong_box_contrast_received_prefix_count=10`，与到达计数 11 的差额来自 `u29_early_risk`（12 行全为 `pending`，无 `STRONG_BOXES` 票箱行）——这只是口径敏感性对照，**不改 `received_declared_prefixes`、`review_eligible` 或 `items`**。`items` 与 `summary` 与段 116 基线仍逐字节一致。
+
+**段 123 通用消费实测（同快照）**：U11 题材热度融合视图 `U11_THEME_HEAT_FUSION_VIEW_001`（15 个 U11 已发布 hot 题材、221 个板块事实名称、127 个 symbol 行）经 `--fusion-view u11=<视图>` 挂载后，`fusion_views.state=parallel_evidence_attached`、`matched_item_rows=25`（与 `theme_heat.matched` 的 25 行一致，因为口径同为单元显式 `main_lines` 精确同名，不冒充成分映射）、127 行均获得 `fusion_evidence.u11` 并列条目；`summary` 与 `ticket_arrival` 逐字节不变，`items` 除新增 `fusion_evidence` 外其余字段变化 **0 行**，`fund_support.attitude` 主判定与 `theme_heat` / `sector_move` 主判定均不变。**这是泛化通道与题材级证据完备性提升，不是 U11 选票变化、不是 U31 评分启用、不是 M-00 到达条件已满足**。
 
 ## 五、四方接线待办（段 120 已做只读显式对账，仍不执行）
 
@@ -122,15 +140,20 @@ python ci/u31_resonance_evidence_matrix.py \
 
 契约已写 / 原型代码存在 / 本地守卫测试 / 精确 HEAD CI / 已合并 / 规则四方接线 / 架构审查 / 独立单元实现 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收互不冒充。
 
-**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0；⑥ U31 自然运行中是否默认启用 `--fund-fusion` 属独立 Owner 决策，本轮只提供可选只读消费。
+**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0；⑥ U31 自然运行中是否默认启用 `--fund-fusion` 属独立 Owner 决策，本轮只提供可选只读消费；⑦ 段 123 起任意新单元实例须按通用契约 §二「同步优化升级式升级」纪律逐项同步与验收，是否默认启用 `--fusion-view` 亦属独立 Owner 决策，本轮只提供可选只读消费。
 
 ## 七、验收命令
 
 ```
-python3 tests/test_u31_resonance_evidence_matrix.py -v   # 38 项
+python3 tests/test_u31_resonance_evidence_matrix.py -v   # 46 项（段 123 由 38 → 46）
 python3 tests/test_u13_fund_attitude_fusion_view.py -v   # 16 项（段 121）
+python3 tests/test_u11_theme_heat_fusion_view.py -v   # 16 项（段 123）
 python3 ci/u31_resonance_evidence_matrix.py --outputs-dir <只读输出池> --facts-dir <只读事实池> \
   --data-date <已核实日期> --cases <U26 cases.jsonl> --review-lag-hours 4 --format markdown
+python3 ci/u11_theme_heat_fusion_view.py --outputs-dir <只读输出池> --facts-dir <只读事实池> \
+  --data-date <已核实日期> --format markdown
+python3 ci/u31_resonance_evidence_matrix.py --outputs-dir <只读输出池> --data-date <已核实日期> \
+  --fusion-view u11=<U11 融合视图 JSON> --format json
 python3 -m unittest discover -s tests
 python3 ci/xiaoyi_full_mode_preflight.py --root .
 python3 ci/governance_manifest.py --check
@@ -147,5 +170,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 **段 121 本地验收补记（未冒充精确 HEAD CI）**：U13 只读全盘融合视图 `ci/u13_fund_attitude_fusion_view.py`（契约 `docs/U13_FUND_ATTITUDE_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 U13 既有设定复用 `core.fund_attitude` 单一语义源，把 U13 已发布 10 行 `active` 与 `fund_flow_daily/2026-12-31` 的 10202 条已发布事实融合为 **87 行并列资金证据**（`fund_backed` 22 / `fund_withdrawing` 11 / `fund_divergent` 11 / `insufficient_data` 43、87 行 `sector_flow_unknown`）；U31 新增可选 `--fund-fusion` 后 **55/127 行**获得并列融合证据，`attitude` 主判定变化 0 行、`items` 其它字段逐字节一致。38 项 U31 守卫 + 16 项 U13 守卫 OK；全量 **3026 tests OK / 0 failures**；preflight `pass`、manifest 29/0/2。**不成为 U31 前置门槛、不改 U13 选票机制、不启用评分**。
 
+
+**段 123 本地验收补记（未冒充精确 HEAD CI）**：通用契约 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；U11 只读全盘融合视图 `ci/u11_theme_heat_fusion_view.py`（实例契约 `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 `units/u11_theme_sentiment.py` 既有设定复用 U11 已发布 `hot` 榜与 `boards_concept` / `boards_industry` 已发布事实，产出 15 个题材级并列证据、221 个板块事实名称、127 个 symbol 行（25 行有题材精确同名匹配）；U31 新增 `--fusion-view` 通用可选通道与 8 项消费守卫。46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK；全量 **3050 tests OK / 0 failures**；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29/0/2。**三条红线不变、不成为 U31 前置门槛、不改任何单元选票机制、不启用评分**。
 
 **段 120–121 精确 HEAD CI 回执**：#532 `a24006b1` 三项 check-runs **全部 SUCCESS**（freshness / unit-tests / notification-safety），本 PR 首次全绿；#525 `7a037e91` freshness SUCCESS；云仓 `b65fee28`。详情见 PROGRESS 第一百二十二段。全绿不等于已合并、已注册、已调度、已部署或架构审查通过。
