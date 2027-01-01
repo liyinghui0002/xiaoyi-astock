@@ -20,26 +20,42 @@ def registry(*unit_ids: str, roles: dict[str, str] | None = None) -> dict:
             "unit_id": uid,
             "name": uid,
             "private": private,
+            "scheduled_crons": [],
             **derive_u31_eligibility(role, private),
         })
     return {
         "schema_version": 1,
         "purpose": "read_only_registration_and_schedule_observation",
         "u31_eligibility_schema_version": 1,
-        "consistency": {"ok": True},
+        "consistency": {"ok": True, "error_count": 0},
         "unit_count": len(units),
+        "source_files": ["registry.py", "ci/run_group.py", "ci/snapshot.py"],
+        "snapshot_policy": {
+            "exclude_private_units": True,
+            "excluded_units": sorted(u["unit_id"] for u in units if u["private"]),
+        },
         "units": units,
     }
 
 
 def matrix(rows: list[dict], *, loaded: list[str] | None = None) -> dict:
+    loaded_ids = loaded or sorted({r["unit_id"] for r in rows})
+    contracts = {
+        uid: {
+            "state": "qualified", "contract_version": 1, "unit_id": uid,
+            "data_date": "2026-12-31", "run_id": f"fixture-{uid}",
+            "rule_version": "fixture-v1",
+            "published_at": "2026-12-31T15:00:00+08:00",
+        }
+        for uid in loaded_ids
+    }
     return {
         "status": "matrix_ready",
         "rule_id": "U31_RESONANCE_EVIDENCE_MATRIX_001",
         "public_output_schema_contract": "U31_PUBLIC_UNIT_TICKET_ROW_001",
         "public_output_schema_version": 1,
         "data_date": "2026-12-31",
-        "inputs": {"units_loaded": loaded or sorted({r["unit_id"] for r in rows})},
+        "inputs": {"units_loaded": loaded_ids, "unit_output_contracts": contracts},
         "items": [{
             "symbol": "sz000001",
             "unit_evidence": rows,

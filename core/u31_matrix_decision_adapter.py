@@ -18,6 +18,10 @@ from core.u31_unit_eligibility import (
     U31_ELIGIBILITY_CLASSES,
     U31_FORMAL_TICKET_ELIGIBILITY_CLASSES,
 )
+from core.u31_public_output_schema import (
+    U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
+    U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
+)
 
 UNIT_ID = "u31_cross_unit_resonance"
 PRIVATE_UNIT_IDS = frozenset({"u08_position_t"})
@@ -105,6 +109,16 @@ def build_u31_unit_assessments(
         return {
             "status": "unknown",
             "reason": "matrix_or_registry_manifest_missing",
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
+    if (matrix.get("public_output_schema_contract") != U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT
+            or type(matrix.get("public_output_schema_version")) is not int
+            or matrix.get("public_output_schema_version") != U31_PUBLIC_OUTPUT_SCHEMA_VERSION):
+        return {
+            "status": "unknown",
+            "reason": "matrix_public_schema_unknown",
             "formal_unit_count": 0,
             "unit_assessments": [],
             "upstream_modified": False,
@@ -199,6 +213,12 @@ def build_u31_unit_assessments(
             continue
         if unit_id not in loaded:
             rejected.append({"unit_id": unit_id, "reason": "output_not_date_qualified"})
+            continue
+        if (row.get("public_output_qualified") is not True
+                or row.get("public_output_schema_contract") != U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT
+                or type(row.get("public_output_schema_version")) is not int
+                or row.get("public_output_schema_version") != U31_PUBLIC_OUTPUT_SCHEMA_VERSION):
+            rejected.append({"unit_id": unit_id, "reason": "public_ticket_row_schema_unqualified"})
             continue
         output_contract = output_contracts.get(unit_id)
         if (not isinstance(output_contract, dict)

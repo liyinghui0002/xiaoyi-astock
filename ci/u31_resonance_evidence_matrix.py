@@ -49,6 +49,8 @@ from core.u31_public_output_schema import (
     qualify_public_ticket_row,
 )
 
+PUBLIC_OUTPUT_CONTRACT_VERSION = U31_PUBLIC_OUTPUT_SCHEMA_VERSION
+
 RULE_ID = "U31_RESONANCE_EVIDENCE_MATRIX_001"
 DEFAULT_OUTPUTS = _REPO_ROOT / "data" / "shared_pool" / "outputs"
 
@@ -249,7 +251,8 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
         "outputs_dir": str(outputs_dir),
         "units_loaded": [], "units_skipped_date": [],
         "units_excluded": [], "units_invalid_document": [],
-        "units_rejected_identity": [], "files_seen": 0,
+        "units_rejected_identity": [], "unit_output_contracts": {},
+        "files_seen": 0,
         "private_exclusion_state": "unknown",
         "privacy_fail_closed": True,
     }
@@ -319,13 +322,31 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
         if not isinstance(payload, dict):
             meta["units_invalid_document"].append(unit_id)
             continue
+        published_at = doc.get("published_at")
+        run_id = doc.get("run_id")
+        rule_version = doc.get("rule_version")
+        output_contract_valid = (
+            isinstance(run_id, str) and bool(run_id.strip())
+            and isinstance(rule_version, str) and bool(rule_version.strip())
+            and isinstance(published_at, str) and bool(published_at.strip())
+        )
         documents.append({
             "unit_id": unit_id,
             "data_date": str(doc.get("data_date")),
-            "run_id": doc.get("run_id"),
-            "rule_version": doc.get("rule_version"),
+            "run_id": run_id,
+            "rule_version": rule_version,
+            "published_at": published_at,
             "payload": payload,
         })
+        meta["unit_output_contracts"][unit_id] = {
+            "state": "qualified" if output_contract_valid else "invalid",
+            "contract_version": U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
+            "unit_id": unit_id,
+            "data_date": str(doc.get("data_date")),
+            "run_id": run_id,
+            "rule_version": rule_version,
+            "published_at": published_at,
+        }
         meta["units_loaded"].append(unit_id)
     for key in ("units_loaded", "units_skipped_date", "units_excluded", "units_invalid_document"):
         meta[key] = sorted(set(meta[key]))

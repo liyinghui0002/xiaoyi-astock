@@ -19,7 +19,18 @@ class U31MatrixCliIntegrationTests(unittest.TestCase):
             "public_output_schema_contract": public_schema,
             "public_output_schema_version": 1,
             "data_date": "2026-12-31",
-            "inputs": {"units_loaded": ["u01_leader", "u06_demon_radar"]},
+            "inputs": {
+                "units_loaded": ["u01_leader", "u06_demon_radar"],
+                "unit_output_contracts": {
+                    uid: {
+                        "state": "qualified", "contract_version": 1, "unit_id": uid,
+                        "data_date": "2026-12-31", "run_id": f"fixture-{uid}",
+                        "rule_version": "fixture-v1",
+                        "published_at": "2026-12-31T15:00:00+08:00",
+                    }
+                    for uid in ("u01_leader", "u06_demon_radar")
+                },
+            },
             "items": [{
                 "symbol": "sz000001",
                 "name": "测试标的",
