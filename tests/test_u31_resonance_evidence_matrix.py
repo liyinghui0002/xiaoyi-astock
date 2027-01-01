@@ -409,8 +409,9 @@ class TicketArrivalObservationGuards(unittest.TestCase):
     def test_ticket_box_scope_is_declared_and_same_source_as_matrix(self):
         scope = m.TICKET_ARRIVAL_BASE["ticket_box_scope"]
         self.assertIs(scope["same_source_as_evidence_matrix"], True)
-        self.assertIs(scope["includes_observe_boxes"], True)
-        self.assertIs(scope["strong_box_only"], False)
+        self.assertIs(scope["includes_observe_boxes"], False)
+        self.assertIs(scope["strong_box_only"], True)
+        self.assertIs(scope["observe_boxes_are_separate"], True)
         self.assertIn("PICK_BOXES", scope["box_naming_source"])
         r = self.result
         self.assertEqual(r["inputs"]["pick_boxes"], list(m.PICK_BOXES))
@@ -425,8 +426,15 @@ class TicketArrivalObservationGuards(unittest.TestCase):
         self.assertEqual(len(obs), a["documents_loaded"])
         self.assertEqual(sorted(o["unit_id"] for o in obs), a["published_output_units"])
         self.assertEqual(sorted(o["unit_id"] for o in obs
-                                if o["symbol_bearing_pick_box_rows"] > 0),
+                                if o["formal_recommendation_symbol_rows"] > 0),
                          a["published_ticket_units"])
+        # u03 only published a watch row: visible as observation, not a formal ticket.
+        u03 = next(o for o in obs if o["unit_id"] == "u03_old_leader")
+        self.assertEqual(u03["observation_symbol_rows"], 1)
+        self.assertEqual(u03["formal_recommendation_symbol_rows"], 0)
+        self.assertEqual(u03["arrival_observation"], "observation_only_no_formal_ticket")
+        self.assertIn("u03", a["missing_declared_prefixes"])
+        self.assertNotIn("u03_old_leader", a["published_ticket_units"])
         self.assertEqual(sum(o["symbol_bearing_pick_box_rows"] for o in obs
                              if o["unit_id"] == "u01_leader"), 1)
         for o in obs:
@@ -439,7 +447,8 @@ class TicketArrivalObservationGuards(unittest.TestCase):
         for o in a["per_unit_observations"]:
             self.assertIs(o["upstream_ticket_state_inferred"], False)
             self.assertIn(o["arrival_observation"], (
-                "symbol_bearing_pick_box_rows_observed",
+                "formal_recommendation_ticket_observed",
+                "observation_only_no_formal_ticket",
                 "no_symbol_bearing_pick_box_rows_in_published_output"))
             for banned in ("score", "rank", "weight", "vote", "error",
                            "blocked", "failed", "wait", "chase", "gate"):
