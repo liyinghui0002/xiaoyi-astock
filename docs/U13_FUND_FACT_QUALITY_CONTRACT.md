@@ -90,10 +90,10 @@
 
 ### 3.2 来源授权与用途边界（不由字段映射推定）
 
-- Eastmoney资金流接口 `push2his.eastmoney.com/api/qt/stock/fflow/daykline/get` 的自动化采集、调用频率、长期存储、GitHub Actions日志/Artifacts、内部展示及对外再分发许可，当前没有本项目可回读的端点级书面授权，状态为 `NOT_VERIFIED`。
-- Sina Finance用户协议对其服务内容的复制/读取、机器人或蜘蛛工具使用、源页面外展示等设有书面许可条件；本项目的具体资金流历史接口、自动化用途和存储/展示范围仍需单独确认。既有详细审查见 `docs/audit/u14-multi-source-index-fallback-qualification.md`，不在本契约重复建立第二套来源授权门。
-- AKShare是客户端库，不授予底层数据的采集、存储、展示或再分发权。第三方字段说明、接口可访问、历史runtime-data存在，均不等于数据使用授权。
-- 当前状态只记录已存在历史事实，不证明其授权已完成；本次没有发起新在线探针、扩大采集、修改调度或写入runtime-data。来源权利后续应由统一治理任务评估将既有provider-rights治理覆盖扩展到U13供应商；本PR不宣称现有U14专用门禁已覆盖U13，也不私自建立第二套门禁。
+- 新浪财经官方《新浪财经用户协议》（2025-09-17生效）第2.5条要求对服务进行未授权访问或使用前取得事先书面授权；第2.7条列明个人、不可转让、非独占、非商业的合法使用权。协议没有直接逐项说明本项目调用的历史资金流JSON endpoint、自动化频率、长期缓存、GitHub Actions日志/Artifacts、内部派生计算与公开再分发的具体许可范围，因此这些用途仍为 `NOT_VERIFIED`。官方协议：https://finance.sina.cn/app/SFAuser.shtml。
+- 东方财富官方《服务条款》第14条涉及网络服务内容所有权及复制/再造限制；第20条明确行情信息再传播需交易所书面同意。该通用条款未逐项界定本项目调用的 `push2his` 资金流接口、自动化采集、内部存储/计算及GitHub日志/Artifacts的许可边界，故这些用途仍为 `NOT_VERIFIED`。不能把第20条扩大解释为所有内部计算均被禁止，也不能反向推定已获授权。官方条款：https://corp.eastmoney.com/fuwutiaokuan.html。
+- AKShare是客户端封装，不授予底层数据的采集、存储、展示或再分发权。第三方字段文档、接口可访问、历史runtime-data存在，均不等于数据使用授权。
+- 当前状态只记录已存在历史事实，不证明授权已完成；本次没有发起新在线探针、扩大采集、修改调度或写入runtime-data。U14专用rights gate不代表已覆盖U13；后续由统一治理任务评估扩展既有provider-rights治理入口，不在本PR私自建立第二套门禁。
 
 ### 3.3 当前真实数据覆盖（runtime-data回读）
 
