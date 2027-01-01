@@ -39,16 +39,18 @@ python ci/u31_resonance_evidence_matrix.py \
 
 ## 二、治理恒值（`governance`）
 
+> **阶段口径**：本节 `False` 的 `composite_score` / `ranking` 等表示**当前只读矩阵原型**不输出评分/排名；不代表 U31 最终目标禁止自己的综合评分/排序。最终目标以本文开头和第七节为准：U31 在保留上游原始票的基础上，独立评分、排序和特别推荐，且仅作用于 U31 自身输出。
+
 | 键 | 恒值 | 依据 |
 |---|---|---|
-| `composite_score` / `weighted_sum` / `ranking` / `vote` | `False` | 用户 12-06 / v3.4；#519 Review；§2.5 禁止③ |
+| `composite_score` / `weighted_sum` / `ranking` / `vote` | `False`（当前原型） | 当前原型不评分/排序/投票；最终目标允许U31自身评分/排序，仍禁止覆盖上游或中央接管 |
 | `writes_upstream` / `writes_runtime` / `blocks_upstream` | `False` | §2.5 禁止①④ |
 | `non_gate` / `fail_open` / `u08_excluded` | `True` | §2.5、README §4 |
 | `adjudication` | `none` | §2.4 治理层不做业务评分/投票/否决 |
-| `ordering` | `symbol_lexicographic_stable_not_ranking` | 可复核的稳定排列，**非排序** |
+| `ordering` | `symbol_lexicographic_stable_not_ranking`（当前原型） | 当前矩阵稳定输出顺序，不代表最终U31不得建立自己的推荐排序 |
 | `registry_entry_created` / `scheduled` / `deployed` | `False` | §7「完成架构审查后再决定是否形成独立单元实现」 |
-| `evidence_completeness_is_score_like` | `False` | §2.5「二次研究等级只能是独立描述，不能改写成中央交易分数或总排名」 |
-| `owner_architecture_amendment_required` | `True` | #519 Review 要求单独显式 Owner 指令 + 文档化架构修订 |
+| `evidence_completeness_is_score_like` | `False`（当前原型） | 当前完整度为描述字段；未来U31综合评分须独立定义并保留证据置信度，不得用完整度冒充交易分 |
+| `owner_architecture_amendment_required` | `False`（目标职责已获Owner确认）；`architecture_review_required` | Owner已确认目标职责；进入评分实现前仍须完成架构审查、历史回放与隔离负向验收 |
 | `ticket_arrival_is_gate` / `upstream_vote_mechanism_participation` / `review_eligible_is_score_trigger` | `False` | M-00 唯一红线；到达层不得成为门禁、不得参与选票、不得触发评分 |
 | `ticket_readiness_is_descriptive_only` | `True` | M-00：只登记已发布推荐票到达事实，不等待/催办/阻塞/凑数 |
 | `per_unit_arrival_observations_are_descriptive_only` | `True` | M-15：逐单元到达观察只是描述性证据，不推断上游出票状态 |
@@ -57,7 +59,7 @@ python ci/u31_resonance_evidence_matrix.py \
 | `strong_box_contrast_is_arrival_count` | `False` | M-15：强票箱口径敏感性对照不计入到达计数、不改 `review_eligible` |
 | `fusion_views_are_gate` | `False` | M-18：任意单元融合视图不得成为 U31 前置门槛 |
 | `fusion_views_do_not_change_attitude` / `fusion_views_do_not_change_upstream` | `True` | M-18：只在每行并列追加描述性证据，不改主判定、不改任何上游单元选票 |
-| `fusion_view_scope` | `u01_u30_any_unit_on_u31_need` | M-18：喻体泛化到任意 U01–U30 单元，只要 U31 需要；不是注册名单 |
+| `fusion_view_scope` | `u01_u30_any_unit_on_u31_need`（当前原型兼容范围） | 当前融合视图实现仍有U01–U30范围约束；最终输入目标动态发现全部合格独立业务单元，含未来U32+，需在后续实现中升级 |
 
 静态守卫断言源码可执行 token 中不存在 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` / 按分数排序等，且不存在 `requests.get` / `datetime.now` / `now_sh` / `subprocess` / `GITHUB_TOKEN` / `run_group` / `dispatch_workflow`。
 
@@ -213,3 +215,18 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 必须验证未来 U32+ 自动纳入、U08 私有字段绝不进入、观察票不冒充推荐票、UNKNOWN 不虚增分数、来源去重、无上游写入/无阻塞/无回流。
 - 历史回放和样本外验证通过后，才另行申请注册、调度、部署；不自动更改 cron/Runner/Secret/通知/生产运行。
 
+## 七、统一后的最终目标口径（2027-01-01）
+
+本节是目标架构的当前权威说明；前文治理恒值中标注“当前原型”的值只描述现有矩阵代码，不限制最终目标。
+
+1. **只读边界**：U31 对上游已发布公开输出和事实只读；不修改任何单元的数据、评分、候选、策略、阈值、票箱、调度或运行状态。
+2. **动态输入范围**：动态发现全部已注册、具有独立业务职责且发布合格公开输出的单元；未来 U32+ 自动纳入。排除 U31 自身、纯治理/工具组件、未发布/不合格输出。缺失输出记 UNKNOWN，不等待票齐、不催办、不阻塞任何单元。当前原型固定前缀/融合视图的范围限制属于待升级缺口，不得描述成最终架构限制。
+3. **矩阵保留**：现有只读真值矩阵是 U31 的事实基础，保留原始票、理由、评分、来源、时间、风险和反对意见；不另建重复矩阵。
+4. **U31 独立审核**：在矩阵之上核验来源真实性与独立性、同源重复、事实冲突、政策、产业、资金、消息、市场接受度、价格曲线、技术形态、风险和失效条件。
+5. **U31 自身评分**：目标采用宏观政策、产业景气、资金流动、市场技术四周期，各 25 分；资金周期另设特别推荐最低准入条件，体现资金认可优先。综合分、排序和特别推荐只属于 U31 自身输出，不覆盖上游评分/选票。权重和阈值须历史回放、样本外验证；验证前标记 `experimental/unvalidated`。
+6. **观察票分层**：`watch` / `pending` / `early_watch` 等观察票不得计作正式推荐票或正式推荐支持；跨单元观察重合与充分共振/特别推荐分开。
+7. **来源独立性**：以稳定供应商身份和底层 raw-source lineage 判定独立性；只有 `source_ids` / `fact_ref` 字符串去重不足以证明独立。无法证明则 `UNKNOWN`，同源不重复加分。
+8. **U08 隐私**：绝不读取 U08 私有持仓、账户、成本、数量、交易计划和私有内部结论；仅允许明确公开、白名单净化的最小公共回执，否则排除或 UNKNOWN。
+9. **UNKNOWN 与推荐纪律**：未知不填零、不因缺失维度缩小分母而虚增总分；证据不完整时标记 `provisional/insufficient`，不输出特别推荐；特别推荐不设数量配额，达不到条件允许零推荐。
+10. **输出隔离**：U31 结论不得回流为上游输入，不参与任何上游单元自我选票，不构成中央门禁或审批。
+11. **阶段状态**：当前代码是只读矩阵原型；四周期评分、排序、特别推荐、动态单元发现和注册/调度均未实现/未启用。代码、测试、架构审查、注册、调度、部署、自然运行和真实环境验收分别记录，不得混称完成。
