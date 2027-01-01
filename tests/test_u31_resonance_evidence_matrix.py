@@ -563,7 +563,7 @@ class TicketArrivalObservationGuards(unittest.TestCase):
             self.assertIs(o["upstream_ticket_state_inferred"], False)
             self.assertIn(o["arrival_observation"], (
                 "schema_qualified_formal_ticket_observed",
-                "observation_only_no_formal_ticket",
+                "schema_qualified_observation_only_no_formal_ticket",
                 "no_schema_qualified_symbol_bearing_pick_box_rows"))
             for banned in ("score", "rank", "weight", "vote", "error",
                            "blocked", "failed", "wait", "chase", "gate"):
