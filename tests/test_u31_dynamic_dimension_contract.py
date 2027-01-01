@@ -106,7 +106,13 @@ class U31DynamicDimensionContractTests(unittest.TestCase):
 
     def test_validated_dimension_requires_full_validation_receipt(self):
         row = dimension("validated")
-        self.assertTrue(validate_dimension_definition(row)["formal_scoring_eligible"])
+        checked = validate_dimension_definition(row)
+        self.assertTrue(checked["valid"], checked["errors"])
+        self.assertTrue(checked["structurally_validated"])
+        self.assertTrue(checked["validation_receipt_structurally_complete"])
+        self.assertFalse(checked["validation_receipt_authenticated"])
+        self.assertFalse(checked["formal_scoring_eligible"])
+        self.assertIn("validation_receipt_authentication_unavailable", checked["scoring_blockers"])
         row["validation_receipt"]["out_of_sample_passed"] = False
         result = validate_dimension_definition(row)
         self.assertFalse(result["valid"])
@@ -196,7 +202,13 @@ class U31DynamicDimensionContractTests(unittest.TestCase):
 
     def test_validated_interaction_requires_incremental_validation(self):
         row = interaction("validated")
-        self.assertTrue(validate_dimension_interaction(row)["formal_scoring_eligible"])
+        checked = validate_dimension_interaction(row)
+        self.assertTrue(checked["valid"], checked["errors"])
+        self.assertTrue(checked["structurally_validated"])
+        self.assertTrue(checked["validation_receipt_structurally_complete"])
+        self.assertFalse(checked["validation_receipt_authenticated"])
+        self.assertFalse(checked["formal_scoring_eligible"])
+        self.assertIn("validation_receipt_authentication_unavailable", checked["scoring_blockers"])
         row["incremental_value"]["state"] = "unknown"
         result = validate_dimension_interaction(row)
         self.assertFalse(result["valid"])
@@ -283,10 +295,51 @@ class U31DynamicDimensionContractTests(unittest.TestCase):
         }
         result = validate_dimension_assessment(assessment, registry)
         self.assertTrue(result["valid"], result["errors"])
-        self.assertTrue(result["formal_scoring_eligible"])
+        self.assertTrue(result["assessment_structurally_complete"])
+        self.assertFalse(result["validation_receipt_authenticated"])
+        self.assertFalse(result["fact_authenticity_verified"])
+        self.assertFalse(result["source_lineage_authenticated"])
+        self.assertFalse(result["formal_scoring_eligible"])
+        self.assertEqual(
+            set(result["scoring_blockers"]),
+            {
+                "validation_receipt_authentication_unavailable",
+                "fact_authenticity_not_verified",
+                "source_lineage_not_authenticated",
+            },
+        )
         self.assertEqual(result["orthogonal_axes"], {
             "when": "observed", "where": "observed", "why": "observed",
         })
+
+    def test_self_asserted_auth_flags_cannot_enable_formal_scoring(self):
+        row = dimension("validated")
+        registry = {"contract": DIMENSION_REGISTRY_CONTRACT, "dimensions": [row], "interactions": []}
+        assessment = {
+            "dimension_id": "capital_behavior",
+            "version": "1.0.0",
+            "state": "positive",
+            "evidence_refs": ["fact:capital:1"],
+            "source_lineage_ids": ["lineage:capital:1"],
+            "when_context": {
+                "window_start": "2026-12-25",
+                "window_end": "2026-12-31",
+                "as_of": "2026-12-31T15:00:00+08:00",
+                "unit": "trading_day",
+            },
+            "where_context": {"source_categories": ["market_quote"]},
+            "why_context": ["capital_acceptance"],
+            "fact_authenticity_verified": True,
+            "source_lineage_authenticated": True,
+            "validation_receipt_authenticated": True,
+        }
+        result = validate_dimension_assessment(assessment, registry)
+        self.assertTrue(result["valid"], result["errors"])
+        self.assertTrue(result["assessment_structurally_complete"])
+        self.assertFalse(result["formal_scoring_eligible"])
+        self.assertFalse(result["fact_authenticity_verified"])
+        self.assertFalse(result["source_lineage_authenticated"])
+        self.assertFalse(result["validation_receipt_authenticated"])
 
     def test_missing_why_axis_keeps_assessment_unscored(self):
         row = dimension("validated")
