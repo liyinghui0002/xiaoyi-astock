@@ -3917,3 +3917,27 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 来源：source_refs不冒充raw-source lineage，原始来源链继续UNKNOWN；未接U31正式CLI/工作流/生产输出，不注册/不调度。
 - 精确HEAD c52ac7ca3520faea187d2ee2f154127dc4adf546：U28 Run 53083072578 / Job 164377111861 SUCCESS，3119 tests；U27 Run 53083072589 / Job 164377111493 SUCCESS，3119 tests。新适配层14项测试全部通过。
 - Freshness Run 53083072574 / Job 164377111640 FAIL：PR事件head精确匹配，但live main在base之后推进到89a553a6343a919fc9a9cb0e00b86fe46e9fa2ff，新增提交仅改reports/notifications/outbox/.worker.lock；PR base 1c00bf1c...落后2。未修改运行锁、未强制更新/force-push。
+
+
+## U31 P0-02职责资格与公开票行schema第一轮（2027-01-01，最新覆盖）
+
+### 已实现的候选代码
+- 各注册单元类显式声明 `u31_eligibility_class`；`UnitBase`默认`unknown`。治理manifest动态读取`registry.UNITS`并派生`u31_formal_ticket_eligible`，不使用U01–U30静态ID资格白名单。
+- 当前U01–U29角色审计结果：`independent_business`为U01/U02/U03/U04/U06/U07/U09；`independent_research`为U28；U05为`context_only`、U13为`evidence_only`、U08为`private`；其余按主题/公告/风险/数据/支持/观察/复核职责分类。U05当前只发布市场级`ENV:MARKET`，U13当前为资金证据/观察输出，二者不能被U31改解释成个股正式票。
+- 新增`U31_PUBLIC_UNIT_TICKET_ROW_001`结构schema：正向正式票和负向`doubted`行均须合法symbol和非空reason；观察票可无reason但须合法symbol；可选字段按类型校验。无效负向行不进入doubt_map，不得错误否决。
+- 矩阵的`formal_unit_count`只统计结构合格强票箱，明确标记尚未应用角色资格；最终正式单元计数由`core/u31_matrix_decision_adapter.py`按权威manifest角色、隐私、日期、票箱和stance计算。
+- 矩阵source-independence/风险字段仅使用结构合格正向行；负向doubted行单独校验理由；观察票不计正式触发。
+
+### 精确HEAD验收
+- PR #532：Draft/Open/未合并；HEAD `064cfba77e72dabfcbb24650dccf35a0c776ad36`；base事件SHA `1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`。
+- U28 Run `53089055796` / Job `164396103939`：SUCCESS，**3157 tests OK**。
+- U27 Run `53089055822` / Job `164396103979`：SUCCESS，**3157 tests OK**。
+- Core/receipt/public-contract Run `53089055793` / Job `164396103553`：SUCCESS，**3157 tests OK**。
+- 治理manifest命令成功，输出29个注册单元、0 errors、2 warnings；artifact `18381481575`回读确认正式票来源候选8个、unknown 0个；两个warnings是既有cron映射告警（U01、U03），不是U31资格错误。
+- Freshness Run `53089055802` / Job `164396103823`：FAIL。main已从PR事件base推进5个提交，五个提交均为自动报告运行提交，文件清单仅`reports/notifications/outbox/.worker.lock`。未覆盖运行锁、未force-push、未合并main。
+
+### 未完成与下一步
+- 已完成候选层职责分类、manifest资格派生、公开票行结构校验、适配器准入校验；**尚未**把`ci.governance_manifest.build_manifest()`接入U31唯一矩阵CLI/工作流，当前manifest仍由调用方传入。
+- 尚未完成风险回执审核者身份认证及引用证据实际读取；raw-source lineage可信构建、理由语义互补/冲突融合、四周期4×25解释/增强层、历史回放/样本外、隔离负测和架构审查仍待完成。
+- U31未注册、未调度、未部署、未生产运行/验收；main未改变，所有PR未合并。
+- 下一步优先：接通权威manifest到唯一矩阵CLI（只读、无副作用），端到端验证实际输出身份/日期/公开schema；再做风险回执身份与证据读取、raw-source lineage；最后进行历史验证与架构审查。
