@@ -972,6 +972,7 @@ def build_matrix(outputs_dir: Path,
         group = grouped[symbol]
         units = sorted(group["units"])
         boxes_by_unit = {u: sorted(group["units"][u]) for u in units}
+        evidence = sorted(group["evidence"], key=lambda x: (x["unit_id"], x["box"]))
         qualified_evidence = [
             evidence_row for evidence_row in evidence
             if evidence_row.get("public_output_qualified") is True
@@ -982,7 +983,6 @@ def build_matrix(outputs_dir: Path,
             if evidence_row["box"] in STRONG_BOXES
         })
         name = sorted(set(group["names"]))[0] if group["names"] else None
-        evidence = sorted(group["evidence"], key=lambda x: (x["unit_id"], x["box"]))
 
         # ---- source independence: same source is NOT multiple independent evidence ----
         source_by_unit: dict[str, set[str]] = defaultdict(set)
