@@ -580,9 +580,17 @@ def _public_fusion_unit_map() -> dict[str, str] | None:
     if (not isinstance(manifest, dict)
             or type(manifest.get("schema_version")) is not int
             or manifest.get("schema_version") != 1
+            or type(manifest.get("u31_eligibility_schema_version")) is not int
+            or manifest.get("u31_eligibility_schema_version") != 1
             or manifest.get("purpose") != "read_only_registration_and_schedule_observation"
             or not isinstance(manifest.get("consistency"), dict)
             or manifest["consistency"].get("ok") is not True
+            or type(manifest["consistency"].get("error_count")) is not int
+            or manifest["consistency"].get("error_count") != 0
+            or not isinstance(manifest.get("source_files"), list)
+            or not {"registry.py", "ci/run_group.py", "ci/snapshot.py"}.issubset(
+                set(manifest["source_files"])
+            )
             or not isinstance(manifest.get("units"), list)
             or type(manifest.get("unit_count")) is not int
             or manifest.get("unit_count") != len(manifest["units"])
