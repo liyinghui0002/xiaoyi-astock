@@ -139,9 +139,10 @@ def compare_index_kline_ohlc(
 ) -> dict[str, Any]:
     """Compare two already-normalized index Kline sets on OHLC only.
 
-    Volume, amount and turnover are intentionally excluded because their units
-    may differ or remain undocumented. Missing values/dates stay explicit and
-    never count as a successful comparison.
+    Both inputs must identify exactly one identical index symbol; missing, mixed,
+    or different symbols are never compared. Volume, amount and turnover are
+    intentionally excluded because their units may differ or remain undocumented.
+    Missing values/dates stay explicit and never count as a successful comparison.
     """
     tolerance = _finite_number(abs_tolerance, required=True)
     if tolerance < 0:
