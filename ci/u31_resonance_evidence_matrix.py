@@ -662,7 +662,7 @@ def _fund_fusion_map(path: Path | None) -> tuple[dict[str, dict[str, Any]], str]
 
 
 # M-18 通用跨单元融合视图消费（docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md）。
-# 可扩到 U01–U30 任意单元，只要 U31 需要；三条红线不变，缺省关闭、非门禁。
+# 只按权威manifest动态发现已注册公开单元；不预设未来单元编号。M-00仍固定U01–U30。
 FUSION_VIEW_KIND = "cross_unit_fusion_view"
 FUSION_VIEW_SCOPE = "any_registered_public_unit_on_u31_need"
 FUSION_VIEW_STATES = (
