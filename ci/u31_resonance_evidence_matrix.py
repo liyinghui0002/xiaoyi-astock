@@ -995,6 +995,9 @@ def build_matrix(outputs_dir: Path,
             "unit_count": len(units),
             "units": units,
             "strong_units": strong_units,
+            "formal_unit_count": len(strong_units),
+            "formal_unit_ids": strong_units,
+            "observation_only_units": observe_units,
             "boxes_by_unit": boxes_by_unit,
             "unit_evidence": evidence,
             "source_independence": source_independence,
@@ -1017,7 +1020,7 @@ def build_matrix(outputs_dir: Path,
     # Descriptive counts only, never a ranking or score table.
     resonance_candidates = sorted(
         i["symbol"] for i in items
-        if i["unit_count"] >= 2
+        if i.get("formal_unit_count", 0) >= 2
         and i["source_independence"]["state"] in
         ("independent_with_some_shared", "partial_independence", "shared_source_only")
         and not i["divergence"]["doubt_units"]
@@ -1026,6 +1029,8 @@ def build_matrix(outputs_dir: Path,
         "symbols_in_matrix": len(items),
         "units_loaded": len(meta["units_loaded"]),
         "multi_unit_symbols": sum(1 for i in items if i["unit_count"] >= 2),
+        "formal_multi_unit_symbols": sum(1 for i in items
+                                         if i.get("formal_unit_count", 0) >= 2),
         "strong_unit_symbols": sum(1 for i in items if i["strong_units"]),
         "independent_source_symbols": sum(1 for i in items
                                          if i["source_independence"]["state"]
