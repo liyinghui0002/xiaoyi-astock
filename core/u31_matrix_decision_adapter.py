@@ -1,11 +1,12 @@
 """Read-only adapter from U31 evidence-matrix rows to unit convergence policy.
 
-This is a candidate integration seam, not a production runner. It consumes a
-fresh governance manifest supplied by the caller and never imports or mutates
-the registry, schedules, runtime data, or upstream unit implementations.
+This is a candidate integration seam, not a production runner. The public
+entry builds a fresh governance manifest internally and never mutates the
+registry, schedules, runtime data, or upstream unit implementations.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from ci.u31_resonance_evidence_matrix import (
