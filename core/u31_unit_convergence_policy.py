@@ -17,10 +17,13 @@ def classify_u31_unit_convergence(
     technical_response_verified: bool = False,
     historical_validation_passed: bool = False,
 ) -> dict[str, Any]:
-    """Two distinct eligible formal unit triggers suffice for base special.
+    """Two distinct eligible formal unit triggers open base-special consideration.
 
-    Source-lineage overlap is disclosed separately; it does not erase distinct
-    unit discoveries, but cannot satisfy independent-fact-source enhancement.
+    A verified negative-risk review is required before emitting final special.
+    Unknown/incomplete risk review yields special_pending_risk_review;
+    confirmed material risk/counterevidence vetoes only U31's own output.
+    Source-lineage overlap does not erase distinct unit discoveries, but cannot
+    satisfy independent-fact-source enhancement.
     """
     rows = unit_assessments if isinstance(unit_assessments, list) else []
     by_unit: dict[str, dict[str, Any]] = {}
