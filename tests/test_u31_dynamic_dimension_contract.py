@@ -187,7 +187,7 @@ class U31DynamicDimensionContractTests(unittest.TestCase):
         self.assertIn("interaction_requires_exactly_two_distinct_dimensions", result["errors"])
 
     def test_interaction_requires_both_endpoint_evidence_and_lineage(self):
-        row = interaction()
+        row = interaction("experimental")
         row["evidence_refs_by_dimension"].pop("price_response")
         row["fact_lineage_ids"] = []
         result = validate_dimension_interaction(row)
