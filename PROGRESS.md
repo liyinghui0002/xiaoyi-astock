@@ -4033,3 +4033,10 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 修正前的候选HEAD `635eecac6b8ba19ed823019f6045c341bb64f263`及后续合并当前main的merge commit尚无新的Actions回执；不能沿用`eb37317...`结果宣称最新HEAD通过。
 - 当前main从`01ccac1e0eeb407e2895a7a583da3eaf7284d9ec`前进至`1eb70f438d957e741997c30ec8d4829f4fd083bb`，差异仅为`reports/notifications/outbox/.worker.lock`。本次将其原样纳入候选树，未修改运行锁内容。
 - 最新HEAD的文档断言已回读修正；CI重验仍为PENDING。PR保持Draft；不合并、不注册、不调度、不部署。
+
+## 最新HEAD CI失败定位与测试修正（2027-01-01）
+
+- HEAD `37e6a57d8ee9e7c160d9bc3bc090342c130a9ee1`触发Run `53122675195`（U27 notification safety）失败；日志定位到新增的`test_u31_learning_materials_have_only_global_learning_destination`。
+- 根因：接口文档已明确“U31不向任何其他业务小单元提供或分发内部研究资料”，回归测试仍断言旧短语“ 不向其他业务小单元分发 ”，属于新增测试断言与已收紧规则措辞不一致，不是业务代码/通知实现故障。
+- 已将测试断言改为与唯一接收方规则一致；修复提交：`56b287767aa169046a57a565ae69211c9d33a0bd`。接口更严格的只读边界保持不变。
+- 修复后的最新HEAD仍需重新触发CI；此前3213项成功回执只绑定`eb37317...`，不得移用于后续HEAD。
