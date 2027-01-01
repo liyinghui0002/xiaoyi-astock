@@ -38,3 +38,7 @@
 - 风险回执结构合格不等于审核者身份已认证或证据内容已读取。
 - raw-source lineage未认证时保持UNKNOWN；不得从source_refs猜测。
 - 精确HEAD CI将由本集成分支重新触发；旧PR的测试回执不能代替本集成HEAD验收。
+
+## 首个集成HEAD精确CI回读（2027-01-01）
+
+PR #554首个集成HEAD `eb37317ccda91b8feda5922aec01482b23955195`：四条workflow全部SUCCESS；全仓3213 tests通过；U31动态维度27项、adapter 26项及单入口/风险/公开输出相关步骤通过；治理manifest 29 units、0 errors、2 warnings。该回执只绑定上述HEAD；文档同步后新HEAD需重新验证。U31仍未注册/调度/部署/生产运行。
