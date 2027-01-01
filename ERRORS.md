@@ -1062,4 +1062,4 @@
 - 根因：只更新了ERRORS.md与AGENTS.md，未同步error-fingerprint-map的errors_blob_sha/entries/inventory，也未将新规则ID接入startup selfcheck和preflight REQUIRED_MARKERS，违反仓库既有四向规则标记闭环。
 - 修复：将E-178纳入E-ID清单；新增E-179；同步更新fingerprint map的blob SHA、条目和inventory；将U31_FACT_LINEAGE_SCOPE_001加入startup selfcheck与preflight markers。
 - 防复发：新增E-ID必须同提交更新fingerprint map；新增规则ID必须同时进入AGENTS、自检入口和preflight marker表；最终以精确HEAD CI验证。
-- 验证：修复后待精确HEAD CI；旧HEAD `2bb212b3...` 的失败仅为治理登记/调用入口未同步，不涉及业务数据或生产运行。
+- 验证：精确HEAD `abd04a5b...` 的Error fingerprint map、U28 preflight、Core/U27/U28/Freshness五条工作流全部SUCCESS；Core/U28各3237 tests / OK，manifest 29/0/2。旧HEAD `2bb212b3...` 的失败仅为治理登记/调用入口未同步，不涉及业务数据或生产运行。

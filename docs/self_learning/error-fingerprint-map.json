@@ -3,7 +3,7 @@
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/main",
   "source_head_sha": "9b68f49daa5b396427fc0c688032e733234c1f95",
-  "errors_blob_sha": "0a68c8b830a6b831ead3f5aa706516743c7ba959",
+  "errors_blob_sha": "6e860bbed64c660e14f022bbae6eea570e65ee99",
   "inventory": {
     "heading_blocks": 90,
     "unique_error_ids": 72,
@@ -1068,14 +1068,16 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_error_fingerprint_map.py::FingerprintMapValidatorTests.test_current_repository_map_is_complete_and_blob_bound; tests/test_xiaoyi_full_mode_preflight.py",
-      "regression_test_status": "pending_exact_head_CI",
+      "regression_test_status": "passed_final_exact_head_CI",
       "recorded_date": "2027-01-02",
       "recurrence_count": 1,
       "observation_count": 2,
       "run_id": "53182375730;53182375729",
       "head_sha": "2bb212b3b44dc9b13a4e14321bb2d0a4d0fb6ee8",
       "fact_date": "2027-01-02",
-      "notes": "New E-ID and rule marker were written without updating the fingerprint map blob SHA/inventory and the startup-selfcheck/preflight marker tables. CI correctly rejected both incomplete closures; corrective update now synchronizes all linked artifacts."
+      "notes": "New E-ID and rule marker were initially written without updating the fingerprint map blob SHA/inventory and the startup-selfcheck/preflight marker tables. CI correctly rejected both incomplete closures. Corrected in exact HEAD abd04a5bae1f24591e84e1631ce89b76af92c4d2: Error fingerprint map Run 53182604086, U28 preflight Run 53182604082, Core/U27/U28/Freshness all SUCCESS; Core/U28 3237 tests / OK; manifest 29/0/2.",
+      "resolution_head_sha": "abd04a5bae1f24591e84e1631ce89b76af92c4d2",
+      "resolution_run_id": "53182604086;53182604082;53182604090;53182604099;53182604240"
     }
   ],
   "limitations": [

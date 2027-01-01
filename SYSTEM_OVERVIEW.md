@@ -254,3 +254,12 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - 当前PR #557 HEAD `8f4fce48e99aeac03189e577c096965b4ed76a3a`，28 ahead / 0 behind；Core/U27/U28/Freshness四条精确HEAD工作流SUCCESS，Core/U28各3236 tests / OK，manifest 29/0/2。
 - Fact-lineage仅验证公开fact_ref与本地已存储事实快照在读取时的SHA-256内容一致性；不验证存储层不可变性，也不认证供应商/采集器/原始来源或独立供应商。
 - fd673旧HEAD的唯一失败是合同测试断言过时字面句；8f4fce已改为验证语义范围字段，四条CI全绿。U31仍未注册、调度、部署或生产运行。
+
+
+### U31主线治理闭环最终回执（2027-01-02 +08）
+
+- 当前PR #557 HEAD `abd04a5bae1f24591e84e1631ce89b76af92c4d2`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，30 ahead / 0 behind。
+- 五条精确HEAD工作流全部SUCCESS：Core `53182604090` / Job `164689552369`（3237 tests / OK）；U27 `53182604099` / Job `164689552159`；U28 `53182604082` / Job `164689552057`（preflight + manifest成功）；Freshness `53182604240` / Job `164689553871`；Error fingerprint map `53182604086` / Job `164689551968`。U28 manifest 29 units / 0 errors / 2 warnings。
+- E-178：旧文案测试断言已修复；E-179：ERRORS blob SHA、fingerprint map、AGENTS/selfcheck/preflight marker闭环已修复；两项错误均有最终精确HEAD验证记录。
+- Fact-lineage仍仅为本地已存储快照内容SHA-256核对；存储层不可变性未验证，供应商/采集器/raw-source真实性及供应商独立性未认证。
+- PR #557保持Draft/Open；U31未注册、调度、部署或生产运行。动态评分、历史回放、样本外验证、可信风险审核、语义理由融合仍未完成。
