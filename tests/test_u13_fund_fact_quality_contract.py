@@ -88,6 +88,12 @@ class ContractPageTests(unittest.TestCase):
             "horizon_alignment", "sign_only_no_arithmetic", "provider_switches",
             "sector_fund_flow_industry_daily", "只比方向",
             "sector_history_fetch_limit", "sector_industry_lookup_limit",
+            "turnover_amount_unit", "turnover_amount_unit_evidence",
+            "daily_direction_sequence", "time_evidence_tier",
+            "availability_lower_bound", "availability_upper_bound",
+            "provider_reported_available_at", "availability_basis",
+            "finance.sina.cn/app/SFAuser.shtml", "corp.eastmoney.com/fuwutiaokuan.html",
+            "NOT_VERIFIED", "逐日", "分母单位", "UNKNOWN",
         ):
             self.assertIn(phrase, text, f"契约缺关键字段或边界: {phrase}")
 
@@ -107,6 +113,11 @@ class CodeWiringTests(unittest.TestCase):
         for phrase in (
             "window_start_date", "net_amount_per_day", "daily_net_slope",
             "momentum_shift", "turnover_coverage_ratio", "horizon_alignment",
+            "turnover_amount_unit", "turnover_unit_unverified_days",
+            "turnover_amount_unit_evidence", "turnover_evidence_conflict",
+            "daily_direction_sequence", "first_observed_at",
+            "time_evidence_tier", "availability_lower_bound",
+            "availability_upper_bound", "provider_reported_available_at",
         ):
             self.assertIn(phrase, text, f"窗口模块缺字段: {phrase}")
 
