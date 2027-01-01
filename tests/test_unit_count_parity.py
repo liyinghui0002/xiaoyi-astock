@@ -1,4 +1,4 @@
-"""段 88：单元数量口径（29 已并入 + 1 个 U30 测试中未并入）静态与负向守卫。
+"""段 88：单元数量口径（29个已注册 + 1个代码已合入但未注册的U30）静态与负向守卫。
 
 只做只读静态对账：registry/PLANNED、大蓝图 §14 一览表、表后口径说明、
 U30 单元蓝图状态、接手说明、接口唯一权威表、文档权威索引、PROGRESS、workflow。
@@ -63,8 +63,8 @@ class UnitCountParityTests(unittest.TestCase):
 
     def test_parity_statement_and_u30_boundary(self):
         section = _overview_section(_text(BLUEPRINT))
-        self.assertIn("29 已并入 + 1 测试中未并入 = 30", section)
-        self.assertIn("未进 registry / PLANNED / 运行组、未配置调度、未生产运行", section)
+        self.assertIn("29个已注册单元 + 1个代码已合入但未注册的U30 = 30", section)
+        self.assertIn("未进入registry/PLANNED/运行组、未调度、未部署、未生产运行", section)
         self.assertIn("28 公共 + 1 私有", section)
         self.assertNotIn("| U30 |", section, "U30 不得出现在已并入单元一览表")
         u30 = _text(U30_BLUEPRINT)
@@ -72,10 +72,10 @@ class UnitCountParityTests(unittest.TestCase):
 
     def test_handover_and_interface_table_register_the_count(self):
         self.assertIn("29个实现单元", _text(HANDOVER))
-        self.assertIn("U30 是第 30 个、还在测试当中没有并入", _text(HANDOVER))
+        self.assertIn("U30 是第30个，代码已合入main但未注册", _text(HANDOVER))
         deployment = _text(DEPLOYMENT)
         self.assertIn("单元数量口径入口（只读文档）", deployment)
-        self.assertIn("29 已并入（28 公共 + 1 私有 U08）+ 1 个 U30 测试中未并入 = 30", deployment)
+        self.assertIn("29个已注册单元（28公共 + 1私有U08）+ 1个代码已合入但未注册的U30 = 30", deployment)
         self.assertIn("单元数量口径", _text(AUTHORITY))
         self.assertIn("第八十八段", _text(PROGRESS))
 

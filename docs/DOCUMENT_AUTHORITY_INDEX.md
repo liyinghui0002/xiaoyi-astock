@@ -423,4 +423,4 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - U31当前实现/剩余工作：`docs/unit_blueprints/U31-cross-unit-resonance.md`、`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、`docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md`；PR #571已合并，仍未注册/调度/生产。
 - PIT outcome-only前向标签：`research/pit_backtest/outcome_labels.py` 与 `docs/self_learning/2026-12-30-pit-forward-outcome-labels.md`；PR #570已合并，代理成交不证明真实成交。
 - 分支归档引用：`docs/branch-quarantine-manifest.json` 与 `docs/self_learning/2026-12-31-branch-quarantine-archive-recovery.md`；PR #572已合并，13/13 exact SHA，eligible不等于quarantined。
-- 当前全仓验证：main `af5a66e7380e4d67f7df36d4f0203fae3738808b`，Core 3,323 tests / OK，manifest 29/0/2；状态分层见`PROGRESS.md`与`docs/MULTI_AI_OPEN_ITEMS_LEDGER.md` §10–11。
+- 代码验证基线（PR #572合并后、PR #573文档同步前）：`af5a66e7380e4d67f7df36d4f0203fae3738808b`，Core 3,323 tests / OK，manifest 29/0/2；PR #573文档同步HEAD须独立通过精确HEAD CI。状态分层见`PROGRESS.md`与`docs/MULTI_AI_OPEN_ITEMS_LEDGER.md` §10–11。

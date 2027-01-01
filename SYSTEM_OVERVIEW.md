@@ -271,5 +271,5 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - PR #570：PIT前向结果标签合入；仅outcome-only研究标签，代理入场不证明真实成交，不回流策略。
 - PR #571：U31基础两单元共振、动态资格manifest、矩阵适配/只读入口、typed reason/精确文本去重、事实快照SHA-256核对、权威registry/schedule观察和公开票行校验合入；仍未注册、调度、部署或生产运行。
 - PR #572：13/13分支归档引用与expected SHA精确匹配；11条eligible无quarantined_at，2条既有quarantined时间戳不变；无Git ref删除/移动/强推。
-- 当前main HEAD `af5a66e7380e4d67f7df36d4f0203fae3738808b`；Core 3,323 tests / OK；manifest 29/0/2。
+- PR #572合并后、PR #573文档同步前的代码验证基线为`af5a66e7380e4d67f7df36d4f0203fae3738808b`；Core 3,323 tests / OK；manifest 29/0/2。
 - 本文件§8中的多个PR #554/#557候选回执均为历史候选阶段记录；当前状态以本节、main、PROGRESS和最新权威契约为准。

@@ -269,7 +269,7 @@ U31的研究维度开放演化，不永久固定为四周期。WHAT定义实际�
 
 ## 15. 当前main实现状态（2027-01-02）
 
-- PR #571已合并；当前main HEAD（截至PR #572合并）为`af5a66e7380e4d67f7df36d4f0203fae3738808b`。U31专项测试223项，Core 3,323 tests / OK，manifest 29/0/2。
+- PR #571已合并；代码验证基线（PR #572合并后、PR #573文档同步前）为`af5a66e7380e4d67f7df36d4f0203fae3738808b`。U31专项测试223项，Core 3,323 tests / OK，manifest 29/0/2。
 - 已实现：两个不同合格业务单元正式触发的基础共振政策；权威manifest动态资格发现；只读矩阵/推荐入口；公开票行schema、box/stance、身份/日期校验；typed reason元数据与精确文本去重；本地事实快照SHA-256内容核对；registry/schedule只读观察。
 - 尚未实现：动态WHAT正式评分与历史样本外验证；语义互补/冲突推理；可信reviewer身份/证据正文认证；供应商/采集器/raw-source真实性；跨仓运行时同步；自然市场验收。
 - 当前仍未注册、未调度、未部署、未生产运行。风险核验未获得可信认证前保持`special_pending_risk_review`，不得自报布尔值通过。

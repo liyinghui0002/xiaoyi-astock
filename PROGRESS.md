@@ -4210,7 +4210,7 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 
 ## 2027-01-02｜当前main实现状态（权威刷新）
 
-- 当前main HEAD：`af5a66e7380e4d67f7df36d4f0203fae3738808b`。
+- 代码验证基线（PR #572合并后、PR #573文档同步前）：`af5a66e7380e4d67f7df36d4f0203fae3738808b`。
 - 已合并：PR #568（U30跨板块研究实现）；PR #570（PIT outcome-only前向结果标签）；PR #571（U31跨单元整合候选实现）；PR #572（分支隔离归档引用恢复与只读复核）；另有PR #562（U13/U14数据可信修复）、PR #564（U26短周期学习候选）。
 - 最新精确HEAD Core：**3,323 tests / OK**；治理manifest：**29 units / 0 errors / 2 warnings**。U31专项测试文件共223个test methods；分支隔离专项21个test methods。
 - U30代码已合入，但仍未注册、未调度、未部署、未生产运行；P2成员数据许可/来源权利仍UNKNOWN，`pit_eligible=false`。PR #570标签为outcome-only研究工具，不证明真实成交，也不回流策略。

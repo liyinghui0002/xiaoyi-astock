@@ -122,7 +122,7 @@
 - #570：PIT前向结果标签（outcome-only，代理成交不证明真实成交，不回流策略）。
 - #571：U31基础共振、动态角色manifest、只读矩阵/推荐入口、公开票行schema/box-stance校验、理由元数据/精确文本去重、事实快照SHA-256和权威registry/schedule只读观察。
 - #572：13条archive refs与expected SHA精确匹配的manifest/测试/学习记录；11条eligible无quarantined_at，2条原quarantined时间戳不变。
-- #562/#564：U13/U14数据可信基础与U26短周期学习候选已合并。当前main `af5a66e7380e4d67f7df36d4f0203fae3738808b`，Core 3,323 tests / OK，manifest 29/0/2。
+- #562/#564：U13/U14数据可信基础与U26短周期学习候选已合并。代码验证基线（PR #572合并后、PR #573文档同步前）`af5a66e7380e4d67f7df36d4f0203fae3738808b`，Core 3,323 tests / OK，manifest 29/0/2。
 
 ### 当前开放13个PR及处置分类
 - **权利/来源资格阻塞**：#528（U14指数基准）、#146（BaoStock安全/复权API）、#145（Qlib全量档案/标的资格）。不得因手动only workflow或历史探测成功推断provider许可。
