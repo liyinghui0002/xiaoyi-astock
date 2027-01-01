@@ -64,6 +64,17 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(window["turnover_unit_unverified_days"], 3)
         self.assertEqual(result["rejected"]["unverified_turnover_units"], 3)
 
+    def test_cny_turnover_label_without_evidence_is_unknown(self):
+        data = rows(3)
+        for row in data:
+            row.pop("turnover_amount_unit_evidence", None)
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
+
     def test_non_cny_turnover_amount_is_not_used_as_denominator(self):
         data = rows(3)
         for row in data:
