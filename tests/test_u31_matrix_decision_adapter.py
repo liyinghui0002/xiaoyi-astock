@@ -68,6 +68,10 @@ def ticket(uid: str, box: str = "recommend", stance: str = "support", **extra) -
     row = {
         "unit_id": uid, "box": box, "stance": stance,
         "reason": f"reason from {uid}", "source_refs": ["source:shared"],
+        "public_output_qualified": True,
+        "public_output_schema_contract": "U31_PUBLIC_UNIT_TICKET_ROW_001",
+        "public_output_schema_version": 1,
+        "public_output_qualification_issues": [],
     }
     row.update(extra)
     return row
@@ -431,6 +435,64 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         )
         self.assertEqual(r["candidates"][0]["tier"], "special_pending_risk_review")
         self.assertEqual(r["candidates"][0]["risk_review_state"], "invalid_receipt")
+
+    def test_unqualified_public_output_row_cannot_count_as_formal(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        m["items"][0]["unit_evidence"][0]["public_output_qualified"] = False
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "public_ticket_row_schema_unqualified",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
+    def test_unknown_box_cannot_be_observation_by_stance_alone(self):
+        m = matrix([ticket("u01_leader", box="admin_override", stance="observe")])
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 0)
+        self.assertIn(
+            "box_not_in_recommendation_contract",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
+    def test_strong_box_with_observe_stance_is_not_a_vote_or_observation(self):
+        m = matrix([ticket("u01_leader", box="recommend", stance="observe")])
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 0)
+        self.assertIn(
+            "box_not_in_recommendation_contract",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
+    def test_malformed_matrix_source_refs_are_rejected(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        m["items"][0]["unit_evidence"][0]["source_refs"] = "not-a-list"
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "public_ticket_row_schema_unqualified",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
+    def test_invalid_duplicate_row_does_not_mask_valid_formal_ticket(self):
+        m = matrix([
+            ticket("u01_leader", box="recommend", stance="observe"),
+            ticket("u01_leader", box="recommend", stance="support"),
+            ticket("u06_demon_radar"),
+        ])
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
+        )
+        self.assertEqual(r["formal_unit_count"], 2)
+        self.assertEqual(r["formal_unit_ids"], ["u01_leader", "u06_demon_radar"])
 
     def test_input_is_not_mutated(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
