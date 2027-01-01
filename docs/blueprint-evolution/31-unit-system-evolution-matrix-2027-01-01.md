@@ -1,8 +1,8 @@
 # 小艺31单元与全系统改造一览表（候选执行台账）
 
 > 日期：2027-01-01  
-> 状态：候选任务台账，随 PR #521 分支提交；未合并。  
-> 基线main：`310e863b8c1a225caddb9a4dbf4054f322925a10`。  
+> 状态：候选任务台账，随 PR #525 分支 docs/31-unit-system-evolution-audit-20270101-r2 提交；未合并。  
+> 当前基线main：`1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`；PR #525 branch `docs/31-unit-system-evolution-audit-20270101-r2`；HEAD以GitHub实时元数据为准。  
 > 本表用于去重、认领、并行和验收；不代表任务已执行或生产能力已启用。
 
 
