@@ -31,7 +31,7 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         interface = read_repo_text("docs/U31_SELF_LEARNING_SYSTEM_INTERFACE.md")
         self.assertIn("只向全局自我学习系统开放", interface)
         self.assertIn("只读拉取", interface)
-        self.assertIn("不向其他业务小单元分发", interface)
+        self.assertIn("不向任何其他业务小单元提供或分发", interface)
         self.assertIn("不得写回", interface)
         self.assertIn("U32及以后", interface)
 
