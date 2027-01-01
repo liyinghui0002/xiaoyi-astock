@@ -10,6 +10,7 @@
 |---|---|---|
 | 当前main、开放PR、分支HEAD、ahead/behind、PR是否合并 | GitHub实时API：当前main commit、PR元数据、compare、branch refs | PROGRESS旧快照、聊天摘要、旧PR描述 |
 | 当前业务目标和单元职责 | main的docs/blueprint.md；单元实现清单以main的registry.py的UNITS为准 | README中的历史单元数量、旧蓝图分支 |
+| U31正式票单元资格 | U31唯一契约§14、`core/u31_unit_eligibility.py`、各单元自身 `u31_eligibility_class` 与 `ci.governance_manifest.build_manifest()`；动态读取、默认UNKNOWN | 仅凭已注册/非私有、票箱名称或聊天示例推断业务资格 |
 | 当前进度和待办 | main的PROGRESS.md顶部最新快照，必须核对as_of与source_main_sha；再用GitHub实时状态复核 | PROGRESS中“历史快照”段、旧分支中的PROGRESS |
 | 当前工作流触发与执行语义 | main的.github/workflows/*.yml、ci/run_group.py及对应最新Run/Job/steps | 旧部署说明、旧workflow分支、仅有cron文本的截图 |
 | 当前缺陷状态 | main的ERRORS.md、error-fingerprint-map.json及精确HEAD测试/Run | 旧PR中的错误状态、未刷新的指纹快照 |

@@ -7,15 +7,28 @@ import unittest
 from core.u31_matrix_decision_adapter import (
     build_u31_unit_assessments, evaluate_u31_matrix_candidates,
 )
+from core.u31_unit_eligibility import derive_u31_eligibility
 
 
-def registry(*unit_ids: str) -> dict:
+def registry(*unit_ids: str, roles: dict[str, str] | None = None) -> dict:
+    role_overrides = roles or {}
+    units = []
+    for uid in unit_ids:
+        private = uid == "u08_position_t"
+        role = "private" if private else role_overrides.get(uid, "independent_business")
+        units.append({
+            "unit_id": uid,
+            "name": uid,
+            "private": private,
+            **derive_u31_eligibility(role, private),
+        })
     return {
-        "unit_count": len(unit_ids),
-        "units": [
-            {"unit_id": uid, "name": uid, "private": uid == "u08_position_t"}
-            for uid in unit_ids
-        ],
+        "schema_version": 1,
+        "purpose": "read_only_registration_and_schedule_observation",
+        "u31_eligibility_schema_version": 1,
+        "consistency": {"ok": True},
+        "unit_count": len(units),
+        "units": units,
     }
 
 
@@ -42,9 +55,9 @@ def ticket(uid: str, box: str = "recommend", stance: str = "support", **extra) -
 
 class U31MatrixDecisionAdapterTests(unittest.TestCase):
     def test_two_registered_formal_units_become_pending_until_risk_review(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem", "u06_demon_radar"), symbol="sz000001"
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
         )
         self.assertEqual(r["status"], "candidate_assessed")
         self.assertEqual(r["formal_unit_count"], 2)
@@ -52,53 +65,53 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertEqual(r["source_lineage_state"], "unknown_not_inferred")
 
     def test_verified_negative_risk_review_emits_base_special(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem", "u06_demon_radar"),
+            m, registry("u01_leader", "u06_demon_radar"),
             symbol="sz000001", risk_review_verified=True,
         )
         self.assertEqual(r["tier"], "special")
 
     def test_observation_ticket_does_not_count(self):
         m = matrix([
-            ticket("u05_ecosystem"),
+            ticket("u01_leader"),
             ticket("u06_demon_radar", box="watch", stance="observe"),
         ])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem", "u06_demon_radar"), symbol="sz000001"
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
         )
         self.assertEqual(r["formal_unit_count"], 1)
         self.assertEqual(r["observation_only_unit_ids"], ["u06_demon_radar"])
 
     def test_unregistered_output_is_rejected(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u32_future")])
+        m = matrix([ticket("u01_leader"), ticket("u32_future")])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem"), symbol="sz000001"
+            m, registry("u01_leader"), symbol="sz000001"
         )
         self.assertEqual(r["formal_unit_count"], 1)
         self.assertIn("unit_not_in_registry_manifest",
                       [x["reason"] for x in r["rejected_rows"]])
 
     def test_future_registered_u32_is_discovered_without_hardcoded_roster(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u32_future")])
+        m = matrix([ticket("u01_leader"), ticket("u32_future")])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem", "u32_future"), symbol="sz000001"
+            m, registry("u01_leader", "u32_future"), symbol="sz000001"
         )
         self.assertEqual(r["formal_unit_count"], 2)
-        self.assertEqual(r["formal_unit_ids"], ["u05_ecosystem", "u32_future"])
+        self.assertEqual(r["formal_unit_ids"], ["u01_leader", "u32_future"])
 
     def test_private_u08_is_excluded_even_if_present_in_manifest(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u08_position_t")])
+        m = matrix([ticket("u01_leader"), ticket("u08_position_t")])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem", "u08_position_t"), symbol="sz000001"
+            m, registry("u01_leader", "u08_position_t"), symbol="sz000001"
         )
         self.assertEqual(r["formal_unit_count"], 1)
         self.assertIn("private_unit_excluded",
                       [x["reason"] for x in r["rejected_rows"]])
 
     def test_missing_registry_privacy_state_is_unknown_and_rejected(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
-        manifest = registry("u05_ecosystem", "u06_demon_radar")
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        manifest = registry("u01_leader", "u06_demon_radar")
         del manifest["units"][1]["private"]
         r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
         self.assertEqual(r["formal_unit_count"], 1)
@@ -108,8 +121,8 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         )
 
     def test_non_boolean_registry_privacy_state_is_not_treated_as_public(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
-        manifest = registry("u05_ecosystem", "u06_demon_radar")
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        manifest = registry("u01_leader", "u06_demon_radar")
         manifest["units"][1]["private"] = "false"
         r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
         self.assertEqual(r["formal_unit_count"], 1)
@@ -119,23 +132,71 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         )
 
     def test_unknown_manifest_fails_open(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
-        r = build_u31_unit_assessments(m, {"unit_count": 1, "units": []}, symbol="sz000001")
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        r = build_u31_unit_assessments(m, {
+            "schema_version": 1,
+            "purpose": "read_only_registration_and_schedule_observation",
+            "u31_eligibility_schema_version": 1,
+            "consistency": {"ok": True},
+            "unit_count": 1,
+            "units": [],
+        }, symbol="sz000001")
         self.assertEqual(r["status"], "unknown")
         self.assertEqual(r["reason"], "manifest_count_mismatch")
         self.assertEqual(r["formal_unit_count"], 0)
 
-    def test_missing_symbol_fails_open(self):
-        m = matrix([ticket("u05_ecosystem")])
+    def test_context_only_unit_is_observation_not_formal_vote(self):
+        m = matrix([
+            ticket("u05_ecosystem", box="watch", stance="observe"),
+            ticket("u06_demon_radar"),
+        ])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem"), symbol="sz999999"
+            m,
+            registry("u05_ecosystem", "u06_demon_radar",
+                     roles={"u05_ecosystem": "context_only"}),
+            symbol="sz000001",
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertEqual(r["observation_only_unit_ids"], ["u05_ecosystem"])
+
+    def test_context_only_role_cannot_count_even_if_strong_box_is_present(self):
+        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        r = build_u31_unit_assessments(
+            m,
+            registry("u05_ecosystem", "u06_demon_radar",
+                     roles={"u05_ecosystem": "context_only"}),
+            symbol="sz000001",
+        )
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn("unit_role_not_formal_ticket_eligible", [row["reason"] for row in r["rejected_rows"]])
+
+    def test_missing_eligibility_schema_fails_closed(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        manifest = registry("u01_leader", "u06_demon_radar")
+        del manifest["u31_eligibility_schema_version"]
+        r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
+        self.assertEqual(r["reason"], "manifest_u31_eligibility_schema_unsupported")
+        self.assertEqual(r["formal_unit_count"], 0)
+
+    def test_manifest_with_consistency_errors_fails_closed(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        manifest = registry("u01_leader", "u06_demon_radar")
+        manifest["consistency"]["ok"] = False
+        r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
+        self.assertEqual(r["reason"], "manifest_consistency_not_ok")
+        self.assertEqual(r["formal_unit_count"], 0)
+
+    def test_missing_symbol_fails_open(self):
+        m = matrix([ticket("u01_leader")])
+        r = build_u31_unit_assessments(
+            m, registry("u01_leader"), symbol="sz999999"
         )
         self.assertEqual(r["reason"], "symbol_not_in_matrix")
 
     def test_material_risk_vetoes_only_u31_output(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem", "u06_demon_radar"),
+            m, registry("u01_leader", "u06_demon_radar"),
             symbol="sz000001", risk_review_verified=True, major_risk=True,
         )
         self.assertEqual(r["tier"], "not_recommended")
@@ -143,20 +204,20 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
 
     def test_same_unit_multiple_boxes_count_once(self):
         m = matrix([
-            ticket("u05_ecosystem", box="recommend"),
-            ticket("u05_ecosystem", box="candidate"),
+            ticket("u01_leader", box="recommend"),
+            ticket("u01_leader", box="candidate"),
             ticket("u06_demon_radar"),
         ])
         r = build_u31_unit_assessments(
-            m, registry("u05_ecosystem", "u06_demon_radar"), symbol="sz000001"
+            m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001"
         )
         self.assertEqual(r["formal_unit_count"], 2)
-        self.assertEqual(r["formal_unit_ids"], ["u05_ecosystem", "u06_demon_radar"])
+        self.assertEqual(r["formal_unit_ids"], ["u01_leader", "u06_demon_radar"])
 
     def test_matrix_orchestration_keeps_missing_risk_review_pending(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = evaluate_u31_matrix_candidates(
-            m, registry("u05_ecosystem", "u06_demon_radar")
+            m, registry("u01_leader", "u06_demon_radar")
         )
         self.assertEqual(r["candidate_count"], 1)
         self.assertEqual(r["candidates"][0]["tier"], "special_pending_risk_review")
@@ -165,9 +226,9 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertFalse(r["upstream_modified"])
 
     def test_matrix_orchestration_accepts_explicit_per_symbol_risk_receipt(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = evaluate_u31_matrix_candidates(
-            m, registry("u05_ecosystem", "u06_demon_radar"),
+            m, registry("u01_leader", "u06_demon_radar"),
             risk_reviews={"sz000001": {
                 "verified": True, "review_id": "u31-risk-001",
                 "reviewer_id": "u31-risk-reviewer", "data_date": "2026-12-31",
@@ -180,17 +241,17 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
                          "schema_valid_not_independently_authenticated")
 
     def test_unproven_risk_receipt_cannot_clear_pending_state(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = evaluate_u31_matrix_candidates(
-            m, registry("u05_ecosystem", "u06_demon_radar"),
+            m, registry("u01_leader", "u06_demon_radar"),
             risk_reviews={"sz000001": {"verified": True}},
         )
         self.assertEqual(r["candidates"][0]["tier"], "special_pending_risk_review")
         self.assertEqual(r["candidates"][0]["risk_review_state"], "invalid_receipt")
 
     def test_input_is_not_mutated(self):
-        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
-        reg = registry("u05_ecosystem", "u06_demon_radar")
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        reg = registry("u01_leader", "u06_demon_radar")
         before_m, before_reg = copy.deepcopy(m), copy.deepcopy(reg)
         build_u31_unit_assessments(m, reg, symbol="sz000001")
         self.assertEqual(m, before_m)

@@ -2,6 +2,8 @@ import unittest
 
 from ci.governance_manifest import _resolved_schedule_targets, audit_consistency, build_manifest
 from ci import run_group
+from core.unit import UnitBase
+from core.u31_unit_eligibility import derive_u31_eligibility
 
 
 class GovernanceManifestTests(unittest.TestCase):
@@ -36,6 +38,12 @@ class GovernanceManifestTests(unittest.TestCase):
             planned_ids={"u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"},
             blueprint_text="U01 U08 U26 U28",
             watchdog_available=True,
+            u31_roles={
+                "u01_leader": "independent_business",
+                "u08_position_t": "private",
+                "u26_learning": "support_only",
+                "u28_pre_layout": "independent_research",
+            },
         )
 
     def test_time_dependent_close_schedule_is_attributed_to_intraday_and_close(self):
@@ -211,6 +219,67 @@ class GovernanceManifestTests(unittest.TestCase):
         legacy = [item for item in issues if item["detail"] == "7 * * * 1-5"]
         self.assertEqual(len(legacy), 1)
         self.assertEqual(legacy[0]["severity"], "warning")
+
+
+    def test_u31_unknown_role_is_warning_and_never_formal(self):
+        args = self.valid_inputs()
+        args["u31_roles"]["u28_pre_layout"] = "unknown"
+        issues = audit_consistency(**args)
+        issue = next(item for item in issues if item["code"] == "U31_UNIT_ELIGIBILITY_UNKNOWN")
+        self.assertEqual(issue["severity"], "warning")
+        derived = derive_u31_eligibility("unknown", False)
+        self.assertFalse(derived["u31_formal_ticket_eligible"])
+        self.assertEqual(derived["u31_eligibility_status"], "unknown")
+
+    def test_u31_invalid_role_is_error(self):
+        args = self.valid_inputs()
+        args["u31_roles"]["u01_leader"] = "governance_admin"
+        issues = audit_consistency(**args)
+        self.assertIn("U31_UNIT_ELIGIBILITY_ROLE_INVALID", {item["code"] for item in issues})
+
+    def test_u31_private_role_must_match_snapshot_exclusion(self):
+        args = self.valid_inputs()
+        args["u31_roles"]["u08_position_t"] = "support_only"
+        issues = audit_consistency(**args)
+        self.assertIn("U31_PRIVATE_ROLE_MISMATCH", {item["code"] for item in issues})
+
+    def test_u31_role_map_cannot_reference_unregistered_unit(self):
+        args = self.valid_inputs()
+        args["u31_roles"]["u99_unregistered"] = "independent_business"
+        issues = audit_consistency(**args)
+        self.assertIn("U31_ROLE_REFERENCES_UNREGISTERED_UNIT", {item["code"] for item in issues})
+
+    def test_future_unit_defaults_unknown_and_can_opt_in_by_declared_role(self):
+        class FutureUnit(UnitBase):
+            pass
+
+        class FutureBusinessUnit(UnitBase):
+            u31_eligibility_class = "independent_business"
+
+        self.assertEqual(FutureUnit.u31_eligibility_class, "unknown")
+        self.assertFalse(derive_u31_eligibility(FutureUnit.u31_eligibility_class, False)["u31_formal_ticket_eligible"])
+        self.assertTrue(derive_u31_eligibility(FutureBusinessUnit.u31_eligibility_class, False)["u31_formal_ticket_eligible"])
+
+    def test_real_manifest_exposes_role_eligibility_without_id_allowlist(self):
+        manifest = build_manifest()
+        by_id = {unit["unit_id"]: unit for unit in manifest["units"]}
+        self.assertEqual(manifest["u31_eligibility_schema_version"], 1)
+        self.assertEqual(
+            manifest["u31_eligibility_summary"]["formal_ticket_eligible_unit_ids"],
+            [
+                "u01_leader", "u02_second_leader", "u03_old_leader",
+                "u04_ambush", "u06_demon_radar", "u07_omission_scan",
+                "u09_candidate_t", "u28_pre_layout",
+            ],
+        )
+        self.assertEqual(by_id["u05_ecosystem"]["u31_eligibility_class"], "context_only")
+        self.assertFalse(by_id["u05_ecosystem"]["u31_formal_ticket_eligible"])
+        self.assertEqual(by_id["u13_fund_flow"]["u31_eligibility_class"], "evidence_only")
+        self.assertFalse(by_id["u13_fund_flow"]["u31_formal_ticket_eligible"])
+        self.assertEqual(by_id["u08_position_t"]["u31_eligibility_status"], "private_excluded")
+        self.assertTrue(by_id["u28_pre_layout"]["u31_formal_ticket_eligible"])
+        self.assertEqual(manifest["u31_eligibility_summary"]["unknown_unit_ids"], [])
+        self.assertTrue(manifest["consistency"]["ok"])
 
 
 if __name__ == "__main__":

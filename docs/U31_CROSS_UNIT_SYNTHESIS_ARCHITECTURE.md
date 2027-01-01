@@ -246,3 +246,12 @@ U31 不得向上游派发统一策略、不要求上游为 U31 修改评分或�
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
 - 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+
+## 12. 单元职责资格元数据与正式票资格
+
+U31不再把“注册且非私有”直接等同“独立业务单元”。各单元通过自身类元数据 `u31_eligibility_class` 声明职责；`UnitBase`默认`unknown`，治理manifest动态读取并派生正式票资格。只有`independent_business`和`independent_research`角色可提供正式票；实际仍须满足矩阵正式票箱、support stance、日期/身份/公开输出契约。其他角色可作为上下文/证据/风险/观察，但不能增加正式单元数。
+
+当前U05是市场级环境上下文（`ENV:MARKET`），U13是资金证据/观察输出；二者当前均不能作为个股正式票。U28是独立研究票来源而非买入指令。角色声明只读，不改变上游单元自己的分析、评分或出票逻辑。未来U32+若无显式角色声明则保持UNKNOWN，不进入正式计票。
+
+当前候选实现只完成角色词汇、manifest派生和适配器校验；唯一矩阵CLI接线、完整公开输出schema/事实来源核验仍待完成。

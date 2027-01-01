@@ -335,3 +335,36 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 私有单元排除复用 `ci.snapshot.EXCLUDE_UNITS`，并保留 U08 静态保护；无法读取或校验该排除清单时 fail-closed，不加载任何公开输出。符号链接别名不会绕过U08排除。
 - 决策适配层要求注册清单对应行的 `private` 必须是字面布尔 `False`；缺失、字符串或其他类型一律按 UNKNOWN 拒绝。未注册ID仍由适配层拒绝；未来U32+通过新鲜权威注册清单动态识别，不写死U01–U30。
 - **未完成边界**：适配层仍接收调用方传入的manifest，尚未在唯一矩阵CLI接入 `ci.governance_manifest.build_manifest()`；注册成员是否属于独立业务职责、公开输出契约是否合格，仍须P0-02权威分类与schema验证，不能把“注册且非私有”直接等同“合格业务单元”。风险回执身份认证、实际证据读取、lineage builder和生产接线仍未完成。
+
+
+## 14. 单元职责资格与正式票准入（P0-02候选实现，2027-01-01）
+
+### 14.1 唯一资格字段
+- 每个单元在自己的类元数据中声明 `u31_eligibility_class`；`UnitBase` 默认值为 `unknown`。这是只读职责声明，不改变该单元自己的研究、评分、出票、调度或运行逻辑。
+- 资格词汇由 `core/u31_unit_eligibility.py` 统一定义；`ci.governance_manifest.build_manifest()` 动态遍历 `registry.UNITS`，读取每个类的角色并派生 `u31_formal_ticket_eligible`。不另建U01–U30静态ID白名单。
+- 只有 `independent_business` 与 `independent_research` 两类可成为正式票来源；仍须实际输出落在 `STRONG_BOXES` 且 `stance=support`、日期合格、身份一致、非私有。角色合格不等于该单元当前一定有正式票。
+- `context_only/evidence_only/risk_only/data_only/support_only/observation_only/verification_only/private/unknown`均不得增加正式单元计数；观察/事实/风险/工具输出仍可作为U31自己的上下文或负向证据，前提是公开输出与标的映射合格。
+- 缺失/非法角色、私有状态未知、角色与私有清单不一致均fail-closed；未来U32+默认继承 `unknown`，必须在自身类元数据显式声明合格角色，才可被权威manifest动态纳入。
+
+### 14.2 当前U01–U29职责分类（按现有类职责与实际输出箱核验）
+| 资格类别 | 单元 | 当前解释 |
+|---|---|---|
+| `independent_business` | U01、U02、U03、U04、U06、U07、U09 | 有独立个股策略/交易决策结构，且有正式candidate/recommend票箱 |
+| `independent_research` | U28 | 独立低位预布局研究，有正式候选/内部优先级票；计为研究触发，不等同买入指令 |
+| `context_only` | U05、U11、U15 | 市场生态、主题或宏观环境上下文，不作为个股正式票 |
+| `evidence_only` | U10、U13 | 公告/资金证据与观察信息；当前正式票箱不满足独立业务正式触发 |
+| `risk_only` | U12、U29 | 风险背景/早期风险证据，不作正向正式票 |
+| `data_only` | U14 | 行情/市场数据供给 |
+| `support_only` | U16、U22、U23、U24、U25、U26、U27 | 预热、归档、复盘、学习、展示等辅助/治理能力 |
+| `observation_only` | U17、U18、U20、U21 | 竞价、盘中、午后、尾盘观察；观察票不计正式触发 |
+| `verification_only` | U19 | 复核/验证辅助；不能仅凭复核票替代独立业务发现 |
+| `private` | U08 | 私有持仓与交易状态，永不进入U31正式计票 |
+
+### 14.3 两个容易误判的实际边界
+- U05当前输出市场级 `ENV:MARKET` 环境观察，不是个股正式票；因此“妖股雷达 + 市场生态”是**有条件的组合类型示例**，只有当U05自身规则未来发布合格的个股正式票时，才可作为两个正式单元之一。当前U05可以提供市场环境上下文，但不能被复制到每只股票上凑第二票。
+- U13当前资金流输出主要是观察/证据箱；`publish.active`摘要不能被适配器自行解释为正式推荐票。资金证据仍可参与U31质量解释、强化/风险判断，但若要让U13成为正式票来源，必须由U13自己定义并发布正式个股票箱，再经过其自身测试与治理。
+- U09即使消费其他单元的公开候选，仍可按其独立T交易逻辑作业务决策；两个单元同源/输入依赖必须在理由互补与lineage中披露，但不把来源独立性误设为基础两单元门槛。
+
+### 14.4 实现与未完成边界
+- 当前候选代码已把角色写入治理manifest（`u31_eligibility_schema_version=1`），并要求适配器核对manifest schema、`consistency.ok`、明确布尔private状态、角色类别和派生资格字段；旧schema/缺失资格字段不计正式票。
+- 资格声明只解决“谁有资格提供正式票”，不等于公开输出schema、事实真实性、raw-source lineage或风险回执身份已验证。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。

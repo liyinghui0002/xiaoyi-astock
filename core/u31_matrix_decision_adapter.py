@@ -10,15 +10,29 @@ from typing import Any
 
 from ci.u31_resonance_evidence_matrix import STRONG_BOXES
 from core.u31_unit_convergence_policy import classify_u31_unit_convergence
+from core.u31_unit_eligibility import (
+    U31_ELIGIBILITY_CLASSES,
+    U31_FORMAL_TICKET_ELIGIBILITY_CLASSES,
+)
 
 PRIVATE_UNIT_IDS = frozenset({"u08_position_t"})
 OBSERVATION_BOXES = frozenset({"watch", "pending", "early_watch"})
 
 
 def _registered_unit_map(manifest: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], str]:
+    if type(manifest.get("schema_version")) is not int or manifest.get("schema_version") != 1:
+        return {}, "manifest_schema_unknown"
+    if manifest.get("purpose") != "read_only_registration_and_schedule_observation":
+        return {}, "manifest_purpose_unknown"
+    if (type(manifest.get("u31_eligibility_schema_version")) is not int
+            or manifest.get("u31_eligibility_schema_version") != 1):
+        return {}, "manifest_u31_eligibility_schema_unsupported"
+    consistency = manifest.get("consistency")
+    if not isinstance(consistency, dict) or consistency.get("ok") is not True:
+        return {}, "manifest_consistency_not_ok"
     rows = manifest.get("units")
     declared_count = manifest.get("unit_count")
-    if not isinstance(rows, list) or not isinstance(declared_count, int):
+    if not isinstance(rows, list) or type(declared_count) is not int:
         return {}, "manifest_schema_unknown"
     if declared_count != len(rows):
         return {}, "manifest_count_mismatch"
@@ -26,8 +40,10 @@ def _registered_unit_map(manifest: dict[str, Any]) -> tuple[dict[str, dict[str, 
     for row in rows:
         if not isinstance(row, dict):
             return {}, "manifest_row_invalid"
-        unit_id = str(row.get("unit_id") or "").strip().lower()
-        if not unit_id or unit_id in units:
+        unit_id = row.get("unit_id")
+        if (not isinstance(unit_id, str) or not unit_id
+                or unit_id != unit_id.strip() or unit_id != unit_id.lower()
+                or unit_id in units):
             return {}, "manifest_unit_identity_invalid"
         units[unit_id] = row
     return units, "manifest_verified"
@@ -112,23 +128,36 @@ def build_u31_unit_assessments(
     for row in evidence:
         if not isinstance(row, dict):
             continue
-        unit_id = str(row.get("unit_id") or "").strip().lower()
-        box = str(row.get("box") or "").strip()
-        if not unit_id:
+        raw_unit_id = row.get("unit_id")
+        if not isinstance(raw_unit_id, str) or not raw_unit_id:
             rejected.append({"reason": "missing_unit_id"})
             continue
+        if raw_unit_id != raw_unit_id.strip() or raw_unit_id != raw_unit_id.lower():
+            rejected.append({"unit_id": raw_unit_id, "reason": "matrix_unit_identity_invalid"})
+            continue
+        unit_id = raw_unit_id
+        box = str(row.get("box") or "").strip()
         if unit_id in PRIVATE_UNIT_IDS:
             rejected.append({"unit_id": unit_id, "reason": "private_unit_excluded"})
             continue
         if unit_id not in registered:
             rejected.append({"unit_id": unit_id, "reason": "unit_not_in_registry_manifest"})
             continue
-        privacy_state = registered[unit_id].get("private")
-        if not isinstance(privacy_state, bool):
+        registry_row = registered[unit_id]
+        privacy_state = registry_row.get("private")
+        if type(privacy_state) is not bool:
             rejected.append({"unit_id": unit_id, "reason": "registry_privacy_state_unknown"})
             continue
         if privacy_state is not False:
             rejected.append({"unit_id": unit_id, "reason": "registry_marks_private"})
+            continue
+        role = registry_row.get("u31_eligibility_class")
+        eligible_flag = registry_row.get("u31_formal_ticket_eligible")
+        eligibility_status = registry_row.get("u31_eligibility_status")
+        if (not isinstance(role, str) or role not in U31_ELIGIBILITY_CLASSES
+                or type(eligible_flag) is not bool
+                or eligibility_status not in {"eligible", "not_eligible", "unknown"}):
+            rejected.append({"unit_id": unit_id, "reason": "registry_eligibility_state_unknown"})
             continue
         if unit_id not in loaded:
             rejected.append({"unit_id": unit_id, "reason": "output_not_date_qualified"})
@@ -137,16 +166,24 @@ def build_u31_unit_assessments(
         if identity in seen:
             continue
         seen.add(identity)
-        formal = box in STRONG_BOXES and row.get("stance") == "support"
+        formal_box = box in STRONG_BOXES and row.get("stance") == "support"
         observation = box in OBSERVATION_BOXES or row.get("stance") == "observe"
-        if not formal and not observation:
+        role_eligible = (
+            role in U31_FORMAL_TICKET_ELIGIBILITY_CLASSES
+            and eligible_flag is True
+            and eligibility_status == "eligible"
+        )
+        if formal_box and not role_eligible:
+            rejected.append({"unit_id": unit_id, "reason": "unit_role_not_formal_ticket_eligible"})
+            continue
+        if not formal_box and not observation:
             rejected.append({"unit_id": unit_id, "reason": "box_not_in_recommendation_contract"})
             continue
         assessments.append({
             "unit_id": unit_id,
-            "formal_support": formal,
+            "formal_support": formal_box,
             "observation_support": observation,
-            "eligible_business_unit": True,
+            "eligible_business_unit": role_eligible,
             "public_output_qualified": True,
             "private_data_present": False,
             "raw_source_lineage_id": None,
@@ -180,7 +217,7 @@ def build_u31_unit_assessments(
         "rejected_rows": rejected + decision["rejected_rows"],
         "upstream_modified": False,
         "note": (
-            "候选适配层：只把注册清单中已登记、非私有、日期合格输出的正式推荐票映射为单元触发；"
+            "候选适配层：只把权威治理manifest中明确声明独立业务/研究资格、非私有、日期合格输出的正式推荐票映射为单元触发；"
             "观察票不计；source_refs不冒充raw-source lineage；风险未核验时只能pending；"
             "尚未接入U31生产编排、注册或调度。"
         ),

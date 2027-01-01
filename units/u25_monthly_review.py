@@ -52,6 +52,7 @@ def _published_boxes(payload: dict[str, Any]) -> dict[str, list]:
 
 
 class U25MonthlyReview(UnitBase):
+    u31_eligibility_class = "support_only"
     unit_id = "u25_monthly_review"
     name = "每月策略复盘与升级研究单元"
     cycle = "monthly"

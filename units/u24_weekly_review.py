@@ -283,6 +283,7 @@ def _latest_u26_case_picks(history: list[dict[str, Any]]) -> list[dict[str, Any]
 
 
 class U24WeeklyReview(UnitBase):
+    u31_eligibility_class = "support_only"
     unit_id = "u24_weekly_review"
     name = "每周策略效果评估单元"
     cycle = "weekly"

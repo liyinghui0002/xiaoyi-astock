@@ -13,6 +13,8 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+
+from core.u31_unit_eligibility import U31_ELIGIBILITY_CLASSES, derive_u31_eligibility
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -118,6 +120,7 @@ def audit_consistency(
     watchdog_available: bool,
     planned_ids: set[str] | None = None,
     schedule_targets: dict[str, list[str]] | None = None,
+    u31_roles: dict[str, object] | None = None,
 ) -> list[dict[str, str]]:
     """Return registry/documentation drift; this read-only audit never controls unit execution."""
     issues: list[dict[str, str]] = []
@@ -157,6 +160,23 @@ def audit_consistency(
     if snapshot_excluded != ({"u08_position_t"} & registry_ids):
         add("SNAPSHOT_PRIVATE_EXCLUSION_MISMATCH", "error",
             "snapshot EXCLUDE_UNITS must exclude the registered private U08 unit.")
+
+    if u31_roles is not None:
+        unknown_role_ids: list[str] = []
+        for uid in sorted(registry_ids):
+            role = u31_roles.get(uid, "unknown")
+            if not isinstance(role, str) or role not in U31_ELIGIBILITY_CLASSES:
+                add("U31_UNIT_ELIGIBILITY_ROLE_INVALID", "error", f"{uid}={role!r}")
+                continue
+            if role == "unknown" or uid not in u31_roles:
+                unknown_role_ids.append(uid)
+            if (uid in snapshot_excluded) != (role == "private"):
+                add("U31_PRIVATE_ROLE_MISMATCH", "error", f"{uid} role={role!r}")
+        extra_role_ids = sorted(set(u31_roles) - registry_ids)
+        if extra_role_ids:
+            add("U31_ROLE_REFERENCES_UNREGISTERED_UNIT", "error", ", ".join(extra_role_ids))
+        if unknown_role_ids:
+            add("U31_UNIT_ELIGIBILITY_UNKNOWN", "warning", ", ".join(unknown_role_ids))
     unknown_extra = sorted(set(extra_unit_files) - registry_ids)
     if unknown_extra:
         add("SNAPSHOT_EXTRA_FILE_UNIT_UNKNOWN", "error", ", ".join(unknown_extra))
@@ -302,6 +322,9 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
             and (match := re.match(r"u(\d+)_", key))
             and int(match.group(1)) == unit_number
         ), uid)
+        private = uid in set(getattr(run_group, "PRIVATE_NEVER_CI", set()))
+        role = getattr(cls, "u31_eligibility_class", "unknown")
+        eligibility = derive_u31_eligibility(role, private)
         units.append({
             "unit_id": uid,
             "unit_number": unit_number,
@@ -315,7 +338,8 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
             "rule_version": getattr(cls, "rule_version", "unknown"),
             "groups": memberships[uid],
             "scheduled_crons": schedules[uid],
-            "private": uid in set(getattr(run_group, "PRIVATE_NEVER_CI", set())),
+            "private": private,
+            **eligibility,
             "research": uid == "u28_pre_layout",
             "snapshot_extra_files": list(extra_unit_files.get(uid, ())),
         })
@@ -332,13 +356,29 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
         watchdog_available=callable(getattr(run_group, "catchup_plan", None)),
         planned_ids=set(PLANNED),
         schedule_targets=schedule_targets,
+        u31_roles={uid: getattr(UNITS[uid], "u31_eligibility_class", "unknown") for uid in registry_ids},
     )
+    role_counts: dict[str, int] = {}
+    for unit in units:
+        role = unit["u31_eligibility_class"]
+        role_counts[role] = role_counts.get(role, 0) + 1
     return {
         "schema_version": 1,
+        "u31_eligibility_schema_version": 1,
+        "u31_eligibility_summary": {
+            "role_counts": dict(sorted(role_counts.items())),
+            "formal_ticket_eligible_unit_ids": sorted(
+                unit["unit_id"] for unit in units if unit["u31_formal_ticket_eligible"] is True
+            ),
+            "unknown_unit_ids": sorted(
+                unit["unit_id"] for unit in units if unit["u31_eligibility_status"] == "unknown"
+            ),
+        },
         "purpose": "read_only_registration_and_schedule_observation",
         "source_files": [
             "registry.py", "ci/run_group.py", ".github/workflows/scheduled-run.yml",
             "ci/snapshot.py", "PROGRESS.md", "docs/blueprint.md",
+            "core/unit.py", "core/u31_unit_eligibility.py", "units/*.py",
         ],
         "unit_count": len(units),
         "units": units,
