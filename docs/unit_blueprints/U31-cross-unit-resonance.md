@@ -259,7 +259,7 @@ U31的研究维度开放演化，不永久固定为四周期。WHAT定义实际�
 - 理由融合：当前只按规范化后完全相同的文本去重；不同表达的语义互补、冲突和因果关系均不推断。
 - 动态维度：`core/u31_dynamic_dimension_contract.py`只校验WHAT维度、版本、证据契约、来源策略、WHEN/WHERE/WHY上下文和验证回执结构；不认证事实、不计算评分。当前测试文件25项。
 - 风险与事实：风险回执仅结构/date/evidence-reference检查，不代表reviewer身份已认证或证据正文已实际读取；raw-source lineage仍为UNKNOWN，不以matrix source_refs替代。
-- 最新代码/测试HEAD：`95de2badedc3848d3dc545789ed3ba81987a7055`；四条workflow SUCCESS（Core `53173515597`、U27 `53173515555`、U28 `53173515511`、Freshness `53173515532`），全仓3225 tests通过，动态维度26项、统一规则文档守卫10项，manifest 29 units / 0 errors / 2 warnings。
+- 最新代码/测试改动HEAD：`1cc4266828195136e8e216c3055ede29a7a4a847`；底层适配器不再接受自报 `risk_review_verified` / `major_risk` / `key_counterevidence` 布尔参数，可信身份与证据验证器接入前风险回执只能pending。最终精确HEAD CI以PR #554正文回执为准。
 - 未完成：动态评分/维度交互与增量价值验证、历史回放/样本外、可信raw-source lineage、风险reviewer身份与证据核验、生产注册/调度/部署。任何一项不得由文档、结构校验或候选CI成功替代。
 - U31仍只向下游交付自己的业务结果；内部研究资料只向全局自我学习系统开放并由其按需只读索取；不向上游或其他业务单元写回/控制。当前没有跨仓自动拉取器或后台同步运行证据。
 
