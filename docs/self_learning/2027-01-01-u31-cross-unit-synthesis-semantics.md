@@ -142,7 +142,7 @@
 - 复用PR #535的`core/u31_recommendation_policy.py`、`core/u31_unit_convergence_policy.py`及对应测试，进入PR #532提交`d675a357dc417edb995e3d887bdb12b28cd3baf7`。
 - 四周期层不再产生最终special；单元共振层严格bool、隐私fail-closed、重复行披露。
 - 精确HEAD `d675a357dc417edb995e3d887bdb12b28cd3baf7`：Core Run`53089963118` / Job`164398987815`、U28 Run`53089963094` / Job`164398988007`、U27 Run`53089963154` / Job`164398988149`均SUCCESS，各`3162 tests OK`。
-- 后续HEAD `ad21d13ff772c409eecb5fdcc94f22b5eb6dc939`仅文档更新；代码未再改变。
+- d675之后的PR #532提交仅追加契约、单元蓝图、PROGRESS与自学习文档；compare确认无代码文件变化，3162项测试证据仍对应完整代码/测试HEAD `d675a357dc417edb995e3d887bdb12b28cd3baf7`。
 
 ### 预防
 - 不能把周期证据层级和单元共振决策层级共用一个`tier=special`字段；必须使用`cycle_tier`并显式`recommendation_decision=False`。

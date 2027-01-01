@@ -3958,7 +3958,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - Core/receipt Run `53089963118` / Job `164398987815`：SUCCESS，**3162 tests OK**。
 - U28 Run `53089963094` / Job `164398988007`：SUCCESS，**3162 tests OK**；治理manifest命令仍输出29 units、0 errors、2 warnings。
 - U27 Run `53089963154` / Job `164398988149`：SUCCESS，**3162 tests OK**。
-- 随后PR #532 HEAD `ad21d13ff772c409eecb5fdcc94f22b5eb6dc939`只追加四周期分层契约/单元蓝图文档，无代码测试变化。
+- d675之后的PR #532提交仅追加契约、单元蓝图、PROGRESS与自学习文档；compare核验无代码文件变化，因此3162项测试证据仍对应完整代码/测试HEAD `d675a357dc417edb995e3d887bdb12b28cd3baf7`。
 - Freshness Run `53089963137` / Job `164398988223`：FAIL；仍是PR事件base落后main，main新增5个自动报告提交，唯一变化文件`reports/notifications/outbox/.worker.lock`。未覆盖锁、未force-push、未合并main。
 
 ### 当前总边界
