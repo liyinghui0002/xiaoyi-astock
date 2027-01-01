@@ -81,10 +81,18 @@
 
 - `amount_unit` 只证明资金净额 `net_amount` 的单位，不能自动证明 `turnover_amount` 的单位。
 - 成交额分母必须独立提供 `turnover_amount_unit`；只有明确为 `CNY`、带有非空 `turnover_amount_unit_evidence` 且成交额为有限正数时，才可计算 `net_pct_of_turnover`。
-- Eastmoney适配器将资金流接口 `f64` 总成交额映射为 `turnover_amount`，并单独标记 `turnover_amount_unit=CNY` 与字段映射证据；这属于适配器字段映射证据，不等于供应商书面授权。
+- Eastmoney资金流接口的 `f64` 目前只保留为 `vendor_extra_f64` 原始候选字段；第三方资料虽有将其解释为总成交额的映射，但缺少供应商正式字段定义，维护型解析器也未将其纳入已确认字段。因此不得映射为 `turnover_amount`，不得标记为CNY，等待正式字段定义或独立同日同证券交叉验证。
 - Sina历史资金流没有可用成交额分母，必须保持 `turnover_amount=null`、单位未知；不得从新浪行情快照或其他日期/供应商拼接分母。
 - 历史旧记录若没有独立分母单位字段或单位证据，即使 `amount_unit=CNY`，也不得回填为已验证分母；净额窗口仍可完整，比例保持UNKNOWN。
 - 分母缺失、单位未知、单位不兼容或无效时，只降级成交额覆盖和比例，不影响已通过独立契约的净额窗口。
+
+### 3.2 当前真实数据覆盖（runtime-data回读）
+
+- 事实位置：`runtime-data/data/shared_pool/outputs/u13_fund_flow/latest.json`。
+- 发布时间：2026-12-31 23:45:08；Run：`u13_fund_flow-20261231234430-1c0476`；10个监控对象。
+- 3/5/10/20日窗口均为：4个净额窗口完整、3个单位未验证、3个数据不足；10/10对象的 `turnover_amount` 均为空，`net_pct_of_turnover` 均为空。
+- 净额窗口完整不代表成交额分母完整；不得将这4个完整窗口解释为资金占成交额比例已验证。
+- 上述为该次历史runtime-data回读，不代表之后自然运行已恢复。
 
 ## 四、多源校验（同源内部 + 跨源符号，只标注不裁决）
 
