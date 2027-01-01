@@ -268,7 +268,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(first[0]["symbol"], "sh000001")
 
     def test_first_observation_is_preserved_and_last_observation_advances(self):
-        rows = [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}]
+        rows = [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}]
         prior = [{
             "symbol": "sh000001", "data_date": "2026-12-29",
             "first_observed_at": "2026-12-30T16:00:00+08:00",
@@ -297,7 +297,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
             "pit_eligible": False,
         }]
         result = attach_index_observation_metadata(
-            [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+            [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
             observed_at="2026-12-31T09:00:00+08:00",
             prior_rows=prior,
             knowledge_mode="system_collected_by_asof",
@@ -315,7 +315,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         ]
         with self.assertRaisesRegex(ValueError, "duplicate_prior_observation_date"):
             attach_index_observation_metadata(
-                [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+                [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
                 observed_at="2026-12-31T09:00:00+08:00",
                 prior_rows=prior,
             )
@@ -327,7 +327,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         }]
         with self.assertRaisesRegex(ValueError, "invalid_prior_observation_time"):
             attach_index_observation_metadata(
-                [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+                [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
                 observed_at="2026-12-31T09:00:00+08:00",
                 prior_rows=prior,
             )
@@ -341,7 +341,7 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         }]
         with self.assertRaisesRegex(ValueError, "prior_observation_precedes_daily_close"):
             attach_index_observation_metadata(
-                [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+                [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
                 observed_at="2026-12-30T16:00:00+08:00",
                 prior_rows=prior,
             )
@@ -355,14 +355,14 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         }]
         with self.assertRaisesRegex(ValueError, "prior_observation_after_current_observation"):
             attach_index_observation_metadata(
-                [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+                [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
                 observed_at="2026-12-30T16:00:00+08:00",
                 prior_rows=prior,
             )
 
     def test_public_history_reconstruction_is_never_pit(self):
         result = attach_index_observation_metadata(
-            [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+            [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
             observed_at="2026-12-31T09:00:00+08:00",
             knowledge_mode="public_history_reconstruction",
         )[0]
@@ -372,17 +372,17 @@ class IndexKlineNormalizerTests(unittest.TestCase):
     def test_date_only_daily_bar_cannot_be_observed_before_market_close(self):
         with self.assertRaisesRegex(ValueError, "observation_precedes_daily_close"):
             attach_index_observation_metadata(
-                [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-31", "close": 104}],
+                [{"symbol": "sh000001", "data_date": "2026-12-31", "close": 104}],
                 observed_at="2026-12-31T14:59:00+08:00",
             )
 
     def test_repeat_read_does_not_move_first_observation_forward(self):
         first = attach_index_observation_metadata(
-            [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+            [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
             observed_at="2026-12-30T16:00:00+08:00",
         )
         second = attach_index_observation_metadata(
-            [{"symbol": "sh000001", "symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+            [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
             observed_at="2026-12-31T09:00:00+08:00",
             prior_rows=first,
         )
