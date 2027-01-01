@@ -4076,3 +4076,13 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - **候选实现边界**：唯一只读入口内部构建权威manifest；矩阵资格适配已接入；理由融合仍只做精确文本去重，不推断语义互补/冲突；风险回执仍未认证身份/证据；动态维度validator只校验结构与资格，不计算评分。
 - **未完成**：可信raw-source lineage、风险reviewer身份与证据正文核验、语义互补/冲突、动态维度正式评分与交互增量价值、历史回放/样本外、正式注册/调度/部署/生产运行。
 - **边界**：PR #554保持Draft/未合并；U31未注册/调度/部署。中央PR #196仍为Draft候选，虽其当前merge-ref契约测试通过，但没有跨仓自动拉取器/自动hook/后台同步运行证据。不得把候选CI或文档登记描述为生产接通。
+
+
+## U31动态维度评分资格防误报修正与精确HEAD验收（2027-01-01）
+
+- 结构validator原先会把“验证回执字段完整 + lineage ID非空”误报为 `formal_scoring_eligible=True`，但它没有验证回执签名/身份、事实真实性或raw-source lineage。这是结构完整与正式评分准入混淆。
+- 已在 `core/u31_dynamic_dimension_contract.py` 修正：定义、交互、assessment分别输出结构状态和正式评分状态；`formal_scoring_eligible`在可信验证器缺失时恒False；新增validation receipt authentication、fact authenticity、source lineage blockers；调用方自填认证布尔值不能解锁；结构完整数量单独统计。
+- 新增回归 `test_self_asserted_auth_flags_cannot_enable_formal_scoring`，验证自我声明的三个认证布尔值不能开启评分；交互来源状态为referenced_not_authenticated。动态维度测试当前26项。
+- 当前代码HEAD `6055f697299278319a83adab079b73e0d213394c`：Core Run `53128933773` / Job `164520812667` SUCCESS；U27 Run `53128933782` / Job `164520812791` SUCCESS；U28 Run `53128933811` / Job `164520812938` SUCCESS；freshness Run `53128933810` / Job `164520812739` SUCCESS。PR merge ref `d3db07c128e0c16ce15c3f86b44cdcd959666d19`；全仓3222 tests / OK；动态维度26项、统一规则文档7项通过；manifest 29/0/2。
+- PR #554仍Draft/Open，当前base/main `1eb70f438d957e741997c30ec8d4829f4fd083bb`，35 ahead / 0 behind；U31仍未注册/调度/部署/生产运行。
+- 下一步仍需真实可信验证回执/身份、事实与raw-source lineage认证，再做动态评分和历史回放/样本外；不得把本次fail-closed修复称为评分引擎完成。
