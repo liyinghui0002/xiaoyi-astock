@@ -178,6 +178,85 @@ class OutputIdentityAndPrivacyGuards(unittest.TestCase):
     def tearDown(self):
         self._td.cleanup()
 
+    def test_valid_pool_envelope_is_recorded_as_verified(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "payload": {"recommend": [{"symbol": "sz000001", "reason": "公开研究理由"}]},
+        })
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual([row["unit_id"] for row in documents], ["u05_ecosystem"])
+        contract = meta["unit_output_contracts"]["u05_ecosystem"]
+        self.assertEqual(contract["state"], "verified")
+        self.assertEqual(contract["contract"], "POOL_PUBLIC_OUTPUT_ENVELOPE_V1")
+        self.assertEqual(contract["version"], 1)
+
+    def test_invalid_timestamp_rejects_publisher_envelope(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "yesterday",
+            "payload": {"recommend": [{"symbol": "sz000001", "reason": "公开研究理由"}]},
+        })
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(
+            meta["units_invalid_contract"],
+            [{"unit_id": "u05_ecosystem", "state": "published_at_invalid"}],
+        )
+
+    def test_extra_top_level_field_rejects_publisher_envelope(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "payload": {"recommend": [{"symbol": "sz000001", "reason": "公开研究理由"}]},
+            "extra": "not part of the publisher contract",
+        })
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(
+            meta["units_invalid_contract"][0]["state"],
+            "invalid_envelope_fields",
+        )
+
+    def test_unsanitized_private_payload_is_rejected(self):
+        path = self.outputs / "u05_ecosystem" / "latest.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "unit_id": "u05_ecosystem",
+            "published_at": "2026-12-31T10:00:00+00:00",
+            "data_date": "2026-12-31",
+            "run_id": "test-run",
+            "rule_version": "test-v1",
+            "payload": {
+                "recommend": [{"symbol": "sz000001", "reason": "公开研究理由"}],
+                "private_holdings": [{"symbol": "sz000002"}],
+            },
+        }), encoding="utf-8")
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(
+            meta["units_invalid_contract"][0]["state"],
+            "payload_not_publicly_sanitized",
+        )
+
+    def test_unregistered_output_is_not_consumed(self):
+        _write(self.outputs / "u30_probe" / "latest.json", {
+            "unit_id": "u30_probe", "data_date": "2026-12-31",
+            "payload": {"recommend": [{"symbol": "sz000030", "reason": "未注册夹具"}]},
+        })
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertIn("u30_probe", meta["units_not_registered_public"])
+
+    def test_manifest_unknown_fails_closed_for_all_outputs(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "payload": {"recommend": [{"symbol": "sz000001", "reason": "公开研究理由"}]},
+        })
+        with patch.object(m, "_public_registry_snapshot", return_value=None):
+            documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(meta["outputs_root_state"], "public_registry_unknown")
+        self.assertEqual(meta["units_loaded"], [])
+
     def test_directory_and_json_unit_identity_must_match(self):
         _write(self.outputs / "u05_ecosystem" / "latest.json", {
             "unit_id": "u06_demon_radar", "data_date": "2026-12-31",
