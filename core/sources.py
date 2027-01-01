@@ -535,22 +535,25 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
                       for value in parts[1:15]]
         except (TypeError, ValueError) as exc:
             raise FetchError("eastmoney_moneyflow_invalid_numeric_field") from exc
-        main_net, turnover_amount = values[0], values[12]
+        main_net = values[0]
+        # f64 is retained as a raw vendor field only. Its semantics/unit are
+        # not sufficiently established to call it total turnover or CNY.
         if main_net is None:
             raise FetchError("eastmoney_moneyflow_missing_main_net")
         out.append({
             "symbol": canonical, "name": data.get("name"),
             "data_date": trade_date, "trade_date": trade_date,
-            "net_amount": main_net, "turnover_amount": turnover_amount,
+            "net_amount": main_net, "turnover_amount": None,
+            "vendor_extra_f64": values[12], "vendor_extra_f65": values[13],
+            "turnover_amount_unit": None, "turnover_amount_unit_evidence": None,
+            "turnover_amount_semantics_status": "unverified",
             "main_net": main_net, "small_net": values[1], "mid_net": values[2],
             "large_net": values[3], "super_net": values[4],
             "main_net_ratio": values[5], "small_net_ratio": values[6],
             "mid_net_ratio": values[7], "large_net_ratio": values[8],
             "super_net_ratio": values[9], "close": values[10],
-            "change_pct": values[11], "amount": turnover_amount, "vendor_extra_f65": values[13],
-            "amount_unit": "CNY", "turnover_amount_unit": "CNY",
-            "turnover_amount_unit_evidence": "eastmoney_fflow_f64_total_turnover_amount_cny_mapping",
-            "source": "eastmoney_stock_moneyflow",
+            "change_pct": values[11], "amount": None,
+            "amount_unit": "CNY", "source": "eastmoney_stock_moneyflow",
             "vendor": "eastmoney",
             "flow_definition": "vendor_order_size_classification_estimate",
             "source_timestamp": trade_date,
