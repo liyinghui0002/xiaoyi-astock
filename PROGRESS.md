@@ -1,3 +1,12 @@
+## 2027-01-01｜第一百二十四段：段 123 精确 HEAD CI 全绿回执与决策卡（`U31_SEG123_EXACT_HEAD_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 123 精确 HEAD** 的 CI 全绿、大蓝图与云仓回执、Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `18ffb350`**（Draft/Open、`mergeable=MERGEABLE`、`mergeStateStatus=CLEAN`）：`Compare PR base and head with current main` Run `53071455372` **SUCCESS**；`unit-tests` Run `53071455462` **SUCCESS**；`notification-safety` Run `53071455362` **SUCCESS**——**三项全绿**。本地 46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK、全量 **3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2 与该回执一致。**全绿不等于已合并、已注册、已调度、已部署或架构审查通过**。
+- **PR #525 精确 HEAD `9d065201`**（4 files，Draft/Open）：`Compare PR base and head with current main` **SUCCESS**；四份候选稿已同步 M-18 索引与 O29–O36 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`90c97c23`**，摘要 `docs/self_learning/2027-01-01-u31-m18-general-fusion-view-summary.md`，候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8270488792`，登记段 123 的泛化授权解读、三条红线核对、通用契约与 U11 实例、U31 通用消费、8 项守卫、全绿回执、边界与后续可核销清单。
+- **并发 main 前移**：本轮开工 main `bf6d89c1` 之后已并发前移至 `3b10c8ea`（3 个 `reports` 自动产出，仅 `reports/notifications/outbox/.worker.lock`）；#532 与 #525 各以 `ort` merge 同步，behind 均回 0，不 rebase、不 force push、不改 PR base。开工基线数值属历史事实，不改写。
+- **状态分层**：只读核查 / 泛化契约 / U11 实例 / 16 项实例守卫 / U31 通用消费 / 8 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 决策卡评论 / **精确 HEAD CI 全绿（3 SUCCESS）** 已完成；已合并 / 四方接线执行 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收均未发生，互不冒充。
+
 ## 2027-01-01 09:34 +08｜第一百二十三段：「比喻」泛化到任意小单元、通用融合视图契约与 U31 通用可选消费（`CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT` / `U11_THEME_HEAT_FUSION_VIEW_001`，署名：混元英钊）
 
 - **触发与授权**：Owner 09:34 +08「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」——澄清段 121 的「资金小单元」只是**举例**，授权范围为 U01–U30 任意单元、触发条件为「只要 U31 需要」，硬约束为**不改变原小单元红线与总框架红线**，推进方式为「同步优化升级式升级」（叠加而非破坏）。叠加 08:51 +08 全权决定授权、唯一红线 M-00、M-13/M-14/M-15、M-17 U13 融合纪律。本段是**通用纪律契约 + 第二个非资金实例 + U31 通用可选只读消费 + 守卫与记录同步**，不是任何单元实现/选票修改、不是 U31 前置门槛、不是综合评分实现、不是注册/调度/部署。

@@ -174,3 +174,5 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 **段 123 本地验收补记（未冒充精确 HEAD CI）**：通用契约 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；U11 只读全盘融合视图 `ci/u11_theme_heat_fusion_view.py`（实例契约 `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 `units/u11_theme_sentiment.py` 既有设定复用 U11 已发布 `hot` 榜与 `boards_concept` / `boards_industry` 已发布事实，产出 15 个题材级并列证据、221 个板块事实名称、127 个 symbol 行（25 行有题材精确同名匹配）；U31 新增 `--fusion-view` 通用可选通道与 8 项消费守卫。46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK；全量 **3050 tests OK / 0 failures**；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29/0/2。**三条红线不变、不成为 U31 前置门槛、不改任何单元选票机制、不启用评分**。
 
 **段 120–121 精确 HEAD CI 回执**：#532 `a24006b1` 三项 check-runs **全部 SUCCESS**（freshness / unit-tests / notification-safety），本 PR 首次全绿；#525 `7a037e91` freshness SUCCESS；云仓 `b65fee28`。详情见 PROGRESS 第一百二十二段。全绿不等于已合并、已注册、已调度、已部署或架构审查通过。
+
+**段 123 精确 HEAD CI 全绿回执**：#532 `18ffb350` 三项 check-runs **全部 SUCCESS**（`53071455372` / `53071455462` / `53071455362`），`mergeStateStatus=CLEAN`、Draft/Open；#525 `9d065201` freshness SUCCESS（M-18 索引与 O29–O36）；云仓 `90c97c23`；决策卡评论 `8270488792`。详见 PROGRESS 第一百二十四段。全绿不等于已合并、已注册、已调度、已部署或架构审查通过，本地验收不冒充 CI。

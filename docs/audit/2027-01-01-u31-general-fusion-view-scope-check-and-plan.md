@@ -49,7 +49,7 @@ U11 具备与 U13 同构的「U31 需要但证据未全盘融合」缺口：U11 
 
 - U11 视图：`fusion_ready`；15 题材级并列证据、221 个板块事实名称、127 个 symbol 行；25 行有题材精确同名匹配（与 U31 `theme_heat.matched` 25 行一致，因口径同为单元显式主线精确同名）、102 行 `not_observed`；15 个题材有板块事实、4 个有单元显式主线；未来事实与质量不合格事实入排除清单。
 - U31 启用 `--fusion-view u11=...`：`fusion_views.state=parallel_evidence_attached`、`matched_item_rows=25`、127 行均获 `fusion_evidence.u11` 并列条目；`items` 除新增字段外**其它字段变化 0 行**，`summary` / `ticket_arrival` 逐字节一致，`fund_support.attitude` 与 `theme_heat` / `sector_move` 主判定均不变。
-- 验收：**46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK**；`python3 -m unittest discover -s tests` **3050 tests OK / 0 failures**；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29 units / 0 errors / 2 warnings（与 main 基线一致）。精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- 验收：**46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK**；`python3 -m unittest discover -s tests` **3050 tests OK / 0 failures**；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29 units / 0 errors / 2 warnings（与 main 基线一致）。**精确 HEAD CI 回执（段 124 补记）**：#532 `18ffb350` 三项 check-runs 全部 SUCCESS、`mergeStateStatus=CLEAN`；#525 `9d065201` freshness SUCCESS；云仓 `90c97c23`；决策卡评论 `8270488792`。详见 PROGRESS 第一百二十四段。全绿不等于已合并、已注册、已调度、已部署或架构审查通过，本地验收不冒充 CI。
 
 ## 七、一览表、记录、接口与合并状态同步
 
