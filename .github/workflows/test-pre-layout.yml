@@ -16,6 +16,8 @@ on:
     branches:
       - main
       - gpt/doubao-receipt-write-lineage-20261226
+      - "fix/u31-*"
+      - "feat/u31-*"
     paths:
       - "units/u08_position_t.py"
       - "tests/test_u08_position_input.py"
@@ -126,7 +128,21 @@ on:
       - "ci/snapshot.py"
       - "ci/governance_manifest.py"
       - "ci/governance_summary.py"
+      - "ci/u11_theme_heat_fusion_view.py"
+      - "ci/u31_independent_ballot_registration_verification.py"
+      - "ci/u31_recommendation_entry.py"
+      - "ci/u31_resonance_evidence_matrix.py"
+      - "ci/u13_fund_fusion_view_envelope_adapter.py"
+      - "core/u31_matrix_decision_adapter.py"
       - "tests/test_governance_manifest.py"
+      - "tests/test_u11_theme_heat_fusion_view.py"
+      - "tests/test_u31_independent_ballot_registration_verification.py"
+      - "tests/test_u31_matrix_decision_adapter.py"
+      - "tests/test_u31_dynamic_dimension_contract.py"
+      - "tests/test_u31_unified_contract_docs.py"
+      - "tests/test_u31_recommendation_entry.py"
+      - "tests/test_u31_resonance_evidence_matrix.py"
+      - "tests/test_u13_fund_fusion_view_envelope_adapter.py"
       - "tests/test_governance_summary.py"
       - "registry.py"
       - "units/**"
@@ -366,6 +382,23 @@ jobs:
         run: python tests/test_u30_production_admission_reconciliation.py -v
       - name: Run U30 production admission reconciliation contract guards
         run: python tests/test_u30_production_admission_reconciliation_contract.py -v
+      - name: Run U11 cross-unit theme fusion safety tests
+        run: python -m unittest tests.test_u11_theme_heat_fusion_view -v
+      - name: Run U31 authoritative registry verifier tests
+        run: python -m unittest tests.test_u31_independent_ballot_registration_verification -v
+      - name: Run U31 public output contract and adapter tests
+        run: python -m unittest tests.test_u31_resonance_evidence_matrix tests.test_u31_matrix_decision_adapter -v
+      - name: Run integrated U31 risk receipt and output contract tests
+        run: python -m unittest tests.test_u31_matrix_decision_adapter -v
+      - name: Run single authoritative U31 recommendation entry tests when present
+        run: |
+          if [ -f tests/test_u31_recommendation_entry.py ]; then
+            python -m unittest tests.test_u31_recommendation_entry -v
+          else
+            echo "Skipping downstream-only U31 entry tests; this stack layer does not contain the test module."
+          fi
+      - name: Run U13 fusion envelope compatibility tests
+        run: python -m unittest tests.test_u13_fund_fusion_view_envelope_adapter -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests

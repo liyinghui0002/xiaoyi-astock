@@ -11,6 +11,7 @@ from core.unit import UnitBase
 
 
 class U12RiskProfile(UnitBase):
+    u31_eligibility_class = "risk_only"
     unit_id = "u12_risk_profile"
     name = "公司历史与风险背景档案单元"
     cycle = "weekly"

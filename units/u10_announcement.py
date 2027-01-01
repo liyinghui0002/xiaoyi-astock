@@ -23,6 +23,7 @@ def _classify(title: str) -> str:
 
 
 class U10Announcement(UnitBase):
+    u31_eligibility_class = "evidence_only"
     unit_id = "u10_announcement"
     name = "公告/公司事件/政策情报单元"
     cycle = "daily"
