@@ -13,7 +13,8 @@
 | 单元蓝图 | `docs/unit_blueprints/U31-cross-unit-resonance.md` 一览表、§5、准入清单 #1、新增 §6.3 | 已同步 |
 | 一览表/记录/接口 | PROGRESS 第一百一十六段、`docs/blueprint.md` 段 115 措辞修正 + 段 116 续节、`docs/deployment.md` 第二十二节、优化报告、云仓摘要 | 已同步 |
 | 大蓝图标记 | PR #525 演进补充稿 §9 新增 **M-14** 索引行（记录与标记，不改红线本体） | 本段同步 |
-| 精确 HEAD CI / 合并 / 注册 / 调度 / 部署 / 生产验收 | 均未由本档案宣称完成 | 待 Owner 决策 / 另段回执 |
+| 精确 HEAD CI | #532 `1a95247a`：freshness SUCCESS；unit-tests / notification-safety 均因同样 3 项基线 fixture 失败（2999 tests / 3 failures）；#525 `c6366839`：freshness SUCCESS | 见 PROGRESS 第一百一十七段 |
+| 合并 / 注册 / 调度 / 部署 / 生产验收 | 均未由本档案宣称完成 | 待 Owner 决策 |
 
 ## 二、困难 × 解决思路 × 解决办法 × 防复发
 

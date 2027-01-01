@@ -1,3 +1,11 @@
+## 2027-01-01｜第一百一十七段：段 116 精确 HEAD CI 回执与并发主线同步收口（`U31_SEG116_EXACT_HEAD_CI_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 116 精确 HEAD** 的 CI 与并发 main 同步结果；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线。
+- **PR #532 精确 HEAD `1a95247a`**（ahead 9 / behind 0、12 files，Draft/Open）：`Compare PR base and head with current main` Run `53062411693` **SUCCESS**（`REPOSITORY_FRESHNESS_AND_STALE_BASE_001`，main `e7a562fd` 为 head 祖先）；`unit-tests` Run `53062411727` 与 `notification-safety` Run `53062411722` 均 **FAILURE**，下载日志确认为 **2999 tests / 3 failures**，失败项为同一批已登记墙钟依赖历史 fixture —— `test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`（见 PR #525 README §10 与 #526/#527 修复候选），**与段 116 的 `ticket_arrival` 到达层及 9 项新增守卫无关，不冒充全绿**。本地 27 项 U31 守卫 OK、全量 2999 tests / 3 failures 与该精确 HEAD 回执一致。
+- **PR #525 精确 HEAD `c6366839`**（4 files，Draft/Open）：`Compare PR base and head with current main` Run `53062238812` **SUCCESS**；此前 `207fdaf5` 的 Run `53061872071` 因 main 并发前移 `83003004` → `e7a562fd`（3 个 `reports: 自动运行产出`）判 `head_behind_base=3` 失败，按祖先判定以 `ort` merge 同步后恢复，失败记录保留不改写成成功。
+- **云仓资料权威回写**：`ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`fb5233e0`**，摘要 `docs/self_learning/2027-01-01-u31-m00-ticket-arrival-redline-guards-summary.md`；候选未合并，不替代主仓权威进度。
+- **状态分层**：只读核查 / M-14 标记 / 到达层代码 / 27 项守卫 / 文档与接口同步 / 云仓摘要 / **精确 HEAD CI（1 SUCCESS / 2 基线 FAILURE）** 已完成；#526/#527 的 3 行 fixture 修复是否复用使 CI 全绿仍为独立 Owner 决策；已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收均未发生，互不冒充。
+
 ## 2027-01-01 08:06 +08｜第一百一十六段：「继续优化推进」M-00 唯一红线代码级可核验落地与口径一致化（`U31_M00_TICKET_ARRIVAL_REDLINE_001`，署名：混元英钊）
 
 - **触发与授权**：Owner 08:06 +08「继续优化推进」断点续传；沿用 07:45 +08 Owner 授权、唯一红线 M-00、M-12 口径一致化、M-13「U31 自动遵循 GPT 设置原始要求」。本轮是**只读核查 + 原型可核验性优化 + 负向守卫 + 记录同步**，不是架构审查、不是 M-03 准入核销、不是综合评分实现。

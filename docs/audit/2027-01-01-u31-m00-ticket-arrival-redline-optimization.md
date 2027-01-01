@@ -41,13 +41,13 @@
 - **入口复跑（同 `7b2ee568` 只读快照）**：`ticket_arrival.state=partial_tickets_received`、`received_declared_prefix_count=11/30`、`review_eligible=False`、缺失 19 前缀 `u05/u08/u10/u11/u12/u14/u15/u16/u17/u18/u20/u21/u22/u23/u24/u25/u26/u27/u30`；`published_output_units=24`、`published_ticket_units=11`、`undeclared_loaded_units=[]`。
 - **输出不变性**：`items` 与段 113 基线**逐字节一致**；`status=matrix_ready`、127 行、46 多单元、45 待审核重合观察行、2 `fund_backed`、14 K 线形态、U26 11 历史共识组均不变 → 到达层纯描述、非门禁、fail-open。
 - **纪律**：11/30 只说明该只读快照中这些前缀没有带 symbol 的票箱行，属 UNKNOWN 观察差集；**不推断**上游单元是否出票、是否故障、是否被阻塞；按 M-00 此快照下二次审核/综合评分的到达条件未满足，原型仍只输出并列证据矩阵。
-- **验收**：`python3 tests/test_u31_resonance_evidence_matrix.py` 27 tests OK；`python3 -m unittest discover -s tests` 2999 tests / 3 failures（同一批已登记墙钟依赖历史 fixture：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`）；`ci/xiaoyi_full_mode_preflight.py --root .` = `pass`、`missing_files=[]`、`missing_rule_markers=[]`；`ci/governance_manifest.py --check` = 29 units / 0 errors / 2 warnings（`SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW`，与 main 基线一致）。 精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
+- **验收**：`python3 tests/test_u31_resonance_evidence_matrix.py` 27 tests OK；`python3 -m unittest discover -s tests` 2999 tests / 3 failures（同一批已登记墙钟依赖历史 fixture：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`）；`ci/xiaoyi_full_mode_preflight.py --root .` = `pass`、`missing_files=[]`、`missing_rule_markers=[]`；`ci/governance_manifest.py --check` = 29 units / 0 errors / 2 warnings（`SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW`，与 main 基线一致）。 精确 HEAD `1a95247a` 的 CI 回执见 PROGRESS 第一百一十七段（freshness SUCCESS；unit-tests / notification-safety 均因同样 3 项基线 fixture 失败，2999 tests / 3 failures）；本地验收不冒充 CI。
 
 ## 五、一览表、记录、接口与合并状态同步
 
 | 位置 | 变更 |
 |---|---|
-| `PROGRESS.md` | 新增第一百一十六段（触发、对账、M-14、实测、验证、待决策、状态分层） |
+| `PROGRESS.md` | 新增第一百一十六段（触发、对账、M-14、实测、验证、待决策、状态分层）与第一百一十七段（精确 HEAD CI 回执） |
 | `docs/blueprint.md` | 段 115 续节 M-00 措辞一致化补记；段 113 续节守卫数补注；**新增 §48.5 段 116 续节**（M-14 索引） |
 | `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` | 守卫 27 项、§二 4 个恒值、**新增 §三之一到达层**、§四实测、§六重启条件②、§七验收与本地回执 |
 | `docs/unit_blueprints/U31-cross-unit-resonance.md` | 一览表守卫 27 项、§5 实测、准入清单 #1、**新增 §6.3** |
