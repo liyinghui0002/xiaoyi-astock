@@ -93,6 +93,21 @@ class PublicPoolBoxesTests(unittest.TestCase):
         self.assertNotIn("private_position", candidate)
         self.assertNotIn("private_position", safe)
 
+    def test_reason_type_and_id_are_public_typed_metadata(self):
+        safe = pool.safe_public_payload({
+            "recommend": [{
+                "symbol": "sz000001",
+                "reason": "资金态度持续改善",
+                "reason_type": "capital_flow",
+                "reason_id": "u13:fund-window:2026-12-31",
+                "private_reason_detail": "must-not-publish",
+            }],
+        })
+        row = safe["recommend"][0]
+        self.assertEqual(row["reason_type"], "capital_flow")
+        self.assertEqual(row["reason_id"], "u13:fund-window:2026-12-31")
+        self.assertNotIn("private_reason_detail", row)
+
     def test_public_fact_references_preserve_id_and_version_only(self):
         published = pool.public_boxes({"recommend": [{
             "symbol": "sh600000",

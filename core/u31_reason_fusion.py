@@ -42,12 +42,20 @@ def build_u31_reason_fusion(
         reason = row.get("reason")
         normalized = _normalise_reason(reason)
         state = "observed" if normalized else "missing_or_invalid"
+        reason_type = row.get("reason_type")
+        reason_type_state = row.get("reason_type_state", "not_provided")
+        reason_id = row.get("reason_id")
+        reason_id_state = row.get("reason_id_state", "not_provided")
         preserved_row = {
             "unit_id": unit_id,
             "box": box,
             "stance": stance,
             "reason": reason,
             "reason_state": state,
+            "reason_type": reason_type,
+            "reason_type_state": reason_type_state,
+            "reason_id": reason_id,
+            "reason_id_state": reason_id_state,
         }
         preserved.append(preserved_row)
         if not normalized:
@@ -85,6 +93,44 @@ def build_u31_reason_fusion(
             ),
             "interpretation": "exact_text_duplicate_only_not_semantic_equivalence",
         })
+
+    reason_type_groups_map: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    invalid_reason_type_rows = 0
+    for row in preserved:
+        reason_type = row.get("reason_type")
+        if row.get("reason_type_state") == "invalid":
+            invalid_reason_type_rows += 1
+            continue
+        normalized_type = _normalise_reason(reason_type)
+        if row.get("reason_type_state") == "provided" and normalized_type:
+            reason_type_groups_map[normalized_type].append(row)
+    explicit_reason_type_groups = [
+        {
+            "normalized_reason_type": normalized_type,
+            "unit_ids": sorted({
+                row["unit_id"] for row in matches
+                if isinstance(row.get("unit_id"), str) and row["unit_id"]
+            }),
+            "row_count": len(matches),
+            "distinct_unit_count": len({
+                row["unit_id"] for row in matches
+                if isinstance(row.get("unit_id"), str) and row["unit_id"]
+            }),
+        }
+        for normalized_type, matches in sorted(reason_type_groups_map.items())
+    ]
+    reason_type_diversity_count = len(explicit_reason_type_groups)
+    reason_type_state = (
+        "observed" if reason_type_diversity_count
+        else "invalid_metadata_only" if invalid_reason_type_rows
+        else "not_provided"
+    )
+    reason_type_diversity_state = (
+        "multiple_types_observed_not_verified_complementarity"
+        if reason_type_diversity_count >= 2
+        else "single_type_observed" if reason_type_diversity_count == 1
+        else "not_provided"
+    )
 
     opposition_matches: list[dict[str, Any]] = []
     unclassified_opposing_reasons: list[str] = []
@@ -127,7 +173,15 @@ def build_u31_reason_fusion(
         "exact_opposition_matches": opposition_matches,
         "exact_opposition_match_count": len(opposition_matches),
         "unclassified_opposing_reasons": unclassified_opposing_reasons,
-        "reason_type_state": "not_supplied_by_public_matrix",
+        "reason_type_state": reason_type_state,
+        "reason_type_diversity_state": reason_type_diversity_state,
+        "reason_type_diversity_count": reason_type_diversity_count,
+        "explicit_reason_type_groups": explicit_reason_type_groups,
+        "invalid_reason_type_row_count": invalid_reason_type_rows,
+        "reason_id_state": (
+            "observed" if any(row.get("reason_id_state") == "provided" for row in preserved)
+            else "not_provided"
+        ),
         "semantic_similarity_state": "not_attempted",
         "complementarity_state": "unknown_not_inferred",
         "complementary_groups": [],

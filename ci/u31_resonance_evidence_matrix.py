@@ -1069,12 +1069,32 @@ def build_matrix(outputs_dir: Path,
             name = str(row.get("name") or "").strip()
             if name:
                 group["names"].append(name)
+            reason_type = row.get("reason_type")
+            reason_id = row.get("reason_id")
+            reason_type_valid = (
+                isinstance(reason_type, str) and bool(reason_type.strip())
+                and len(reason_type.strip()) <= 64
+            )
+            reason_id_valid = (
+                isinstance(reason_id, str) and bool(reason_id.strip())
+                and len(reason_id.strip()) <= 128
+            )
             group["evidence"].append({
                 "unit_id": uid,
                 "box": box,
                 "stance": "support" if box in STRONG_BOXES else "observe",
                 "name": row.get("name"),
                 "reason": row.get("reason"),
+                "reason_type": reason_type.strip() if reason_type_valid else None,
+                "reason_type_state": (
+                    "provided" if reason_type_valid
+                    else "not_provided" if reason_type is None else "invalid"
+                ),
+                "reason_id": reason_id.strip() if reason_id_valid else None,
+                "reason_id_state": (
+                    "provided" if reason_id_valid
+                    else "not_provided" if reason_id is None else "invalid"
+                ),
                 "score": row.get("score"),
                 "source_ids": list(row.get("source_ids") or []),
                 "fact_ref": (row.get("evidence") or {}).get("fact_ref")

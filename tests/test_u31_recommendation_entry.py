@@ -18,7 +18,7 @@ from ci.u31_recommendation_entry import (
 )
 
 
-def _write_output(root: Path, unit_id: str, symbol: str = "sz000001") -> Path:
+def _write_output(root: Path, unit_id: str, symbol: str = "sz000001", reason_type: str | None = None) -> Path:
     directory = root / unit_id
     directory.mkdir(parents=True, exist_ok=True)
     doc = {
@@ -33,6 +33,7 @@ def _write_output(root: Path, unit_id: str, symbol: str = "sz000001") -> Path:
                 "name": "测试标的",
                 "reason": "两个独立业务单元分别正式触发",
                 "score": 88,
+                **({"reason_type": reason_type} if reason_type else {}),
             }],
         }),
     }
@@ -106,6 +107,21 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
             for path in self.outputs.rglob("*") if path.is_file()
         }
         self.assertEqual(before, after)
+
+    def test_explicit_reason_type_diversity_is_reported_not_promoted(self):
+        _write_output(self.outputs, "u01_leader", reason_type="capital_flow")
+        _write_output(self.outputs, "u06_demon_radar", reason_type="price_volume")
+        report = build_u31_recommendation_report(self.outputs, "2026-12-31")
+        fusion = report["matrix"]["items"][0]["reason_fusion"]
+        self.assertEqual(fusion["reason_type_diversity_count"], 2)
+        self.assertEqual(
+            fusion["reason_type_diversity_state"],
+            "multiple_types_observed_not_verified_complementarity",
+        )
+        self.assertEqual(fusion["complementarity_state"], "unknown_not_inferred")
+        self.assertEqual(
+            report["candidate_assessment"]["candidates"][0]["formal_unit_count"], 2
+        )
 
     def test_entry_has_no_caller_supplied_registry_manifest_parameter(self):
         parameters = inspect.signature(build_u31_recommendation_report).parameters

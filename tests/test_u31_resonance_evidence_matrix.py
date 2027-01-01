@@ -61,13 +61,13 @@ def _fixture(root: Path, *, date: str = "2026-12-31") -> tuple[Path, Path]:
         "data_date": date, "unit_id": "u01_leader", "payload": {
             "main_lines": ["信息安全"],
             "recommend": [{"symbol": "sz000001", "name": "平安银行", "reason": "主线共振",
-                           "score": 90, "source_ids": ["fact:market_all"],
+                           "score": 90, "reason_type": "capital_flow", "reason_id": "u01:capital:1", "source_ids": ["fact:market_all"],
                            "source_timestamp": "missing",
                            "risks": ["窗口不足"], "invalid_conditions": ["跌破前低"]}]}})
     _write(outputs / "u02_second_leader" / "latest.json", {
         "data_date": date, "unit_id": "u02_second_leader", "payload": {
             "recommend": [{"symbol": "sz000001", "name": "平安银行",
-                           "reason": "梯队补涨", "score": 80,
+                           "reason": "梯队补涨", "score": 80, "reason_type": "price_volume", "reason_id": "u02:price:1",
                            "source_ids": ["fact:market_all"],
                            "evidence": {"fact_ref": {"kind": "market_all",
                                                      "data_date": date,
@@ -1015,6 +1015,15 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
             self.assertIs(ev["does_not_change_upstream"], True)
         for key in ("composite_score", "weighted_sum", "ranking", "vote"):
             self.assertIs(r["governance"][key], False, key)
+
+    def test_explicit_reason_metadata_is_preserved_without_changing_ticket_count(self):
+        r = m.build_matrix(self.outputs, "2026-12-31", self.facts, review_lag_hours=4)
+        item = next(i for i in r["items"] if i["symbol"] == "sz000001")
+        evidence = {row["unit_id"]: row for row in item["unit_evidence"]}
+        self.assertEqual(evidence["u01_leader"]["reason_type"], "capital_flow")
+        self.assertEqual(evidence["u01_leader"]["reason_id"], "u01:capital:1")
+        self.assertEqual(evidence["u02_second_leader"]["reason_type"], "price_volume")
+        self.assertEqual(r["summary"]["formal_ticket_unit_count"], 2)
 
     def test_multiple_units_are_parallel_not_merged(self):
         other = self.root / "u05_view.json"

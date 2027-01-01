@@ -49,6 +49,26 @@ class U31ReasonFusionTests(unittest.TestCase):
         self.assertEqual(result["complementary_groups"], [])
         self.assertEqual(result["reason_type_state"], "not_supplied_by_public_matrix")
 
+    def test_explicit_reason_types_are_grouped_but_not_called_complementary(self):
+        result = build_u31_reason_fusion([
+            {"unit_id": "u01", "box": "recommend", "stance": "support",
+             "reason": "资金持续流入", "reason_type": "Capital_Flow",
+             "reason_type_state": "provided"},
+            {"unit_id": "u06", "box": "recommend", "stance": "support",
+             "reason": "量价齐升", "reason_type": "price_volume",
+             "reason_type_state": "provided"},
+        ])
+        self.assertEqual(result["reason_type_diversity_count"], 2)
+        self.assertEqual(
+            result["reason_type_diversity_state"],
+            "multiple_types_observed_not_verified_complementarity",
+        )
+        self.assertEqual(result["complementarity_state"], "unknown_not_inferred")
+        self.assertEqual(
+            [x["normalized_reason_type"] for x in result["explicit_reason_type_groups"]],
+            ["capital_flow", "price_volume"],
+        )
+
     def test_punctuation_is_preserved_to_avoid_false_duplicate(self):
         result = build_u31_reason_fusion([
             {"unit_id": "u01", "box": "recommend", "stance": "support",
