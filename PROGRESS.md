@@ -1,3 +1,12 @@
+## 2027-01-01｜第一百二十六段：段 125 精确 HEAD CI 全绿回执与决策卡（`API_MCP_CONNECTOR_SYNC_SEG125_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 125 精确 HEAD** 的 CI 全绿、云仓同步件与 Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `85f6f12f`**（Draft/Open、`mergeable=MERGEABLE`、`mergeStateStatus=CLEAN`）：`Compare PR base and head with current main` Run `53074083136` **pass**；`notification-safety` Run `53074083160` **pass**；`unit-tests` Run `53074083130` **pass**——**三项全绿**。本地 46 项 U31 + 16 项 U13 + 16 项 U11 守卫 OK、全量 **3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2，且唯一入口复跑与段 123 基线逐字节一致。**全绿不等于已合并、已注册、已调度、已部署或架构审查通过**。
+- **PR #525 精确 HEAD `8b249007`**（4 files，Draft/Open）：`Compare PR base and head with current main` Run `53074169600` **pass**；四份候选稿已同步 M-19 索引与 O37–O40 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`a1545793`**，含权威件 `API_MCP_CONNECTOR_SYNC_20270101.md` 与摘要 `docs/self_learning/2027-01-01-connected-api-mcp-connector-sync-summary.md`；候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8270872996`，登记段 125 的指令核验、10 个连接器、云仓权威件与凭据安全边界、能力映射边界、三条红线、验收、同步清单与后续可核销清单。
+- **并发 main 前移**：本轮开工 main `3b10c8ea` 之后已并发前移至 `8d37f333`（`reports` 自动产出，仅 `reports/notifications/outbox/.worker.lock`）；#532 与 #525 各以 `ort` merge 同步，behind 均回 0，不 rebase、不 force push、不改 PR base。开工基线数值属历史事实，不改写。
+- **状态分层**：只读核查 / 云仓清单 / 云仓摘要 / 主仓进度与大蓝图 / 契约与 deployment / 学习箱与报告 / PR #525 索引 / 决策卡评论 / **精确 HEAD CI 全绿（3 pass）** 已完成；已合并 / 四方接线执行 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收以及**用任一连接器做只读核查或事实入池**均未发生，互不冒充。双负向：`status=connected` 不等于已实测调用或已被接线，能力映射不等于权威数据已具备或评分已启用，CI 全绿不等于已合并或架构审查通过。
+
 ## 2027-01-01 10:07 +08｜第一百二十五段：刚连接的 API / MCP 连接器同步到云仓（`API_MCP_CONNECTOR_SYNC_20270101` / M-19，署名：混元英钊）
 
 - **触发与授权**：Owner 10:07 +08「继续优化推进」「把刚刚连接的API MPC同步到云仓内」；叠加 08:51 +08 全权决定授权、09:34 +08「同步优化升级式升级」与 M-18 通用契约六步纪律。「MPC」按上下文核验为 **MCP（Model Context Protocol）连接器**，「刚刚连接」核验为本会话 09:45–10:07 +08 完成安装且 `status=connected` 的 **10 个金融数据类连接器插件**。本段是**纯资料同步段**，不新增代码、不新增接口、不新增守卫、不改任何 `GOVERNANCE` 恒值、不改红线与口径、不接线/注册/调度/部署。
