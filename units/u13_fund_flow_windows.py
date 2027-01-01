@@ -168,16 +168,7 @@ def aggregate_fund_flow_windows(
         turnover_unit = str(row.get("turnover_amount_unit") or "").strip().upper()
         turnover_unit_evidence = str(row.get("turnover_amount_unit_evidence") or "").strip()
         raw_turnover = row.get("turnover_amount")
-        raw_turnover_candidate = row.get("vendor_extra_f64")
-        turnover_candidate_present = (
-            raw_turnover not in (None, "") or raw_turnover_candidate not in (None, "")
-        )
-        if turnover_candidate_present and raw_turnover in (None, ""):
-            # A raw provider field is not a denominator until its meaning and
-            # unit are independently established.
-            rejected["unverified_turnover_units"] += 1
-            turnover_status = "unit_unverified"
-        elif raw_turnover not in (None, ""):
+        if raw_turnover not in (None, ""):
             if isinstance(raw_turnover, bool):
                 rejected["invalid_turnover_amounts"] += 1
                 turnover_status = "invalid"
