@@ -58,7 +58,7 @@ def build_u31_unit_assessments(
     registry_manifest: dict[str, Any] | None,
     *,
     symbol: str,
-    risk_review_verified: bool = False,
+    trusted_risk_review_verified: bool = False,
     major_risk: bool = False,
     key_counterevidence: bool = False,
 ) -> dict[str, Any]:
@@ -67,7 +67,8 @@ def build_u31_unit_assessments(
     Eligibility is bounded by the supplied registry manifest, the matrix's
     date-qualified loaded outputs, and the formal recommendation box contract.
     Source lineage is intentionally left UNKNOWN: source_refs are not promoted
-    to raw-source lineage without a trusted lineage builder.
+    to raw-source lineage without a trusted lineage builder. The trusted risk
+    verification flag may only come from an independent verifier, never a raw receipt.
     """
     if not isinstance(matrix, dict) or not isinstance(registry_manifest, dict):
         return {
@@ -222,7 +223,7 @@ def build_u31_unit_assessments(
 
     decision = classify_u31_unit_convergence(
         assessments,
-        risk_review_verified=risk_review_verified,
+        risk_review_verified=trusted_risk_review_verified,
         major_risk=major_risk,
         key_counterevidence=key_counterevidence,
     )
@@ -251,30 +252,31 @@ def build_u31_unit_assessments(
 
 
 def _risk_review_receipt(review: Any, data_date: Any) -> tuple[bool, bool, bool, str]:
-    """Check receipt shape/date/evidence references, not reviewer authenticity.
+    """Inspect receipt shape only; never treat self-asserted fields as authentication.
 
-    A schema-valid receipt is not independent proof that its reviewer or
-    referenced evidence is genuine; production review provenance remains open.
+    A structurally valid receipt remains pending until a separate trusted verifier
+    authenticates reviewer identity and resolves every evidence reference.
+    Raw receipt verified/risk claims are not trusted here and cannot promote or veto.
     """
     if not isinstance(review, dict):
         return False, False, False, "missing"
-    if review.get("verified") is not True:
-        return False, False, False, "not_verified"
-    review_id = str(review.get("review_id") or "").strip()
-    reviewer_id = str(review.get("reviewer_id") or "").strip()
+    review_id = review.get("review_id")
+    reviewer_id = review.get("reviewer_id")
     refs = review.get("evidence_refs")
-    valid_refs = (isinstance(refs, list)
-                  and bool(refs)
-                  and all(isinstance(x, str) and x.strip() for x in refs))
-    if (not review_id or not reviewer_id or review.get("data_date") != data_date
-            or not valid_refs):
-        return False, False, False, "invalid_receipt"
-    return (
-        True,
-        review.get("major_risk") is True,
-        review.get("key_counterevidence") is True,
-        "schema_valid_not_independently_authenticated",
+    valid_refs = (
+        isinstance(refs, list)
+        and bool(refs)
+        and len(refs) <= 32
+        and all(isinstance(value, str) and value.strip() and len(value) <= 512 for value in refs)
     )
+    if (
+        not isinstance(review_id, str) or not review_id.strip() or len(review_id) > 128
+        or not isinstance(reviewer_id, str) or not reviewer_id.strip() or len(reviewer_id) > 128
+        or not isinstance(data_date, str) or review.get("data_date") != data_date
+        or not valid_refs
+    ):
+        return False, False, False, "invalid_receipt"
+    return False, False, False, "schema_valid_not_independently_authenticated"
 
 
 def evaluate_u31_matrix_candidates(
@@ -285,8 +287,9 @@ def evaluate_u31_matrix_candidates(
 ) -> dict[str, Any]:
     """Apply the read-only adapter to every symbol in one matrix snapshot.
 
-    risk_reviews is an explicit U31-owned per-symbol risk-review receipt. Missing
-    receipts remain UNKNOWN/pending; this function never infers a clean review.
+    risk_reviews is an explicit U31-owned per-symbol receipt. Shape-valid receipts
+    remain UNKNOWN/pending until a trusted verifier authenticates reviewer identity
+    and resolves evidence_refs; a self-asserted verified field is ignored.
     """
     if not isinstance(matrix, dict) or not isinstance(matrix.get("items"), list):
         return {
@@ -311,7 +314,7 @@ def evaluate_u31_matrix_candidates(
             matrix,
             registry_manifest,
             symbol=symbol,
-            risk_review_verified=review_verified,
+            trusted_risk_review_verified=review_verified,
             major_risk=major_risk,
             key_counterevidence=key_counterevidence,
         )
