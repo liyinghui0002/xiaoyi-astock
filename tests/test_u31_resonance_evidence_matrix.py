@@ -412,7 +412,7 @@ class TicketArrivalObservationGuards(unittest.TestCase):
         self.assertIs(scope["includes_observe_boxes"], False)
         self.assertIs(scope["strong_box_only"], True)
         self.assertIs(scope["observe_boxes_are_separate"], True)
-        self.assertIn("PICK_BOXES", scope["box_naming_source"])
+        self.assertIn("STRONG_BOXES", scope["box_naming_source"])
         r = self.result
         self.assertEqual(r["inputs"]["pick_boxes"], list(m.PICK_BOXES))
         self.assertEqual(r["ticket_arrival"]["ticket_box_scope"]["scope"], scope["scope"])
