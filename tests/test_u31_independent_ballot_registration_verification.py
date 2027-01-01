@@ -15,6 +15,7 @@ import sys
 import tempfile
 import tokenize
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +26,7 @@ if str(_REPO_ROOT / "ci") not in sys.path:
 
 from ci import u31_independent_ballot_registration_verification as v  # noqa: E402
 from ci import u31_resonance_evidence_matrix as m  # noqa: E402
+from ci import governance_manifest as gm  # noqa: E402
 
 SRC = (_REPO_ROOT / "ci" / "u31_independent_ballot_registration_verification.py").read_text(encoding="utf-8")
 CONTRACT = (_REPO_ROOT / "docs" / "U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_CONTRACT.md").read_text(encoding="utf-8")
@@ -216,6 +218,82 @@ class FunctionalGuards(unittest.TestCase):
         self.assertEqual(r["status"], "read_only_verification_ready")
         self.assertEqual(r["inputs"]["matrix_provided"], False)
         self.assertEqual(r["inputs"]["registry_readiness_provided"], False)
+        self.assertEqual(r["inputs"]["registry_readiness_artifact_state"], "not_provided")
+        self.assertEqual(r["inputs"]["authoritative_registry_state"], "verified")
+
+    def test_authoritative_registry_manifest_is_observed_and_u31_is_absent(self):
+        observation = self.r["registration_readiness"]["authoritative_registry_observation"]
+        self.assertEqual(observation["state"], "verified")
+        self.assertEqual(observation["unit_count"], 29)
+        self.assertIs(observation["u31_registered"], False)
+        self.assertEqual(observation["private_unit_ids"], ["u08_position_t"])
+        gates = {g["gate_id"]: g for g in self.r["registration_readiness"]["gates"]}
+        self.assertEqual(gates["G11_registry_entry"]["evidence_state"], "evidence_absent")
+        self.assertEqual(gates["G12_schedule_and_cron"]["evidence_state"], "evidence_absent")
+        self.assertIn("authoritative governance manifest", gates["G11_registry_entry"]["basis"])
+
+    def test_nonempty_external_readiness_document_is_not_registry_proof(self):
+        r = _run(matrix=True, registry=True)
+        self.assertEqual(
+            r["inputs"]["registry_readiness_artifact_state"],
+            "provided_unverified_not_authoritative",
+        )
+        self.assertEqual(
+            r["registration_readiness"]["authoritative_registry_observation"]["state"],
+            "verified",
+        )
+        gate = next(g for g in r["registration_readiness"]["gates"]
+                    if g["gate_id"] == "G11_registry_entry")
+        self.assertEqual(gate["evidence_state"], "evidence_absent")
+
+    def test_unavailable_authoritative_manifest_keeps_registry_gates_unknown(self):
+        unknown = {
+            "state": "unknown", "unit_count": None, "registered_unit_ids": [],
+            "private_unit_ids": [], "u31_registered": None, "u31_scheduled_crons": [],
+            "consistency_error_count": None, "consistency_warning_count": None,
+            "reason": "test_manifest_unavailable",
+        }
+        with patch.object(v, "_authoritative_registry_snapshot", return_value=unknown):
+            r = _run(matrix=True)
+        gates = {g["gate_id"]: g for g in r["registration_readiness"]["gates"]}
+        self.assertEqual(gates["G11_registry_entry"]["evidence_state"], "unknown")
+        self.assertEqual(gates["G12_schedule_and_cron"]["evidence_state"], "unknown")
+
+    def test_duplicate_manifest_unit_ids_fail_closed(self):
+        manifest = gm.build_manifest(_REPO_ROOT)
+        manifest["units"].append(dict(manifest["units"][0]))
+        manifest["unit_count"] += 1
+        with patch.object(gm, "build_manifest", return_value=manifest):
+            observation = v._authoritative_registry_snapshot(_REPO_ROOT)
+        self.assertEqual(observation["state"], "unknown")
+        self.assertEqual(
+            observation["reason"], "authoritative_manifest_unavailable_or_invalid"
+        )
+
+    def test_non_boolean_manifest_privacy_fails_closed(self):
+        manifest = gm.build_manifest(_REPO_ROOT)
+        manifest["units"][0]["private"] = "false"
+        with patch.object(gm, "build_manifest", return_value=manifest):
+            observation = v._authoritative_registry_snapshot(_REPO_ROOT)
+        self.assertEqual(observation["state"], "unknown")
+        self.assertEqual(
+            observation["reason"], "authoritative_manifest_unavailable_or_invalid"
+        )
+
+    def test_registry_presence_is_observed_without_adjudicating_or_mutating(self):
+        present = {
+            "state": "verified", "unit_count": 30, "registered_unit_ids": [v.UNIT_ID],
+            "private_unit_ids": ["u08_position_t"], "u31_registered": True,
+            "u31_scheduled_crons": [], "consistency_error_count": 0,
+            "consistency_warning_count": 0, "reason": "test_manifest_with_u31",
+        }
+        with patch.object(v, "_authoritative_registry_snapshot", return_value=present):
+            r = _run(matrix=True)
+        gates = {g["gate_id"]: g for g in r["registration_readiness"]["gates"]}
+        self.assertEqual(gates["G11_registry_entry"]["evidence_state"], "evidence_observed")
+        self.assertEqual(gates["G12_schedule_and_cron"]["evidence_state"], "evidence_absent")
+        self.assertEqual(r["registration_readiness"]["registration_verdict"], "not_adjudicated")
+        self.assertIs(r["registration_readiness"]["registry_entry_created"], False)
 
     def test_16_double_negative_verification_passed_is_not_registration(self):
         b = self.r["independent_ballot"]
@@ -227,10 +305,6 @@ class FunctionalGuards(unittest.TestCase):
         self.assertIn("证据状态是分类不是准入裁决", "".join(self.r["limitations"]))
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
-
     def test_18_ticket_coverage_rejects_invalid_count_shapes(self):
         for received, declared in ((True, 30), (-1, 30), (10, 0), (31, 30)):
             with self.subTest(received=received, declared=declared):
@@ -239,3 +313,7 @@ if __name__ == "__main__":
                 self.assertEqual(gate["evidence_state"], "unknown")
                 self.assertIn("invalid ticket_arrival count", gate["basis"])
                 self.assertIn("never a gate", gate["basis"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
