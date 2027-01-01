@@ -410,7 +410,9 @@ def evaluate_u31_matrix_candidates_from_authority(
         from ci.governance_manifest import build_manifest
 
         manifest = build_manifest(Path(__file__).resolve().parents[1])
-    except Exception:  # noqa: BLE001 - authority failure must remain UNKNOWN
+    except Exception as exc:  # noqa: BLE001 - authority failure must remain UNKNOWN
+        provenance["manifest_build_error_type"] = type(exc).__name__
+        provenance["manifest_build_error"] = str(exc)[:240]
         return {
             "status": "unknown",
             "reason": "authoritative_manifest_unavailable",
