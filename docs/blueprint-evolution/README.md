@@ -188,3 +188,12 @@ U31的基础特别推荐入口统一为：同一股票至少两个不同、合�
 - 矩阵的`formal_unit_count`只是结构合格强票箱数量，尚未应用角色资格；U31适配器才按治理manifest、角色、日期、私有状态和票箱契约计算最终正式单元数。
 - CI证据：精确代码/测试HEAD `d675a357dc417edb995e3d887bdb12b28cd3baf7` 的Core Run `53089963118`、U28 Run `53089963094`、U27 Run `53089963154`全部SUCCESS，各3162 tests / OK；随后PR #532 HEAD `eea702a6f4322c4a3d47b08e7f9ef5a2badedc57`只追加PROGRESS、自学习、契约与单元蓝图文档，无代码变化。治理manifest artifact `18381481575`回读确认29单元、8个正式资格候选、0个UNKNOWN。Freshness Run `53089963137`失败：main相对PR事件base推进5个自动报告提交，唯一变化文件均为`reports/notifications/outbox/.worker.lock`；未覆盖运行锁、未force-push。PR #535四文件严格bool/四周期分层补丁已复用到#532提交`d675a357...`，#535仍开放但不得重复合并。
 - 详细契约：主候选分支`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` §14、`core/u31_unit_eligibility.py`、`core/u31_public_output_schema.py`、`core/u31_matrix_decision_adapter.py`。本README及本目录仍是候选文档，不替代main权威入口。
+
+
+## U31只读CLI接线推进（2027-01-01）
+
+PR #532候选代码/测试HEAD：`82e2d51b893d189b37226639936a6c98d16af851`。现有矩阵CLI新增显式参数`--evaluate-convergence`；启用后直接调用`ci.governance_manifest.build_manifest()`读取实时注册表/职责资格，再由`core.u31_matrix_decision_adapter.evaluate_u31_matrix_candidates()`生成只读逐标的评估，并写入输出`u31_convergence`字段。无需人工传入静态单元名单或手工manifest；不启动任何业务单元、不触发调度、不写runtime-data、不修改上游。
+
+精确HEAD的Core、U27、U28三组CI均SUCCESS，完整回归各`3164 tests OK`；治理manifest回读`units=29 errors=0 warnings=2`。CLI接线测试使用隔离矩阵夹具，验证两个合格单元输出`special_pending_risk_review`、不生成评分/排名且不修改上游。当前仍为PR #532候选，不代表生产启用。
+
+暂时越过项：风险审核者身份认证、证据引用实际解析、可信raw-source lineage、历史回放/样本外验证均保留UNKNOWN/pending及独立任务，不阻塞矩阵/CLI主链。Freshness仍失败是分支落后main的运行锁快照提交：截至main `b34bb613fac4b11a43eaa8021d99052fdbae1029`，相对PR事件base有11个提交，但比较文件仅`reports/notifications/outbox/.worker.lock`；未覆盖锁、未强推、未合并。

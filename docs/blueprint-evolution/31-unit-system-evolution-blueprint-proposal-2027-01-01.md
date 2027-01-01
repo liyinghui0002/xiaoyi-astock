@@ -381,3 +381,12 @@ U31的“两单元基础特别推荐”不能把“已注册、非私有、出�
 当前实现候选中的`core/u31_recommendation_policy.py`只输出`cycle_tier`（`cycle_insufficient/cycle_support/cycle_enhanced/cycle_top/cycle_vetoed`），并恒定`recommendation_decision=False`；四周期是并行证据质量层，不再产生最终`special`。基础特别推荐唯一由两个不同、合格、正式触发的独立业务/研究单元进入风险核验。
 
 风险、关键反证、风险核验、理由互补、独立事实来源、市场接受度、强资金、技术响应、历史验证均严格要求字面bool；字符串/整数truthiness不通过。详细实现与测试见PR #532候选提交`d675a357dc417edb995e3d887bdb12b28cd3baf7`及U31唯一契约§15。该候选未合并、未生产启用。
+
+
+## U31只读CLI接线推进（2027-01-01）
+
+PR #532候选代码/测试HEAD：`82e2d51b893d189b37226639936a6c98d16af851`。现有矩阵CLI新增显式参数`--evaluate-convergence`；启用后直接调用`ci.governance_manifest.build_manifest()`读取实时注册表/职责资格，再由`core.u31_matrix_decision_adapter.evaluate_u31_matrix_candidates()`生成只读逐标的评估，并写入输出`u31_convergence`字段。无需人工传入静态单元名单或手工manifest；不启动任何业务单元、不触发调度、不写runtime-data、不修改上游。
+
+精确HEAD的Core、U27、U28三组CI均SUCCESS，完整回归各`3164 tests OK`；治理manifest回读`units=29 errors=0 warnings=2`。CLI接线测试使用隔离矩阵夹具，验证两个合格单元输出`special_pending_risk_review`、不生成评分/排名且不修改上游。当前仍为PR #532候选，不代表生产启用。
+
+暂时越过项：风险审核者身份认证、证据引用实际解析、可信raw-source lineage、历史回放/样本外验证均保留UNKNOWN/pending及独立任务，不阻塞矩阵/CLI主链。Freshness仍失败是分支落后main的运行锁快照提交：截至main `b34bb613fac4b11a43eaa8021d99052fdbae1029`，相对PR事件base有11个提交，但比较文件仅`reports/notifications/outbox/.worker.lock`；未覆盖锁、未强推、未合并。
