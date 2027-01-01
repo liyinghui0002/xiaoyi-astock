@@ -84,13 +84,13 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertEqual(r["tier"], "special_pending_risk_review")
         self.assertEqual(r["source_lineage_state"], "unknown_not_inferred")
 
-    def test_verified_negative_risk_review_emits_base_special(self):
+    def test_build_adapter_rejects_self_asserted_verified_boolean(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
-        r = build_u31_unit_assessments(
-            m, registry("u01_leader", "u06_demon_radar"),
-            symbol="sz000001", risk_review_verified=True,
-        )
-        self.assertEqual(r["tier"], "special")
+        with self.assertRaises(TypeError):
+            build_u31_unit_assessments(
+                m, registry("u01_leader", "u06_demon_radar"),
+                symbol="sz000001", risk_review_verified=True,
+            )
 
     def test_missing_public_output_contract_cannot_create_formal_ticket(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
@@ -249,14 +249,13 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         )
         self.assertEqual(r["reason"], "symbol_not_in_matrix")
 
-    def test_material_risk_vetoes_only_u31_output(self):
+    def test_build_adapter_rejects_self_asserted_material_risk_boolean(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
-        r = build_u31_unit_assessments(
-            m, registry("u01_leader", "u06_demon_radar"),
-            symbol="sz000001", risk_review_verified=True, major_risk=True,
-        )
-        self.assertEqual(r["tier"], "not_recommended")
-        self.assertFalse(r["upstream_modified"])
+        with self.assertRaises(TypeError):
+            build_u31_unit_assessments(
+                m, registry("u01_leader", "u06_demon_radar"),
+                symbol="sz000001", risk_review_verified=True, major_risk=True,
+            )
 
     def test_same_unit_multiple_boxes_count_once(self):
         m = matrix([
