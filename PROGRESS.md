@@ -3941,3 +3941,27 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 尚未完成风险回执审核者身份认证及引用证据实际读取；raw-source lineage可信构建、理由语义互补/冲突融合、四周期4×25解释/增强层、历史回放/样本外、隔离负测和架构审查仍待完成。
 - U31未注册、未调度、未部署、未生产运行/验收；main未改变，所有PR未合并。
 - 下一步优先：接通权威manifest到唯一矩阵CLI（只读、无副作用），端到端验证实际输出身份/日期/公开schema；再做风险回执身份与证据读取、raw-source lineage；最后进行历史验证与架构审查。
+
+
+## U31四周期并行证据层与严格布尔治理（2027-01-01）
+
+### 复用既有并行修复，避免重复开发
+- 回读PR #535的四文件独立补丁后，确认它解决两个真实问题：四周期策略不应返回最终`special`；风险/市场接受度/技术响应等标志不能用字符串/整数truthiness冒充布尔核验。
+- 将PR #535已有实现复用到PR #532，不另造第二套策略；提交：`d675a357dc417edb995e3d887bdb12b28cd3baf7`。
+- `core/u31_recommendation_policy.py`现在只输出`cycle_tier`（cycle_insufficient/support/enhanced/top/vetoed），恒定`recommendation_decision=False`；四周期是并行证据质量层，不再输出最终特别推荐层级。
+- `core/u31_unit_convergence_policy.py`现在严格校验风险/增强标志为字面bool；非法值转UNKNOWN/不升级；隐私字段必须严格为`False`；同一单元重复票只计一次，并披露重复行及理由/lineage冲突。
+- 测试夹具把正式触发示例从U05（context_only）改为U03（independent_business）；U05只保留观察用途，避免文档/测试示例与角色治理冲突。
+- PR #535的代码已被PR #532候选分支复用，但PR #535仍Draft/Open、未合并；为避免重复合并，不得再把#535作为独立功能重复合入，是否关闭/保留由Owner决定。
+
+### 精确HEAD验收
+- 代码/测试精确HEAD：`d675a357dc417edb995e3d887bdb12b28cd3baf7`。
+- Core/receipt Run `53089963118` / Job `164398987815`：SUCCESS，**3162 tests OK**。
+- U28 Run `53089963094` / Job `164398988007`：SUCCESS，**3162 tests OK**；治理manifest命令仍输出29 units、0 errors、2 warnings。
+- U27 Run `53089963154` / Job `164398988149`：SUCCESS，**3162 tests OK**。
+- 随后PR #532 HEAD `ad21d13ff772c409eecb5fdcc94f22b5eb6dc939`只追加四周期分层契约/单元蓝图文档，无代码测试变化。
+- Freshness Run `53089963137` / Job `164398988223`：FAIL；仍是PR事件base落后main，main新增5个自动报告提交，唯一变化文件`reports/notifications/outbox/.worker.lock`。未覆盖锁、未force-push、未合并main。
+
+### 当前总边界
+- 已完成候选层：U01–U29职责角色元数据、权威manifest角色派生、公开正/负票行结构schema、矩阵与适配器正式票准入、严格bool与重复票冲突披露、四周期并行证据层。
+- 未完成：权威manifest尚未由U31唯一矩阵CLI直接构建；风险回执reviewer身份/证据实际读取、raw-source lineage、理由互补/冲突语义映射、4×25真实评分、历史回放/样本外、隔离负测与架构审查。
+- PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生产运行/验收。

@@ -126,3 +126,26 @@
 - PR #532精确HEAD`064cfba77e72dabfcbb24650dccf35a0c776ad36`：U28 Run`53089055796`、U27 Run`53089055822`、Core Run`53089055793`全部SUCCESS，各3157 tests OK。
 - manifest artifact`18381481575`回读：29个单元，正式资格候选8个，unknown 0；U05 context_only、U13 evidence_only、U08 private、U28 independent_research符合预期；2个warning为既有U01/U03 cron映射告警。
 - 代码仍是候选适配层：manifest尚未从唯一矩阵CLI直接构建；风险回执身份/证据内容未认证；raw-source lineage未建立；未注册、未调度、未部署、未生产验收。
+
+
+## 八、四周期证据层与最终推荐决策分离；严格布尔与重复票治理（2027-01-01）
+
+### 复用与修正规则
+- 回读PR #535的4文件补丁，确认已有实现可直接复用；将其逻辑复用到PR #532，不再重写一套策略。PR #535仍未合并，且基于旧#532 HEAD；避免将同一功能重复合并。
+- 四周期策略只能描述证据质量：`cycle_tier`取`cycle_insufficient/cycle_support/cycle_enhanced/cycle_top/cycle_vetoed`，并恒定`recommendation_decision=False`。基础特别推荐唯一由不同合格业务/研究单元正式触发的共振决策负责；不要求先满足2/4周期。
+- 风险、关键反证、风险核验完成、理由互补、事实来源独立、市场接受度、强资金、技术响应、历史验证均必须是字面bool；`"false"`、`"true"`、整数`1`不能通过。
+- 隐私状态必须严格为`private_data_present is False`；缺失、None、字符串或True均拒绝。
+- 同一单元多个票箱/理由只计一个单元；重复行必须披露；若同一单元的理由类型或raw-source lineage冲突，单独记录冲突，不虚增票数。
+- 测试样例中U05是`context_only`，不能再作为正式业务单元示例；正式两票示例改用U06+U03等确实有独立业务职责的单元。
+
+### 实现与验收
+- 复用PR #535的`core/u31_recommendation_policy.py`、`core/u31_unit_convergence_policy.py`及对应测试，进入PR #532提交`d675a357dc417edb995e3d887bdb12b28cd3baf7`。
+- 四周期层不再产生最终special；单元共振层严格bool、隐私fail-closed、重复行披露。
+- 精确HEAD `d675a357dc417edb995e3d887bdb12b28cd3baf7`：Core Run`53089963118` / Job`164398987815`、U28 Run`53089963094` / Job`164398988007`、U27 Run`53089963154` / Job`164398988149`均SUCCESS，各`3162 tests OK`。
+- 后续HEAD `ad21d13ff772c409eecb5fdcc94f22b5eb6dc939`仅文档更新；代码未再改变。
+
+### 预防
+- 不能把周期证据层级和单元共振决策层级共用一个`tier=special`字段；必须使用`cycle_tier`并显式`recommendation_decision=False`。
+- 任何布尔输入都不得直接`if value`或`bool(value)`接受外部值；必须严格类型验证，未知/非法输入保持UNKNOWN。
+- 正式触发测试夹具必须遵循权威角色表；不能用U05上下文票模拟独立业务票。
+- 复制/吸收并行PR前，先核对精确diff和测试；已复用的PR不得再次独立合并造成重复实现。
