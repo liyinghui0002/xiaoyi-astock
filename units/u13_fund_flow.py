@@ -437,6 +437,7 @@ def _validated_price_vs_vwap(price: Any, cum_amount: Any, cum_volume: Any,
 
 
 class U13FundFlow(UnitBase):
+    u31_eligibility_class = "evidence_only"
     unit_id = "u13_fund_flow"
     name = "资金行为与市场资金数据单元"
     cycle = "intraday"

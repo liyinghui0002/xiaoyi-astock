@@ -8,6 +8,7 @@ from core.unit import UnitBase
 
 
 class U11ThemeSentiment(UnitBase):
+    u31_eligibility_class = "context_only"
     unit_id = "u11_theme_sentiment"
     name = "题材/产业链/社会舆情情报单元"
     cycle = "intraday"
