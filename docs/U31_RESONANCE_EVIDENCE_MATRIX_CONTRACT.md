@@ -59,7 +59,7 @@ python ci/u31_resonance_evidence_matrix.py \
 | `strong_box_contrast_is_arrival_count` | `False` | M-15：强票箱口径敏感性对照不计入到达计数、不改 `review_eligible` |
 | `fusion_views_are_gate` | `False` | M-18：任意单元融合视图不得成为 U31 前置门槛 |
 | `fusion_views_do_not_change_attitude` / `fusion_views_do_not_change_upstream` | `True` | M-18：只在每行并列追加描述性证据，不改主判定、不改任何上游单元选票 |
-| `fusion_view_scope` | `u01_u30_any_unit_on_u31_need`（当前原型兼容范围） | 当前融合视图实现仍有U01–U30范围约束；最终输入目标动态发现全部合格独立业务单元，含未来U32+，需在后续实现中升级 |
+| `fusion_view_scope` | `any_registered_public_unit_on_u31_need`（当前原型兼容范围） | 当前融合视图实现仍有U01–U30范围约束；最终输入目标动态发现全部合格独立业务单元，以及未来新增且经权威注册/资格审核的单元（不预设编号），需在后续实现中升级 |
 
 静态守卫断言源码可执行 token 中不存在 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` / 按分数排序等，且不存在 `requests.get` / `datetime.now` / `now_sh` / `subprocess` / `GITHUB_TOKEN` / `run_group` / `dispatch_workflow`。
 
@@ -105,9 +105,9 @@ python ci/u31_resonance_evidence_matrix.py \
 
 ### 三之二、任意单元融合视图通用消费层（段 123，M-18，署名：混元英钊）
 
-Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」：段 121 的「资金小单元」只是**举例**，按单元自身设定做只读全盘融合 → U31 可选只读消费 → 非门禁的模式在当前原型中泛化到 U01–U30；最终目标动态发现全部合格独立业务单元，未来U32+自动纳入。统一纪律与信封见 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；三条红线（M-00 / M-13 / 各原小单元自身红线与总框架红线）不变。
+Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」：段 121 的「资金小单元」只是**举例**，按单元自身设定做只读全盘融合 → U31 可选只读消费 → 非门禁的模式在当前原型中泛化到 U01–U30；最终目标动态发现全部合格独立业务单元，未来新增且经权威注册/资格审核的单元动态发现（不预设编号）。统一纪律与信封见 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；三条红线（M-00 / M-13 / 各原小单元自身红线与总框架红线）不变。
 
-顶层 `fusion_views` 只读层：`state`（`not_provided` / `no_observed_views` / `parallel_evidence_attached`）、`view_kind=cross_unit_fusion_view`、`scope=u01_u30_any_unit_on_u31_need`、`declaration_basis=owner_2027_01_01_generalization_any_unit_m18`、`unit_prefix_roster`＝30 个声明性前缀（不是注册名单）、`views`（逐视图 `unit_prefix` / `path` / `state` / `rule_id` / `items` / `matched_symbols`）、`matched_item_rows`，恒 `fusion_views_are_gate=False` / `fusion_views_do_not_change_attitude=True` / `fusion_views_do_not_change_upstream=True` / `fusion_views_do_not_change_ticket_arrival=True` / `fusion_views_are_not_u31_prerequisite=True` / `no_wait` / `no_chase` / `no_padding` / `no_blocking`=`True`。
+顶层 `fusion_views` 只读层：`state`（`not_provided` / `no_observed_views` / `parallel_evidence_attached`）、`view_kind=cross_unit_fusion_view`、`scope=any_registered_public_unit_on_u31_need`、`declaration_basis=owner_2027_01_01_generalization_any_unit_m18`、`unit_prefix_roster`＝30 个声明性前缀（不是注册名单）、`views`（逐视图 `unit_prefix` / `path` / `state` / `rule_id` / `items` / `matched_symbols`）、`matched_item_rows`，恒 `fusion_views_are_gate=False` / `fusion_views_do_not_change_attitude=True` / `fusion_views_do_not_change_upstream=True` / `fusion_views_do_not_change_ticket_arrival=True` / `fusion_views_are_not_u31_prerequisite=True` / `no_wait` / `no_chase` / `no_padding` / `no_blocking`=`True`。
 
 信封校验 `_view_redline_ok()` 恒要求 `governance` 的 `composite_score` / `weighted_sum` / `ranking` / `vote` / `writes_upstream` / `writes_runtime` / `pit_eligible_claim` / `registry_entry_created` / `scheduled` / `deployed`=`False`，`non_gate` / `fail_open` / `not_a_u31_prerequisite`=`True`，`adjudication=none`、`ordering=symbol_lexicographic_stable_not_ranking`，且至少一个 `modifies_*_selection` 键为 `False`（兼容 U13 的 `modifies_u13_selection` 与 U11 的 `modifies_upstream_selection`）。不满足一律 bounded `redline_violation_rejected`，不抛异常、不凑数、不改矩阵状态。
 
@@ -194,7 +194,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 完整设计记录：docs/audit/2027-01-01-u31-final-special-recommendation-architecture-resolution.md。
 
 ### 7.1 动态全单元范围
-- 输入为全部已注册、具有独立业务职责且发布合格公开输出的单元；未来 U32+ 自动纳入，不得依赖硬编码 U01–U30 前缀。
+- 输入为全部已注册、具有独立业务职责且发布合格公开输出的单元；未来新增且经权威注册/资格审核的单元动态发现（不预设编号），不得依赖硬编码 U01–U30 前缀。
 - 排除 U31 自身、纯治理/工具组件、未发布输出；输出缺失只记录 UNKNOWN，不等待、不催办、不阻塞。
 - 观察条目（watch/pending/early_watch）不得冒充正式推荐票；输出到达、观察到达、正式推荐票到达分别计量。
 
@@ -240,7 +240,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 ### 7.5 当前实现与准入状态
 - 当前代码仍是无综合分的只读证据矩阵原型；本节是目标架构，不代表评分已实现。
 - 代码实施须新增动态发现、票型分层、U08 安全净化、四周期评分、特别推荐门槛和负向守卫。
-- 必须验证未来 U32+ 自动纳入、U08 私有字段绝不进入、观察票不冒充推荐票、UNKNOWN 不虚增分数、来源去重、无上游写入/无阻塞/无回流。
+- 必须验证未来新增且经权威注册/资格审核的单元动态发现（不预设编号）、U08 私有字段绝不进入、观察票不冒充推荐票、UNKNOWN 不虚增分数、来源去重、无上游写入/无阻塞/无回流。
 - 历史回放和样本外验证通过后，才另行申请注册、调度、部署；不自动更改 cron/Runner/Secret/通知/生产运行。
 
 ## 七、统一后的最终目标口径（2027-01-01）
@@ -248,7 +248,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 本节是目标架构的当前权威说明；前文治理恒值中标注“当前原型”的值只描述现有矩阵代码，不限制最终目标。
 
 1. **只读边界**：U31 对上游已发布公开输出和事实只读；不修改任何单元的数据、评分、候选、策略、阈值、票箱、调度或运行状态。
-2. **动态输入范围**：动态发现全部已注册、具有独立业务职责且发布合格公开输出的单元；未来 U32+ 自动纳入。排除 U31 自身、纯治理/工具组件、未发布/不合格输出。缺失输出记 UNKNOWN，不等待票齐、不催办、不阻塞任何单元。当前原型固定前缀/融合视图的范围限制属于待升级缺口，不得描述成最终架构限制。
+2. **动态输入范围**：动态发现全部已注册、具有独立业务职责且发布合格公开输出的单元；未来新增且经权威注册/资格审核的单元动态发现（不预设编号）。排除 U31 自身、纯治理/工具组件、未发布/不合格输出。缺失输出记 UNKNOWN，不等待票齐、不催办、不阻塞任何单元。通用融合视图的动态发现已实现为候选代码；M-00固定观察范围仍是独立契约。
 3. **矩阵保留**：现有只读真值矩阵是 U31 的事实基础，保留原始票、理由、评分、来源、时间、风险和反对意见；不另建重复矩阵。
 4. **U31 独立审核**：在矩阵之上核验来源真实性与独立性、同源重复、事实冲突、政策、产业、资金、消息、市场接受度、价格曲线、技术形态、风险和失效条件。
 5. **U31 自身评分与推荐层级**：宏观政策、产业景气、资金流动、市场技术四周期各 25 分，作为并行解释/评分支线；基础特别推荐入口是同一股票被至少两个不同、合格、独立业务职责单元以正式推荐票触发，不要求两个理由属于不同周期、不要求四周期齐全，也不要求底层事实来源不同。3 个及以上正式单元仅构成强化候选，仍须理由互补、市场接受度、事实质量及资金/价格响应支持；最高层还须更充分的资金认可、技术响应、风险验证和历史回放/样本外验证。周期覆盖度和分项分数独立披露，不能单独替代单元共振入口或自动决定推荐等级。资金明确强负向、重大风险或关键反证可否决/降级；UNKNOWN 须披露，不填零、不缩小分母虚增总分。综合分、排序和特别推荐只属于 U31 自身输出，不覆盖上游评分/选票；验证前标记 `experimental/unvalidated`。
@@ -274,7 +274,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 6. **观察票不计正式触发**：watch/pending/early_watch 等仍可作为观察背景，不能补足两个正式单元触发。
 7. **风险否决属于U31自身输出**：重大风险、关键反证、标的错配、证据过期可使U31降级/否决，但绝不删除或修改上游原始票。
 8. **层级递进**：2个合格单元正式触发进入基础层；3个及以上单元仅是升级候选，仍须理由互补、市场接受度、资金/事实质量等增强条件；最高层还须强资金、技术响应、风险审查和历史回放/样本外验证。不能按单元数量机械升级。
-9. **动态范围和隐私**：从权威注册表发现全部合格独立业务单元及未来U32+；U31自身、治理工具组件排除；U08私有数据不读取，仅可用明确公开白名单净化的最小公共回执。
+9. **动态范围和隐私**：从权威注册表发现全部合格独立业务单元及未来新增且经权威注册/资格审核的单元；U31自身、治理工具组件排除；U08私有数据不读取，仅可用明确公开白名单净化的最小公共回执。
 10. **状态**：架构候选已补充；新增纯函数单元共振策略与测试已写入PR #532分支，尚未接入矩阵真实输入/输出，尚未获得本轮精确HEAD CI回执。不得宣称实际运行能力完成。
 
 详细架构见 docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md。
@@ -286,7 +286,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 新增 formal_unit_count / formal_unit_ids / observation_only_units：正式数只从 STRONG_BOXES（recommend/candidate/confirmed/active）计算，观察单元单独保留。
 - resonance_candidate_symbols 的基础交集观察改为要求 formal_unit_count >= 2，避免一个正式单元 + 一个 watch 单元被误识别为正式多单元共振。
 - 新增回归场景：U01正式推荐 + U03仅watch，移除其他正式/反对单元后，formal_unit_count=1、候选为空。
-- 这只是矩阵原型的正式票/观察票计数纠偏；它仍未完成权威注册资格校验、动态U32+发现、跨单元理由语义融合、真实来源lineage构建，也未把 unit-convergence 纯函数接入矩阵。
+- 这只是矩阵原型的正式票/观察票计数纠偏；它仍未完成权威注册资格校验、未来新增合格单元动态发现（不预设编号）、跨单元理由语义融合、真实来源lineage构建，也未把 unit-convergence 纯函数接入矩阵。
 - 既有四周期纯函数保留为周期支线；新 unit-convergence 纯函数是跨单元入口。二者职责不同，后续由编排层分别调用，不能继续把“四周期两个周期”当作唯一基础入口。
 
 
@@ -303,7 +303,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - **四周期**：宏观政策、产业景气、资金流动、市场技术各25分，作为并行解释、评分、风险和强化层支线；不能成为基础特别推荐唯一入口。周期UNKNOWN不补零、不缩小分母虚增总分。
 - **升级层级**：2个合格单元正式触发＝基础特别推荐；3个及以上只构成强化候选，必须另有理由互补、市场接受度、事实质量/资金响应支持；最高层还须资金认可、技术响应、风险验证及历史回放/样本外验证。验证前标experimental/unvalidated，不按数量机械升级。
 - **U31独有产物**：逐单元原始理由保真、重复理由去重、互补理由组、冲突理由组、共享/独立事实图谱、反证与失效条件、四周期状态、风险审查、综合解释与自己的分级/排序。U31不是把票数相加，也不复制任何小单元策略。
-- **边界**：仅形成U31自己的下游输出；不写回、不覆盖、不命令、不门禁、不阻塞、不回流上游。动态发现未来U32+合格单元；U08私有数据不读取。
+- **边界**：仅形成U31自己的下游输出；不写回、不覆盖、不命令、不门禁、不阻塞、不回流上游。动态发现未来新增且经权威注册/资格审核的单元合格单元；U08私有数据不读取。
 - **实施状态**：纯函数与矩阵正式票计数纠偏已有候选实现；真实schema归一化、注册资格发现、理由融合引擎、lineage builder、决策编排和历史验证仍待完成；U31仍未注册、调度、部署或生产验收。
 
 本节与旧“两个周期是基础特别推荐入口”的表述冲突时，以本节和 docs/blueprint.md §48.7 为准。
@@ -320,7 +320,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 ## 注册清单驱动的矩阵决策适配层（候选实现，2027-01-01）
 
-新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来U32+自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
+新增唯一只读入口 `ci/u31_recommendation_entry.py`，由入口内部构建矩阵和新鲜权威manifest；调用方不能提供治理清单，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来新增且经权威注册/资格审核的单元自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
 
 边界必须明确：
 - raw-source lineage仍为UNKNOWN；matrix source_refs不能冒充raw-source lineage，独立事实来源不虚增。
@@ -333,7 +333,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 - `ci/u31_resonance_evidence_matrix.py::load_outputs` 现在要求输出根目录、单元目录和 `latest.json` 为真实非符号链接路径；拒绝越界路径、非直接子文件、缺失/非法 JSON `unit_id`，并要求目录名与 JSON 内部 `unit_id` 完全一致。
 - 私有单元排除复用 `ci.snapshot.EXCLUDE_UNITS`，并保留 U08 静态保护；无法读取或校验该排除清单时 fail-closed，不加载任何公开输出。符号链接别名不会绕过U08排除。
-- 决策适配层要求注册清单对应行的 `private` 必须是字面布尔 `False`；缺失、字符串或其他类型一律按 UNKNOWN 拒绝。未注册ID仍由适配层拒绝；未来U32+通过新鲜权威注册清单动态识别，不写死U01–U30。
+- 决策适配层要求注册清单对应行的 `private` 必须是字面布尔 `False`；缺失、字符串或其他类型一律按 UNKNOWN 拒绝。未注册ID仍由适配层拒绝；未来新增且经权威注册/资格审核的单元通过新鲜权威注册清单动态识别，不写死U01–U30。
 - **未完成边界**：适配层仍接收调用方传入的manifest，尚未在唯一矩阵CLI接入 `ci.governance_manifest.build_manifest()`；注册成员是否属于独立业务职责、公开输出契约是否合格，仍须P0-02权威分类与schema验证，不能把“注册且非私有”直接等同“合格业务单元”。风险回执身份认证、实际证据读取、lineage builder和生产接线仍未完成。
 
 
@@ -344,7 +344,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 资格词汇由 `core/u31_unit_eligibility.py` 统一定义；`ci.governance_manifest.build_manifest()` 动态遍历 `registry.UNITS`，读取每个类的角色并派生 `u31_formal_ticket_eligible`。不另建U01–U30静态ID白名单。
 - 只有 `independent_business` 与 `independent_research` 两类可成为正式票来源；仍须实际输出落在 `STRONG_BOXES` 且 `stance=support`、日期合格、身份一致、非私有。角色合格不等于该单元当前一定有正式票。
 - `context_only/evidence_only/risk_only/data_only/support_only/observation_only/verification_only/private/unknown`均不得增加正式单元计数；观察/事实/风险/工具输出仍可作为U31自己的上下文或负向证据，前提是公开输出与标的映射合格。
-- 缺失/非法角色、私有状态未知、角色与私有清单不一致均fail-closed；未来U32+默认继承 `unknown`，必须在自身类元数据显式声明合格角色，才可被权威manifest动态纳入。
+- 缺失/非法角色、私有状态未知、角色与私有清单不一致均fail-closed；未来新增且经权威注册/资格审核的单元默认继承 `unknown`，必须在自身类元数据显式声明合格角色，才可被权威manifest动态纳入。
 
 ### 14.2 当前U01–U29职责分类（按现有类职责与实际输出箱核验）
 | 资格类别 | 单元 | 当前解释 |
