@@ -21,13 +21,17 @@ def registry(*unit_ids: str, roles: dict[str, str] | None = None) -> dict:
             "unit_id": uid,
             "name": uid,
             "private": private,
+            "scheduled_crons": [],
             **derive_u31_eligibility(role, private),
         })
+    private_ids = sorted(row["unit_id"] for row in units if row["private"] is True)
     return {
         "schema_version": 1,
         "purpose": "read_only_registration_and_schedule_observation",
         "u31_eligibility_schema_version": 1,
-        "consistency": {"ok": True},
+        "source_files": ["registry.py", "ci/run_group.py", "ci/snapshot.py"],
+        "snapshot_policy": {"excluded_units": private_ids},
+        "consistency": {"ok": True, "error_count": 0, "warning_count": 0},
         "unit_count": len(units),
         "units": units,
     }
@@ -168,22 +172,18 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         manifest = registry("u01_leader", "u06_demon_radar")
         del manifest["units"][1]["private"]
         r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
-        self.assertEqual(r["formal_unit_count"], 1)
-        self.assertIn(
-            "registry_privacy_state_unknown",
-            [row["reason"] for row in r["rejected_rows"]],
-        )
+        self.assertEqual(r["status"], "unknown")
+        self.assertEqual(r["reason"], "manifest_privacy_state_invalid")
+        self.assertEqual(r["formal_unit_count"], 0)
 
     def test_non_boolean_registry_privacy_state_is_not_treated_as_public(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         manifest = registry("u01_leader", "u06_demon_radar")
         manifest["units"][1]["private"] = "false"
         r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
-        self.assertEqual(r["formal_unit_count"], 1)
-        self.assertIn(
-            "registry_privacy_state_unknown",
-            [row["reason"] for row in r["rejected_rows"]],
-        )
+        self.assertEqual(r["status"], "unknown")
+        self.assertEqual(r["reason"], "manifest_privacy_state_invalid")
+        self.assertEqual(r["formal_unit_count"], 0)
 
     def test_unknown_manifest_fails_open(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
@@ -191,7 +191,9 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
             "schema_version": 1,
             "purpose": "read_only_registration_and_schedule_observation",
             "u31_eligibility_schema_version": 1,
-            "consistency": {"ok": True},
+            "consistency": {"ok": True, "error_count": 0},
+            "source_files": ["registry.py", "ci/run_group.py", "ci/snapshot.py"],
+            "snapshot_policy": {"excluded_units": []},
             "unit_count": 1,
             "units": [],
         }, symbol="sz000001")
