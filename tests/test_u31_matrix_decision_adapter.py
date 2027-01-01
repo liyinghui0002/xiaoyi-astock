@@ -162,7 +162,7 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
             risk_reviews={"sz000001": {"verified": True}},
         )
         self.assertEqual(r["candidates"][0]["tier"], "special_pending_risk_review")
-        self.assertEqual(r["candidates"][0]["risk_review_state"], "invalid")
+        self.assertEqual(r["candidates"][0]["risk_review_state"], "invalid_receipt")
 
     def test_input_is_not_mutated(self):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
