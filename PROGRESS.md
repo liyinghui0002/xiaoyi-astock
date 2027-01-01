@@ -3867,3 +3867,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - U27 notification-safety Run 53081775900 / Job 164372966313：SUCCESS；3104 tests。
 - Freshness Run 53081775899、53081780345：FAIL；PR事件base 1c00bf1c...落后live main b0853781...一个提交，新增提交仅改reports/notifications/outbox/.worker.lock运行锁快照；全仓stale PR审计也观察到37个旧PR。未改运行锁、未强制同步、未force-push。
 - PR #532代码/测试状态为通过；分支基线状态为落后1；仍Draft/未合并。U31未注册/未调度/未部署/未生产验收。
+
+
+## U31风险核验显式状态修正（2027-01-01）
+
+回看单元共振纯函数发现一个默认值歧义：major_risk=False / key_counterevidence=False 若未显式证明风险核验完成，可能把“尚未检查”误当成“确认无风险”。现新增 risk_review_verified：
+- 两个正式合格单元触发但风险核验未完成/UNKNOWN：输出 special_pending_risk_review，保留共振事实，不误报最终特别推荐。
+- 风险核验已完成且无重大风险/关键反证：输出 special。
+- 已确认重大风险/关键反证：U31自身输出 not_recommended。
+风险核验只是负向保护，不要求多凑周期、额外正向信号或全单元票齐。
+新增1项测试，单元共振纯函数测试从11项增至12项；旧HEAD 84e596...上的11项/3102 tests记录仅为历史回执，不覆盖本次风险状态改动。
