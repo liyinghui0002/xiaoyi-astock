@@ -65,5 +65,26 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         self.assertIn("精确HEAD", progress)
 
 
+    def test_current_matrix_contract_supersedes_fixed_four_cycle_scoring(self):
+        matrix = read_repo_text("docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
+        self.assertIn("## 现行规则优先级澄清：动态WHAT维度取代固定4×25", matrix)
+        self.assertIn("旧四周期/25分制仅为兼容历史", matrix)
+        self.assertIn("G04_dynamic_dimension_scoring", matrix)
+        self.assertIn("declared_only_not_implemented", matrix)
+        self.assertNotIn("四周期各25分作为并行解释/评分支线", matrix)
+        self.assertNotIn("四周期分项分数", matrix)
+
+    def test_architecture_marks_four_cycle_scoring_as_legacy_only(self):
+        architecture = read_repo_text("docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md")
+        self.assertIn("## 现行评分口径澄清（2027-01-02）", architecture)
+        self.assertIn("旧四周期只保留兼容映射", architecture)
+        self.assertNotIn("四周期4×25真实评分、理由语义互补", architecture)
+
+    def test_m23_current_gate_states_match_dynamic_dimension_policy(self):
+        contract = read_repo_text("docs/U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_CONTRACT.md")
+        self.assertIn("G03_m00_ticket_arrival | `evidence_observed`", contract)
+        self.assertIn("G04_dynamic_dimension_scoring | `declared_only_not_implemented`", contract)
+        self.assertIn("旧四周期仅兼容映射", contract)
+
 if __name__ == "__main__":
     unittest.main()
