@@ -4153,7 +4153,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 ### 48.5 续节｜U31 M-00 唯一红线代码级可核验落地（段 116，`U31_M00_TICKET_ARRIVAL_REDLINE_001`，署名：混元英钊）
 
-- **触发与授权**：Owner 2027-01-01 08:06 +08「继续优化推进」断点续传；沿用 07:45 +08 Owner 授权与唯一红线 M-00，依据 M-13「U31 自动遵循 GPT 设置原始要求」与 M-12 口径一致化。不新增章号、不改写 §47/§48 既有结论、不替代 main 权威母版；本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步。
+- **触发与授权**：Owner 2027-01-01 08:06 +08「继续优化推进」断点续传；沿用 07:45 +08 Owner 授权与唯一红线 M-00，依据 M-13「U31 自动遵循 GPT 设置原始要求」与 M-12 口径一致化。不新增章号、不改写 §47/§48 既有结论、不替代 main 权威母版；本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步（head `684f621e` → `207fdaf5`，四份文档同步 M-14）。
 - **优化标记 M-14｜M-00 从文档标记到可核验运行时证据**：此前 M-00 只写在演进稿 §9 / 矩阵 §G / README §11 / 契约 / 单元蓝图 / 段 115 续节，代码侧仅 `--review-lag-hours` 元数据，无法核验「是否接到前 30 个小单元已发布推荐票」，也无法负向证明「不等待/催办/阻塞/凑数、不参与自我选票机制」。段 116 在唯一入口新增顶层 `ticket_arrival` 只读层与 9 项负向守卫（18 → 27 项），把红线变成一次性回读可查的证据。
 - **一览表（U31 到达层）**：`DECLARED_TICKET_PREFIXES=u01..u30`（声明性前缀、`registry_based=False`）；票定义＝已发布 `latest.json` 且 `data_date` 匹配并至少一行带 symbol 票箱行；`state` 四态；`review_eligible` 仅全到齐为真但恒 `review_eligible_is_gate=False`/`review_eligible_is_score_trigger=False`/`matrix_emission_independent=True`；`no_wait/no_chase/no_padding/no_blocking=True`；`upstream_vote_mechanism_participation/output_reflow_to_upstream=False`。`GOVERNANCE` 增 `ticket_arrival_is_gate=False`、`ticket_readiness_is_descriptive_only=True`、`upstream_vote_mechanism_participation=False`、`review_eligible_is_score_trigger=False`。
 - **实测（`runtime-data` `7b2ee568`）**：24 单元已发布输出、11 单元带票箱行 → `partial_tickets_received`、`11/30`、`review_eligible=False`、缺 19 前缀；`items` 与段 113 基线逐字节一致（127 行 / 45 待审核重合观察行）。11/30 是 UNKNOWN 观察差集，不推断上游出票状态或故障；按 M-00 此快照下二次审核到达条件未满足，原型仍 fail-open 只输出并列证据矩阵。

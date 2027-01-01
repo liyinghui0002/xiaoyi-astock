@@ -53,7 +53,7 @@
 | 本报告 | `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md` |
 | 自我学习箱 | `docs/self_learning/2027-01-01-u31-m00-ticket-arrival-redline-guards.md`（困难×解决思路×解决办法×防复发） |
 | 云仓 | `ai-cloud-workstation` 摘要同步（候选，不替代主仓权威进度） |
-| PR #525 演进补充稿 | §9 新增 M-14 索引行（记录与标记，不改红线本体） |
+| PR #525 演进补充稿 | §9 新增 M-14 索引行与 O12–O16 已核销优化登记；矩阵 §G、README §11、审计稿 §8 同步；head `684f621e` → **`207fdaf5`**（4 files，Draft/Open，记录与标记，不改红线本体） |
 
 **接口与合并状态**：唯一入口仍为 `ci/u31_resonance_evidence_matrix.py`，唯一契约仍为 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`；本轮**不新增接口**。PR #525 与 #532 均 Draft/Open，未合并、未注册、未调度、未部署；四方接线待办按契约第五节清单维持不变。
 
