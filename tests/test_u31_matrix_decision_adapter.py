@@ -288,6 +288,27 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
                     "invalid_risk_flag_type",
                 )
 
+    def test_literal_true_risk_flags_remain_conservative_u31_vetoes(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        for field in ("major_risk", "key_counterevidence"):
+            with self.subTest(field=field):
+                review = {
+                    "verified": True, "review_id": "u31-risk-veto",
+                    "reviewer_id": "self-asserted-reviewer",
+                    "data_date": "2026-12-31",
+                    "evidence_refs": ["unverified-risk-ref"],
+                    "major_risk": False, "key_counterevidence": False,
+                }
+                review[field] = True
+                r = evaluate_u31_matrix_candidates(
+                    m, registry("u01_leader", "u06_demon_radar"),
+                    risk_reviews={"sz000001": review},
+                )
+                candidate = r["candidates"][0]
+                self.assertEqual(candidate["tier"], "not_recommended")
+                self.assertFalse(candidate["risk_review_verified"])
+                self.assertIn(field, candidate["veto_reasons"])
+
     def test_unproven_risk_receipt_cannot_clear_pending_state(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = evaluate_u31_matrix_candidates(
