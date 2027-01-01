@@ -185,7 +185,7 @@ class FunctionalGuards(unittest.TestCase):
         gate = next(x for x in self.r["registration_readiness"]["gates"]
                     if x["gate_id"] == "G03_m00_ticket_arrival")
         self.assertEqual(gate["evidence_state"], "evidence_observed")
-        self.assertIn("not required", gate["requires"])
+        self.assertIn("不要求所有单元票齐", gate["requires"])
         self.assertIn("never gates", gate["basis"])
 
     def test_13_registration_verdict_not_adjudicated(self):
