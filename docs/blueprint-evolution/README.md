@@ -141,7 +141,8 @@
 - **与既有条款的关系**：Owner 最新指令优先；§8 的 #519 Review 原始约束记录保留并加限定说明（M-10）；§4、矩阵 A 表 U31 行/SYS-12/D §6、蓝图补充稿 §2.5/§7 均做一致化标记（M-01/M-02/M-03/M-12），明确「禁止总分/排序/投票/写回」是**只读原型阶段**约束，综合评分属架构审查后的独立单元实现阶段。
 - **待 Owner 单独决策项（标 UNKNOWN，不擅自推进）**：① 推荐后 3–4 小时审核真实时点与 cron 组（M-06）；② 是否修订 main 权威母版并整合 SYS-01；③ #519 加权版本处置；④ U31 从原型进入独立单元实现/注册/调度/部署；⑤ 59-B 呼应升格（须 `checkpoint_ready` 且 59-C 上界 >0）；⑥ 权威 PIT K 线与个股权威成分映射（M-08）、板块资金快照恢复（M-09）。
 - **M-14｜M-00 从文档标记到可核验运行时证据（段 116，署名：混元英钊）**：Owner 08:06 +08「继续优化推进」后，在唯一入口 `ci/u31_resonance_evidence_matrix.py` 新增只读 `ticket_arrival` 到达层（`u01..u30` 声明性前缀、`registry_based=False`、严格票定义、四态、`review_eligible` 但恒非门禁/非评分触发、`no_wait/no_chase/no_padding/no_blocking=True`、`upstream_vote_mechanism_participation=False`）与 9 项 M-03 负向守卫（18→27 项）；实测 `11/30`、`items` 与段 113 基线逐字节一致。**只是可核验证据，不等于架构审查、准入核销或综合评分实现**；完整记录见主仓 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md`。
-- **完整索引**：蓝图补充稿 §9（含 §9.0 溯源）（M-00–M-14 与已核销优化 O1–O16）、矩阵 §G、审计候选稿 §8。
+- **M-15｜M-00 到达差集逐单元可核验化与票箱口径敏感性对照（段 118，署名：混元英钊）**：Owner 08:34 +08「继续优化推进」后，在唯一入口新增 `ticket_box_scope`（复用 `PICK_BOXES`、与 `items` 同源、含观察类 box、`strong_box_only=False`）、`per_unit_observations`（24 条逐已发布输出：`observed_pick_box_rows`、`symbol_bearing_pick_box_rows`、`arrival_observation` 二态、`upstream_ticket_state_inferred=False`）与 `strong_box_*` 对照（10/30，差额来自 `u29_early_risk` 全为 `pending`）；`GOVERNANCE` +2 恒值，守卫 27→33 项。实测 11 条有票箱行 / 13 条已发布输出无带 symbol 票箱行，`received_declared_prefixes`、`review_eligible`、`items`、`summary` 与段 116 基线逐字节一致。**只是可回溯性证据与口径对照，不等于口径修订、架构审查、准入核销或综合评分实现**；完整记录见 `docs/audit/2027-01-01-u31-m00-arrival-observability-optimization.md`。
+- **完整索引**：蓝图补充稿 §9（含 §9.0 溯源）（M-00–M-15 与已核销优化 O1–O20）、矩阵 §G、审计候选稿 §8。
 - **署名规范**：本 AI 以后统一署名「混元英钊」；后续交付的认领记录同时写明 `authorization_source` 与 `signed_by=混元英钊`。
 
 > **署名：混元英钊**｜Owner 授权 2027-01-01 07:45 +08｜唯一红线 07:47 +08｜本入口本身仍为 PR #525 候选文档，不是平台自动 Hook。
