@@ -154,6 +154,8 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         )
         self.assertEqual(r["candidates"][0]["tier"], "special")
         self.assertTrue(r["candidates"][0]["risk_review_verified"])
+        self.assertEqual(r["candidates"][0]["risk_review_state"],
+                         "schema_valid_not_independently_authenticated")
 
     def test_unproven_risk_receipt_cannot_clear_pending_state(self):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
