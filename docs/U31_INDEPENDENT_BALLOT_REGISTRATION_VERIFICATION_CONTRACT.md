@@ -83,9 +83,23 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 ```bash
 python3 ci/u31_independent_ballot_registration_verification.py --matrix <U31 入口 JSON> \
   --registry <云仓注册准备件 JSON> --format markdown
-python3 tests/test_u31_independent_ballot_registration_verification.py -v   # 17 项
+python3 tests/test_u31_independent_ballot_registration_verification.py -v   # current suite includes authoritative manifest tests
 node --test data_interfaces/*.test.mjs                                      # 云仓
 python3 -m unittest discover -s tests
 python3 ci/xiaoyi_full_mode_preflight.py --root .
 python3 ci/governance_manifest.py --check
 ```
+
+
+## 八、权威注册表与调度快照（2027-01-02补充）
+
+G11/G12不再仅依据治理声明中的 `registry_entry_created` / `scheduled` 布尔值。验证器只读调用 `ci.governance_manifest.build_manifest(root)`，从实际 `registry.py`、`ci/run_group.py`、`ci/snapshot.py` 等权威源构建快照，并核验：
+
+- 单元ID唯一、清单数量与实际注册集合一致；
+- `private` 必须为严格布尔值，私有单元与快照排除策略一致；
+- U31是否存在于真实registry，以及其是否具有真实schedule映射；
+- 源文件集合、manifest schema、consistency错误/警告和角色映射完整性。
+
+权威manifest缺失、读取失败、重复ID、隐私字段类型错误或一致性校验失败时，G11/G12保持 `unknown`，不得回退到调用方声明或外部JSON。传入的 `--registry` readiness文档仅标记为 `provided_unverified_not_authoritative`，不能证明真实注册或调度。
+
+即使权威快照观察到U31已注册，也只记录 `evidence_observed`；不创建/修改registry，不写PLANNED，不添加schedule/cron，不触发部署，不作准入裁决。验证通过、注册存在、调度存在、部署完成、自然运行和生产验收仍是彼此独立的状态。
