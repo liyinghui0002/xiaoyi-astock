@@ -10,6 +10,10 @@ from typing import Any, Iterable
 
 SHANGHAI = timezone(timedelta(hours=8))
 WINDOWS = (3, 5, 10, 20)
+
+# Empty until a provider field definition or independent reconciliation is reviewed.
+# Only this code-level registry may authorize denominator evidence IDs.
+VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS: frozenset[str] = frozenset()
 MOMENTUM_FLAT_BAND = 0.05  # |half-to-half shift| <= 5% of mean |net|/day is flat
 
 
@@ -86,7 +90,6 @@ def aggregate_fund_flow_windows(
     require_collected_by_asof: bool = True,
     windows: tuple[int, ...] = WINDOWS,
     expected_trading_days: Iterable[str] | None = None,
-    verified_turnover_unit_evidence_ids: Iterable[str] = (),
 ) -> dict[str, Any]:
     """Aggregate only complete, timestamp-valid trading-day windows.
 
@@ -97,14 +100,9 @@ def aggregate_fund_flow_windows(
     A window is complete only when every expected exchange trading day is present.
     If the calendar is unavailable, the window stays UNKNOWN rather than using the last N rows.
     turnover_amount is optional; net windows can be complete while turnover ratios remain unknown.
-    Denominator evidence IDs are untrusted unless explicitly supplied by a verified registry;
-    the default empty allowlist keeps every self-asserted evidence string ineligible.
+    Denominator evidence IDs are untrusted unless present in the code-reviewed registry;
+    the default empty registry keeps every self-asserted evidence string ineligible.
     """
-    trusted_turnover_evidence_ids = {
-        evidence_id.strip()
-        for evidence_id in verified_turnover_unit_evidence_ids
-        if isinstance(evidence_id, str) and evidence_id.strip()
-    }
     cutoff = _instant(as_of)
     if cutoff is None:
         raise ValueError("as_of must be an ISO date or timestamp")
@@ -186,7 +184,7 @@ def aggregate_fund_flow_windows(
                     if not math.isfinite(parsed_turnover) or parsed_turnover <= 0:
                         rejected["invalid_turnover_amounts"] += 1
                         turnover_status = "invalid"
-                    elif turnover_unit != "CNY" or turnover_unit_evidence not in trusted_turnover_evidence_ids:
+                    elif turnover_unit != "CNY" or turnover_unit_evidence not in VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS:
                         # The net-flow unit does not prove the denominator unit.
                         # Keep the net-flow window, but never calculate a ratio from
                         # an unverified or incompatible turnover amount.
