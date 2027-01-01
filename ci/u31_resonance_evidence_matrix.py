@@ -78,16 +78,17 @@ TICKET_ARRIVAL_BASE: dict[str, Any] = {
     "registry_based": False,
     "authoritative_unit_roster": False,
     "ticket_definition": ("unit_latest_json_published_with_caller_verified_data_date"
-                          "_and_at_least_one_symbol_bearing_pick_box_row"),
+                          "_and_at_least_one_symbol_bearing_STRONG_BOXES_row"),
     "ticket_box_scope": {
-        "scope": "published_latest_json_pick_box_rows_with_symbol",
-        "box_naming_source": "ci/u31_resonance_evidence_matrix.py PICK_BOXES",
+        "scope": "published_latest_json_formal_recommendation_boxes_with_symbol",
+        "box_naming_source": "ci/u31_resonance_evidence_matrix.py STRONG_BOXES",
         "same_source_as_evidence_matrix": True,
-        "includes_observe_boxes": True,
-        "strong_box_only": False,
-        "note": ("票箱行口径复用 PICK_BOXES（含 watch / pending / early_watch 观察类），"
-                 "与证据矩阵 items 同源；带 symbol 的观察类票箱行计为「已发布票箱行」，"
-                 "不是对推荐强度或上游出票状态的判定，不写入 registry / 调度"),
+        "includes_observe_boxes": False,
+        "strong_box_only": True,
+        "observe_boxes_are_separate": True,
+        "note": ("正式推荐票只统计 STRONG_BOXES（recommend/candidate/confirmed/active）；"
+                 "watch/pending/early_watch 仅计入观察证据，不计正式票；"
+                 "所有计数均只读、描述性，不写入 registry / 调度"),
     },
     "per_unit_observations": [],
     "observation_is_upstream_ticket_status_claim": False,
@@ -269,7 +270,7 @@ def _ticket_arrival(documents: list[dict[str, Any]],
     ticket_units = sorted({
         doc["unit_id"] for doc in documents
         if any(str(row.get("symbol") or "").strip()
-               for _box, row in _items(doc["payload"], PICK_BOXES))
+               for _box, row in _items(doc["payload"], tuple(sorted(STRONG_BOXES))))
     })
     # M-15: make the 11/30 aggregate traceable to each published output file.
     # Descriptive only: box row counts, symbol-bearing counts and an
@@ -285,6 +286,12 @@ def _ticket_arrival(documents: list[dict[str, Any]],
             box_counts[box] = box_counts.get(box, 0) + 1
         symbol_rows = sum(1 for _box, row in rows
                           if str(row.get("symbol") or "").strip())
+        formal_rows = sum(1 for _box, row in
+                          _items(doc["payload"], tuple(sorted(STRONG_BOXES)))
+                          if str(row.get("symbol") or "").strip())
+        observe_rows = sum(1 for box, row in rows
+                           if box not in STRONG_BOXES
+                           and str(row.get("symbol") or "").strip())
         prefix = uid.split("_", 1)[0]
         observations.append({
             "unit_id": uid,
@@ -292,9 +299,12 @@ def _ticket_arrival(documents: list[dict[str, Any]],
             "prefix_is_declared": prefix in declared,
             "observed_pick_box_rows": dict(sorted(box_counts.items())),
             "symbol_bearing_pick_box_rows": symbol_rows,
-            "arrival_observation": ("symbol_bearing_pick_box_rows_observed"
-                                    if symbol_rows else
-                                    "no_symbol_bearing_pick_box_rows_in_published_output"),
+            "formal_recommendation_symbol_rows": formal_rows,
+            "observation_symbol_rows": observe_rows,
+            "arrival_observation": (
+                "formal_recommendation_ticket_observed" if formal_rows else
+                "observation_only_no_formal_ticket" if observe_rows else
+                "no_symbol_bearing_pick_box_rows_in_published_output"),
             "upstream_ticket_state_inferred": False,
         })
         if any(str(row.get("symbol") or "").strip()
