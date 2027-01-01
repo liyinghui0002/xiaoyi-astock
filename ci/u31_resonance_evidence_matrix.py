@@ -948,6 +948,30 @@ def build_matrix(outputs_dir: Path,
                 "stance": "support" if box in STRONG_BOXES else "observe",
                 "name": row.get("name"),
                 "reason": row.get("reason"),
+                "reason_type": (
+                    row.get("reason_type").strip()
+                    if isinstance(row.get("reason_type"), str)
+                    and row.get("reason_type").strip()
+                    and len(row.get("reason_type").strip()) <= 64 else None
+                ),
+                "reason_type_state": (
+                    "provided" if isinstance(row.get("reason_type"), str)
+                    and row.get("reason_type").strip()
+                    and len(row.get("reason_type").strip()) <= 64
+                    else "not_provided" if row.get("reason_type") is None else "invalid"
+                ),
+                "reason_id": (
+                    row.get("reason_id").strip()
+                    if isinstance(row.get("reason_id"), str)
+                    and row.get("reason_id").strip()
+                    and len(row.get("reason_id").strip()) <= 128 else None
+                ),
+                "reason_id_state": (
+                    "provided" if isinstance(row.get("reason_id"), str)
+                    and row.get("reason_id").strip()
+                    and len(row.get("reason_id").strip()) <= 128
+                    else "not_provided" if row.get("reason_id") is None else "invalid"
+                ),
                 "score": row.get("score"),
                 "source_ids": list(row.get("source_ids") or []) if isinstance(row.get("source_ids"), list) else [],
                 "fact_ref": (row.get("evidence") or {}).get("fact_ref")
