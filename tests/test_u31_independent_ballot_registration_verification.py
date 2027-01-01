@@ -15,6 +15,7 @@ import sys
 import tempfile
 import tokenize
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -212,7 +213,61 @@ class FunctionalGuards(unittest.TestCase):
                                  registry_path=Path("/nonexistent/readiness.json"))
         self.assertEqual(r["status"], "read_only_verification_ready")
         self.assertEqual(r["inputs"]["matrix_provided"], False)
-        self.assertEqual(r["inputs"]["registry_readiness_provided"], False)
+        self.assertEqual(r["inputs"]["registry_readiness_artifact_state"], "not_provided")
+        self.assertEqual(r["inputs"]["authoritative_registry_state"], "verified")
+
+    def test_authoritative_registry_manifest_is_observed_and_u31_is_absent(self):
+        observation = self.r["registration_readiness"]["authoritative_registry_observation"]
+        self.assertEqual(observation["state"], "verified")
+        self.assertEqual(observation["unit_count"], 29)
+        self.assertIs(observation["u31_registered"], False)
+        self.assertEqual(observation["private_unit_ids"], ["u08_position_t"])
+        gates = {g["gate_id"]: g for g in self.r["registration_readiness"]["gates"]}
+        self.assertEqual(gates["G11_registry_entry"]["evidence_state"], "evidence_absent")
+        self.assertEqual(gates["G12_schedule_and_cron"]["evidence_state"], "evidence_absent")
+        self.assertIn("authoritative governance manifest", gates["G11_registry_entry"]["basis"])
+
+    def test_nonempty_external_readiness_document_is_not_registry_proof(self):
+        r = _run(matrix=True, registry=True)
+        self.assertEqual(
+            r["inputs"]["registry_readiness_artifact_state"],
+            "provided_unverified_not_authoritative",
+        )
+        self.assertEqual(
+            r["registration_readiness"]["authoritative_registry_observation"]["state"],
+            "verified",
+        )
+        gate = next(g for g in r["registration_readiness"]["gates"]
+                    if g["gate_id"] == "G11_registry_entry")
+        self.assertEqual(gate["evidence_state"], "evidence_absent")
+
+    def test_unavailable_authoritative_manifest_keeps_registry_gates_unknown(self):
+        unknown = {
+            "state": "unknown", "unit_count": None, "registered_unit_ids": [],
+            "private_unit_ids": [], "u31_registered": None, "u31_scheduled_crons": [],
+            "consistency_error_count": None, "consistency_warning_count": None,
+            "reason": "test_manifest_unavailable",
+        }
+        with patch.object(v, "_authoritative_registry_snapshot", return_value=unknown):
+            r = _run(matrix=True)
+        gates = {g["gate_id"]: g for g in r["registration_readiness"]["gates"]}
+        self.assertEqual(gates["G11_registry_entry"]["evidence_state"], "unknown")
+        self.assertEqual(gates["G12_schedule_and_cron"]["evidence_state"], "unknown")
+
+    def test_registry_presence_is_observed_without_adjudicating_or_mutating(self):
+        present = {
+            "state": "verified", "unit_count": 30, "registered_unit_ids": [v.UNIT_ID],
+            "private_unit_ids": ["u08_position_t"], "u31_registered": True,
+            "u31_scheduled_crons": [], "consistency_error_count": 0,
+            "consistency_warning_count": 0, "reason": "test_manifest_with_u31",
+        }
+        with patch.object(v, "_authoritative_registry_snapshot", return_value=present):
+            r = _run(matrix=True)
+        gates = {g["gate_id"]: g for g in r["registration_readiness"]["gates"]}
+        self.assertEqual(gates["G11_registry_entry"]["evidence_state"], "evidence_observed")
+        self.assertEqual(gates["G12_schedule_and_cron"]["evidence_state"], "evidence_absent")
+        self.assertEqual(r["registration_readiness"]["registration_verdict"], "not_adjudicated")
+        self.assertIs(r["registration_readiness"]["registry_entry_created"], False)
 
     def test_16_double_negative_verification_passed_is_not_registration(self):
         b = self.r["independent_ballot"]
