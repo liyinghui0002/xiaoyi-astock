@@ -2,7 +2,7 @@
 
 > 日期：2027-01-01  
 > 状态：候选任务台账，随 PR #525 分支 docs/31-unit-system-evolution-audit-20270101-r2 提交；未合并。  
-> 当前基线main：`1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`；PR #525 branch `docs/31-unit-system-evolution-audit-20270101-r2`；HEAD以GitHub实时元数据为准。  
+> PR base snapshot：`1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`；截至2027-01-01 03:20Z live main为 `b08537819df447d9e58ed2a20bb848d28126f04e`（仅reports/notifications/outbox/.worker.lock运行锁快照，PR分支落后1）；PR #525 branch `docs/31-unit-system-evolution-audit-20270101-r2`。  
 > 本表用于去重、认领、并行和验收；不代表任务已执行或生产能力已启用。
 
 
