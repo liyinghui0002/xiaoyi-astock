@@ -259,6 +259,8 @@ U31的研究维度开放演化，不永久固定为四周期。WHAT定义实际�
 - 理由融合：当前只按规范化后完全相同的文本去重；不同表达的语义互补、冲突和因果关系均不推断。
 - 动态维度：`core/u31_dynamic_dimension_contract.py`只校验WHAT维度、版本、证据契约、来源策略、WHEN/WHERE/WHY上下文和验证回执结构；不认证事实、不计算评分。当前测试文件25项。
 - 风险与事实：风险回执仅结构/date/evidence-reference检查，不代表reviewer身份已认证或证据正文已实际读取；raw-source lineage仍为UNKNOWN，不以matrix source_refs替代。
-- 最新精确HEAD：`b23a7fd2038d6b11930de24ad14d099825e390bf`；四条workflow SUCCESS，全仓3220 tests通过，统一规则文档守卫7项，manifest 29 units / 0 errors / 2 warnings。
+- 最新精确HEAD：`f4dcd6e4a49716d9c2306b26cb9c583d0e76ab7e`；四条workflow SUCCESS，全仓3221 tests通过，动态维度25项、统一规则文档守卫7项，manifest 29 units / 0 errors / 2 warnings。
 - 未完成：动态评分/维度交互与增量价值验证、历史回放/样本外、可信raw-source lineage、风险reviewer身份与证据核验、生产注册/调度/部署。任何一项不得由文档、结构校验或候选CI成功替代。
 - U31仍只向下游交付自己的业务结果；内部研究资料只向全局自我学习系统开放并由其按需只读索取；不向上游或其他业务单元写回/控制。当前没有跨仓自动拉取器或后台同步运行证据。
+
+- 风险回执修正：未认证的自报 `major_risk/key_counterevidence=True` 只进入 `unverified_risk_signals`，维持 `special_pending_risk_review`，不直接生成已确认veto；可信reviewer身份和证据内容验证尚未接入。
