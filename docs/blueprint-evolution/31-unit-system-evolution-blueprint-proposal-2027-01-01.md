@@ -374,3 +374,10 @@ U31的“两单元基础特别推荐”不能把“已注册、非私有、出�
 矩阵内`formal_unit_count`仅表示结构合格强票箱数量，不应用业务角色资格；最终正式单元计数由U31适配器结合权威manifest、私有状态、日期合格输出与票箱/stance计算。角色声明只读，不改变任何上游单元研究、评分、出票、调度。
 
 本补充是对目标蓝图的实现边界说明，候选代码见PR #532；当前仍未合并、未注册、未调度、未生产运行。
+
+
+## 13. 四周期证据层不得替代单元共振决策
+
+当前实现候选中的`core/u31_recommendation_policy.py`只输出`cycle_tier`（`cycle_insufficient/cycle_support/cycle_enhanced/cycle_top/cycle_vetoed`），并恒定`recommendation_decision=False`；四周期是并行证据质量层，不再产生最终`special`。基础特别推荐唯一由两个不同、合格、正式触发的独立业务/研究单元进入风险核验。
+
+风险、关键反证、风险核验、理由互补、独立事实来源、市场接受度、强资金、技术响应、历史验证均严格要求字面bool；字符串/整数truthiness不通过。详细实现与测试见PR #532候选提交`d675a357dc417edb995e3d887bdb12b28cd3baf7`及U31唯一契约§15。该候选未合并、未生产启用。
