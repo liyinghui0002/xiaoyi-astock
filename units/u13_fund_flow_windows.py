@@ -166,6 +166,7 @@ def aggregate_fund_flow_windows(
         turnover = None
         turnover_status = "missing"
         turnover_unit = str(row.get("turnover_amount_unit") or "").strip().upper()
+        turnover_unit_evidence = str(row.get("turnover_amount_unit_evidence") or "").strip()
         raw_turnover = row.get("turnover_amount")
         if raw_turnover not in (None, ""):
             if isinstance(raw_turnover, bool):
@@ -177,7 +178,7 @@ def aggregate_fund_flow_windows(
                     if not math.isfinite(parsed_turnover) or parsed_turnover <= 0:
                         rejected["invalid_turnover_amounts"] += 1
                         turnover_status = "invalid"
-                    elif turnover_unit != "CNY":
+                    elif turnover_unit != "CNY" or not turnover_unit_evidence:
                         # The net-flow unit does not prove the denominator unit.
                         # Keep the net-flow window, but never calculate a ratio from
                         # an unverified or incompatible turnover amount.
