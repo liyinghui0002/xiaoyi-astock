@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 
+from core import sources
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows as _aggregate_fund_flow_windows
 
 SH = timezone(timedelta(hours=8))
@@ -367,6 +369,27 @@ class U13FundFlowWindowTests(unittest.TestCase):
             self.assertIsNone(window["turnover_amount"])
             self.assertIsNone(window["net_pct_of_turnover"])
             self.assertEqual(result["rejected"]["invalid_turnover_amounts"], 1)
+
+
+class EastmoneyTurnoverDenominatorSourceTests(unittest.TestCase):
+    def test_legacy_turnover_field_has_no_independent_unit_evidence(self):
+        payload = {
+            "rc": 0,
+            "data": {
+                "name": "测试",
+                "klines": [
+                    "2024-08-20,100,0,0,0,0,0,0,0,0,0,10,1,1000,0"
+                ],
+            },
+        }
+        with patch("core.sources.fetch_json", return_value=payload):
+            result = sources.eastmoney_stock_moneyflow("600000", limit=1, as_of="2024-08-20")
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["net_amount"], 100.0)
+        self.assertEqual(result[0]["turnover_amount"], 1000.0)
+        self.assertEqual(result[0]["amount_unit"], "CNY")
+        self.assertIsNone(result[0].get("turnover_amount_unit"))
+        self.assertIsNone(result[0].get("turnover_amount_unit_evidence"))
 
 
 if __name__ == "__main__":
