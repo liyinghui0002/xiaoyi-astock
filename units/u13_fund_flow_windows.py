@@ -276,7 +276,6 @@ def aggregate_fund_flow_windows(
         net_sum = sum(r["net_amount"] for r in sample)
         turnover_values = [r["turnover_amount"] for r in sample
                            if r["turnover_amount"] is not None]
-        turnover_sum = sum(turnover_values) if len(turnover_values) == n else None
         turnover_unit_unverified_days = sum(
             1 for r in sample if r["turnover_status"] == "unit_unverified"
         )
@@ -284,10 +283,9 @@ def aggregate_fund_flow_windows(
             r["turnover_amount_unit_evidence"] for r in sample
             if r["turnover_amount"] is not None and r["turnover_amount_unit_evidence"]
         }
-        turnover_evidence_value = (
-            next(iter(turnover_evidence))
-            if len(turnover_values) == n and len(turnover_evidence) == 1 else None
-        )
+        turnover_evidence_consistent = len(turnover_values) == n and len(turnover_evidence) == 1
+        turnover_sum = sum(turnover_values) if turnover_evidence_consistent else None
+        turnover_evidence_value = next(iter(turnover_evidence)) if turnover_evidence_consistent else None
         signs = [1 if r["net_amount"] > 0 else -1 if r["net_amount"] < 0 else 0
                  for r in sample]
         positive = sum(1 for sign in signs if sign > 0)
@@ -343,6 +341,7 @@ def aggregate_fund_flow_windows(
             "turnover_unit_unverified_days": turnover_unit_unverified_days,
             "turnover_amount_unit": "CNY" if turnover_sum is not None else None,
             "turnover_amount_unit_evidence": turnover_evidence_value,
+            "turnover_evidence_conflict": len(turnover_evidence) > 1,
             "net_pct_of_turnover": round(net_sum / turnover_sum * 100, 4)
             if turnover_sum is not None and turnover_sum > 0 else None,
             "provider_contract": {"vendor": vendor, "source": source,
