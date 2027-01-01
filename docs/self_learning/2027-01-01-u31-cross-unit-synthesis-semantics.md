@@ -66,3 +66,32 @@
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
 - 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+
+## U31 P0-01公开输出身份与隐私核验第一轮（2027-01-01）
+
+### 发现与复用
+- 回读PR #532矩阵原型后确认：`load_outputs()`此前只用目录名生成unit_id，没有核对JSON内部`unit_id`；固定U08排除虽有保护，但不能完整覆盖符号链接目录别名与未来隐私排除扩展。
+- 复用既有`ci.snapshot.EXCLUDE_UNITS`作为隐私排除权威源，不另建第二份私有单元名单；复用矩阵既有只读输出目录，不引入调度器或新的数据池。
+- 决策适配器原先把manifest缺失/非布尔`private`状态近似视为公开，存在UNKNOWN被误判为公开的风险。
+
+### 实现
+- `load_outputs()`现在拒绝符号链接输出根目录、符号链接单元目录/文件、越出输出根目录的路径和非直接子文件。
+- 公开输出必须满足目录名与JSON内部`unit_id`严格相等；缺失/非法ID、目录/JSON错配均拒绝并记录`units_rejected_identity`。
+- 私有排除动态复用`ci.snapshot.EXCLUDE_UNITS`并保留U08静态保护；排除清单不可读/结构不合法时fail-closed，不加载输出。
+- `core/u31_matrix_decision_adapter.py`现在要求注册manifest行的`private`必须是字面布尔`False`；缺失、字符串`"false"`或其他类型均按UNKNOWN拒绝。
+- 新增4项矩阵身份/隐私测试和2项适配器隐私状态测试。
+
+### 测试失败、根因与预防
+- 首轮CI在HEAD `de65724c1be5626b78ba860a96cb96a785d55447`出现1项新测试失败：符号链接夹具同时保留了一个合法真实目录，测试却错误断言“所有输出都应为空”。
+- 根因是测试预期过严，不是实现允许符号链接别名；正确行为应是保留真实目录输出、拒绝别名目录。
+- 修正断言后，精确代码/测试HEAD `85288798982b7c14c8bf64a22970817c4fa98576`：U28 Run `53084757368` / Job `164382448966` SUCCESS，日志显示 **3125 tests OK / 0 failures**，preflight通过且`expected_pr_head_sha`与该HEAD一致；U27 notification-safety Run `53084757326` / Job `164382448691` SUCCESS。
+- 预防规则：符号链接负测必须分别断言真实目录保留、别名拒绝；不得把“拒绝别名”扩大成“拒绝合法目标目录”。
+
+### 未完成边界
+- 当前矩阵层仍可把未注册目录作为描述性到达观察；正式决策适配层通过manifest成员匹配拒绝未注册ID。描述性到达与正式推荐计票必须保持分离。
+- manifest仍由调用方传入，尚未接入唯一矩阵CLI中的`ci.governance_manifest.build_manifest()`；业务职责资格、公开输出schema资格和manifest来源真实性仍待P0-02。
+- 未来U32+只有在权威manifest真实动态生成并传入后才能纳入；当前不能宣称完整动态发现已验收。
+- 风险回执身份认证/证据读取、raw-source lineage、唯一输出接线、历史回放/样本外、隔离负测、M-03审查仍未完成。
+- PR #532当前文档HEAD `c7c16be999b2e2169e47dcae430000f3ad506886`是上述代码/测试HEAD之后的文档提交；此后未再改代码。PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生产验收。
+- Freshness Run `53084757353` FAIL只因PR事件base仍为旧SHA `1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`，当前main为`81bea79b9d1616872724a246094394453a6aea93`，head落后3个提交；没有改运行锁、没有force-push或合并main。
