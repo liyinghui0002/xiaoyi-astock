@@ -156,6 +156,65 @@ class BoundedStateGuards(unittest.TestCase):
                              "invalid_review_lag")
 
 
+class OutputIdentityAndPrivacyGuards(unittest.TestCase):
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = Path(self._td.name)
+        self.outputs = self.root / "outputs"
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def test_directory_and_json_unit_identity_must_match(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u06_demon_radar", "data_date": "2026-12-31",
+            "payload": {"recommend": [{"symbol": "sz000001"}]},
+        })
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertIn(
+            {"unit_id": "u05_ecosystem", "reason": "directory_json_unit_id_mismatch"},
+            meta["units_rejected_identity"],
+        )
+
+    def test_missing_json_unit_id_is_rejected(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "data_date": "2026-12-31", "payload": {"recommend": []},
+        })
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertIn(
+            {"unit_id": "u05_ecosystem", "reason": "json_unit_id_missing_or_invalid"},
+            meta["units_rejected_identity"],
+        )
+
+    def test_symlinked_unit_directory_is_rejected(self):
+        real = self.outputs / "u06_demon_radar"
+        _write(real / "latest.json", {
+            "unit_id": "u06_demon_radar", "data_date": "2026-12-31",
+            "payload": {"recommend": []},
+        })
+        alias = self.outputs / "u05_ecosystem"
+        alias.symlink_to(real, target_is_directory=True)
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertIn(
+            {"unit_id": "u05_ecosystem", "reason": "symlinked_output_path_rejected"},
+            meta["units_rejected_identity"],
+        )
+
+    def test_u08_private_output_is_excluded_by_snapshot_contract(self):
+        _write(self.outputs / "u08_position_t" / "latest.json", {
+            "unit_id": "u08_position_t", "data_date": "2026-12-31",
+            "payload": {"recommend": [{"symbol": "sz000008", "reason": "private"}]},
+        })
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertIn("u08_position_t", meta["units_excluded"])
+        self.assertEqual(meta["private_exclusion_state"], "verified")
+        self.assertFalse(meta["privacy_fail_closed"])
+
+
 class ParallelEvidenceGuards(unittest.TestCase):
     def setUp(self):
         self._td = tempfile.TemporaryDirectory()
