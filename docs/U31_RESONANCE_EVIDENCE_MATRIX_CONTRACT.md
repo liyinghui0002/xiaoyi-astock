@@ -369,3 +369,12 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 当前候选代码已把角色写入治理manifest（`u31_eligibility_schema_version=1`），适配器核对manifest schema、`consistency.ok`、明确布尔private状态、角色类别和派生资格字段；旧schema/缺失资格字段不计正式票。
 - 已新增公开票行结构契约 `U31_PUBLIC_UNIT_TICKET_ROW_001`：校验symbol、正式正向票理由、负向doubted理由及可选字段类型；矩阵逐行标记 `public_output_qualified`，适配器要求根schema与逐行资格同时通过。正式票或负向doubted行缺少非空理由、或字段类型异常时不计入；观察票允许缺少理由，但仍须有合法symbol。
 - 该schema只验证结构，不认证事实真实性、来源权威性、raw-source lineage或风险回执身份。矩阵中的 `formal_unit_count` 仅是结构合格强票箱计数，尚未应用单元角色；最终正式单元数由适配器按权威manifest计算。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。
+
+
+## 15. 四周期证据层与最终特别推荐决策严格分离
+
+- `core/u31_recommendation_policy.py`只描述四周期证据质量，输出`cycle_tier`（`cycle_insufficient/cycle_support/cycle_enhanced/cycle_top/cycle_vetoed`）并恒定`recommendation_decision=False`；它不输出最终`special`，不构成两票基础入口的替代门槛。
+- 基础特别推荐入口唯一由`core/u31_unit_convergence_policy.py`处理：两个不同、合格、公开结构校验通过的独立业务/研究单元正式触发即可进入基础审核；风险核验未完成为`special_pending_risk_review`，确认重大风险/关键反证可由U31自身否决。
+- 四周期可并行解释资金、宏观、产业和技术证据；满足更多周期可作为强化/最高层质量依据，但不得要求先凑齐2/4周期才允许两单元基础特别推荐，也不得让周期层级覆盖单元共振决策。
+- 风险/市场接受度/技术响应/理由互补等增强输入只接受严格布尔；字符串`"false"`、字符串`"true"`、整数`1`均不等于已核验。UNKNOWN保留UNKNOWN。
+- 四周期证据质量仍未等同4×25分实际评分；分项评分、历史回放和样本外验证未完成前，相关层级保持experimental/unvalidated。
