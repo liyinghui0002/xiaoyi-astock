@@ -146,3 +146,6 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 
 **段 121 本地验收补记（未冒充精确 HEAD CI）**：U13 只读全盘融合视图 `ci/u13_fund_attitude_fusion_view.py`（契约 `docs/U13_FUND_ATTITUDE_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 U13 既有设定复用 `core.fund_attitude` 单一语义源，把 U13 已发布 10 行 `active` 与 `fund_flow_daily/2026-12-31` 的 10202 条已发布事实融合为 **87 行并列资金证据**（`fund_backed` 22 / `fund_withdrawing` 11 / `fund_divergent` 11 / `insufficient_data` 43、87 行 `sector_flow_unknown`）；U31 新增可选 `--fund-fusion` 后 **55/127 行**获得并列融合证据，`attitude` 主判定变化 0 行、`items` 其它字段逐字节一致。38 项 U31 守卫 + 16 项 U13 守卫 OK；全量 **3026 tests OK / 0 failures**；preflight `pass`、manifest 29/0/2。**不成为 U31 前置门槛、不改 U13 选票机制、不启用评分**。
+
+
+**段 120–121 精确 HEAD CI 回执**：#532 `a24006b1` 三项 check-runs **全部 SUCCESS**（freshness / unit-tests / notification-safety），本 PR 首次全绿；#525 `7a037e91` freshness SUCCESS；云仓 `b65fee28`。详情见 PROGRESS 第一百二十二段。全绿不等于已合并、已注册、已调度、已部署或架构审查通过。

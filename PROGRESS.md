@@ -1,3 +1,12 @@
+## 2027-01-01｜第一百二十二段：段 120–121 精确 HEAD CI 全绿回执与决策卡（`U31_SEG120_121_EXACT_HEAD_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 120–121 精确 HEAD** 的 CI 全绿、大蓝图与云仓回执、Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `a24006b1`**（ahead / behind 0、Draft/Open）：`Compare PR base and head with current main` Run `53067682984` **SUCCESS**；`unit-tests` Run `53067683010` **SUCCESS**；`notification-safety` Run `53067682978` **SUCCESS**——**三项全绿，本 PR 首次精确 HEAD CI 全绿**。原因是段 120 复用三方字节一致的 3 行夹具确定性修复清除了长期挂着的 3 项墙钟依赖历史 fixture 失败；本地 16 项 U13 守卫 + 38 项 U31 守卫 OK、全量 **3026 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2 与该回执一致。**全绿不等于已合并、已注册、已调度、已部署或架构审查通过**。
+- **PR #525 精确 HEAD `7a037e91`**（4 files，Draft/Open）：`Compare PR base and head with current main` **SUCCESS**；四份候选稿已同步 M-16 / M-17 与 O21–O28 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`b65fee28`**，摘要 `docs/self_learning/2027-01-01-u13-fund-attitude-fusion-view-summary.md`，候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8269884734`，登记段 120–121 的四项全权决定推进、三判定、首次全绿回执、边界与后续可核销清单。
+- **并发 main 前移**：本轮开工 main `31090ae3`，08:5x 前移至 `76a79c79`、再至 `bf6d89c1`（均为 `reports` 自动产出，仅 `reports/notifications/outbox/.worker.lock`）；两分支各以 `ort` merge 同步，behind 均回 0，不 rebase、不 force push、不改 PR base。开工基线数值属历史事实，不改写。
+- **状态分层**：只读核查 / 授权三判定 / 3 行夹具修复 / 四方只读对账 / 按 U13 设定融合 / 融合视图 / 16 项守卫 / U31 可选消费 / 5 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 决策卡评论 / **精确 HEAD CI 全绿（3 SUCCESS）** 已完成；#526/#527 fixture 修复复用已由本轮依授权执行；已合并 / 四方接线执行 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收均未发生，互不冒充。
+
 ## 2027-01-01 08:57 +08｜第一百二十一段：按 U13 既有设定全盘融合资金证据、U31 可选只读消费（`U13_FUND_ATTITUDE_FUSION_VIEW_001`，署名：混元英钊）
 
 - **触发与授权**：Owner 08:57 +08「对于U31需要的，你可以扩展同步到其他单元，比如U31需要资金验证，但是资金小单元目前还没做到，那你可以先帮其按这个小单元的设定综合全盘融合设定，去完善」；叠加 08:51 +08「只要框架进度需要，经过验收的，不触碰红线的，你可以全权决定」。本段是**按 U13 自身设定做只读全盘融合视图 + U31 可选只读消费 + 守卫与记录同步**，不是 U13 单元实现/选票修改、不是 U31 前置门槛、不是综合评分实现、不是注册/调度/部署。段 120 已在工作区先行完成，本段与段 120 一并提交。
