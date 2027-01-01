@@ -1,14 +1,16 @@
 """Read-only adapter from U31 evidence-matrix rows to unit convergence policy.
 
-This is a candidate integration seam, not a production runner. It consumes a
-fresh governance manifest supplied by the caller and never imports or mutates
-the registry, schedules, runtime data, or upstream unit implementations.
+This is a candidate integration seam, not a production runner. Its public
+entry builds a fresh governance manifest internally and never mutates the
+registry, schedules, runtime data, or upstream unit implementations.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from ci.u31_resonance_evidence_matrix import STRONG_BOXES
+from core.pool import PUBLIC_OUTPUT_ENVELOPE_CONTRACT, PUBLIC_OUTPUT_ENVELOPE_VERSION
 from core.u31_unit_convergence_policy import classify_u31_unit_convergence
 from core.u31_unit_eligibility import (
     U31_ELIGIBILITY_CLASSES,
@@ -19,6 +21,7 @@ from core.u31_public_output_schema import (
     U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
 )
 
+UNIT_ID = "u31_cross_unit_resonance"
 PRIVATE_UNIT_IDS = frozenset({"u08_position_t"})
 OBSERVATION_BOXES = frozenset({"watch", "pending", "early_watch"})
 
