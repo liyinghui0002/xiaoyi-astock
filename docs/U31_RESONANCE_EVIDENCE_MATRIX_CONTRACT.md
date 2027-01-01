@@ -395,3 +395,14 @@ U31 的正式票不能仅因「单元已注册、非私有、输出文件存在�
 ### 14.4 实现与未完成边界
 - 当前候选代码已把角色写入治理manifest（`u31_eligibility_schema_version=1`），并要求适配器核对manifest schema、`consistency.ok`、明确布尔private状态、角色类别和派生资格字段；旧schema/缺失资格字段不计正式票。
 - 资格声明只解决“谁有资格提供正式票”。公开输出envelope与payload净化契约已有独立候选验证（见§13.5），但不等于事实真实性、raw-source lineage或风险回执身份已验证。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。
+
+
+## 18. 理由融合v1输出契约
+
+每个标的可输出`reason_fusion`：
+- `preserved_reason_rows`完整保留原始理由、单元ID、票箱和stance；缺失理由计数但不补造。
+- `exact_duplicate_groups`仅按Unicode NFKC、空白折叠、casefold形成精确文本组；标点保留；区分same-unit与cross-unit exact-text重复；组内distinct_unit_count只计不同单元。
+- `exact_opposition_matches`仅在正向理由与反对理由的规范化文本完全一致时记录；其他反对理由标记`unknown_not_inferred`，不宣称语义冲突。
+- `reason_type_state=not_supplied_by_public_matrix`、`semantic_similarity_state=not_attempted`、`complementarity_state=unknown_not_inferred`。
+- 不覆盖原文、不推断语义等价/互补、不计算分数/排名、不回写上游。
+- 验收HEAD`710503548af7a86f5da32974a75412d7ae353e0b`：3198 tests OK。

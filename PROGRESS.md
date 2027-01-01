@@ -3917,3 +3917,14 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 来源：source_refs不冒充raw-source lineage，原始来源链继续UNKNOWN；未接U31正式CLI/工作流/生产输出，不注册/不调度。
 - 精确HEAD c52ac7ca3520faea187d2ee2f154127dc4adf546：U28 Run 53083072578 / Job 164377111861 SUCCESS，3119 tests；U27 Run 53083072589 / Job 164377111493 SUCCESS，3119 tests。新适配层14项测试全部通过。
 - Freshness Run 53083072574 / Job 164377111640 FAIL：PR事件head精确匹配，但live main在base之后推进到89a553a6343a919fc9a9cb0e00b86fe46e9fa2ff，新增提交仅改reports/notifications/outbox/.worker.lock；PR base 1c00bf1c...落后2。未修改运行锁、未强制更新/force-push。
+
+
+## U31跨单元理由精确文本融合v1（2027-01-01）
+
+- PR #547新增`core/u31_reason_fusion.py`并接入唯一只读入口`ci/u31_recommendation_entry.py`，每个标的输出`reason_fusion`。
+- 保留每条原始公开理由及unit_id/box/stance；仅用Unicode NFKC、空白折叠、casefold识别完全相同文本，标点保留；分辨同单元重复与跨单元重复，distinct_unit_count不重复计单元。
+- 反对理由只有与正向理由精确归一化匹配时才标记`exact_text_opposition_observed`；不匹配的反对理由保持`unknown_not_inferred`，不冒充语义冲突。
+- 当前上游公开矩阵不提供可信reason_type/reason_id，故语义相似、互补、非精确冲突、事实关联仍UNKNOWN；不生成分数/排名、不修改上游。
+- 精确代码/测试HEAD `710503548af7a86f5da32974a75412d7ae353e0b`：U28 Run `53103061710` / Job `164440125032` SUCCESS，**3198 tests OK**；治理manifest 29 units、0 errors、2 warnings。
+- Freshness Run `53103061680` / Job `164440124860` FAIL：PR事件base `7df13d0...`落后main 3个运行锁快照提交；head_behind_base=0，event base非陈旧。未改锁、未强推。
+- PR #547 Draft/Open，未合并；仍不注册、不调度、不部署、不生产启用。
