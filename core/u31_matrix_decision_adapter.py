@@ -63,12 +63,19 @@ def _registered_unit_map(manifest: dict[str, Any]) -> tuple[dict[str, dict[str, 
         private_flag = row.get("private")
         if (not isinstance(unit_id, str) or not unit_id
                 or unit_id != unit_id.strip() or unit_id != unit_id.lower()
-                or unit_id in units or type(private_flag) is not bool
-                or not isinstance(row.get("u31_eligibility_class"), str)
-                or type(row.get("u31_formal_ticket_eligible")) is not bool
-                or not isinstance(row.get("scheduled_crons"), list)
-                or any(not isinstance(cron, str) for cron in row.get("scheduled_crons", []))):
-            return {}, "manifest_unit_identity_or_role_invalid"
+                or unit_id in units):
+            return {}, "manifest_unit_identity_invalid"
+        if type(private_flag) is not bool:
+            return {}, "manifest_privacy_state_invalid"
+        if not isinstance(row.get("u31_eligibility_class"), str):
+            return {}, "manifest_eligibility_class_invalid"
+        if type(row.get("u31_formal_ticket_eligible")) is not bool:
+            return {}, "manifest_formal_eligibility_invalid"
+        scheduled_crons = row.get("scheduled_crons")
+        if not isinstance(scheduled_crons, list):
+            return {}, "manifest_schedule_type_invalid"
+        if any(not isinstance(cron, str) for cron in scheduled_crons):
+            return {}, "manifest_schedule_entry_invalid"
         if private_flag:
             private.add(unit_id)
         units[unit_id] = row
