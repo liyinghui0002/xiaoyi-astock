@@ -37,11 +37,12 @@ def build_u31_unit_assessments(
     matrix: dict[str, Any] | None,
     registry_manifest: dict[str, Any] | None,
     *,
+    symbol: str,
     risk_review_verified: bool = False,
     major_risk: bool = False,
     key_counterevidence: bool = False,
 ) -> dict[str, Any]:
-    """Build per-unit formal/observe assessments for one matrix item.
+    """Build per-unit formal/observe assessments for one matrix symbol.
 
     Eligibility is bounded by the supplied registry manifest, the matrix's
     date-qualified loaded outputs, and the formal recommendation box contract.
@@ -76,7 +77,25 @@ def build_u31_unit_assessments(
 
     inputs = matrix.get("inputs") if isinstance(matrix.get("inputs"), dict) else {}
     loaded = set(inputs.get("units_loaded") or [])
-    item = matrix.get("item") if isinstance(matrix.get("item"), dict) else {}
+    matrix_items = matrix.get("items")
+    if not isinstance(matrix_items, list):
+        return {
+            "status": "unknown",
+            "reason": "matrix_items_missing",
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
+    item = next((row for row in matrix_items
+                 if isinstance(row, dict) and row.get("symbol") == symbol), None)
+    if not isinstance(item, dict):
+        return {
+            "status": "unknown",
+            "reason": "symbol_not_in_matrix",
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
     evidence = item.get("unit_evidence")
     if not isinstance(evidence, list):
         return {
