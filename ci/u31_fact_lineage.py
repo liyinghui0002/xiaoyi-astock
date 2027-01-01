@@ -93,18 +93,19 @@ def verify_public_fact_ref(
     data_date = fact_ref.get("data_date")
     fact_id = fact_ref.get("fact_id")
     fact_version = fact_ref.get("fact_version")
-    if (
-        not isinstance(kind, str) or not _KIND_RE.fullmatch(kind)
-        or not isinstance(data_date, str) or len(data_date) != 10
-        or not isinstance(fact_id, str) or not _FACT_ID_RE.fullmatch(fact_id)
-        or not isinstance(fact_version, str) or not _SHA256_RE.fullmatch(fact_version)
-    ):
-        return _unknown("legacy_reference_unverifiable")
+    if not isinstance(data_date, str) or len(data_date) != 10:
+        return _unknown("reference_date_invalid")
     try:
         if date.fromisoformat(data_date).isoformat() != data_date:
             return _unknown("reference_date_invalid")
     except ValueError:
         return _unknown("reference_date_invalid")
+    if (
+        not isinstance(kind, str) or not _KIND_RE.fullmatch(kind)
+        or not isinstance(fact_id, str) or not _FACT_ID_RE.fullmatch(fact_id)
+        or not isinstance(fact_version, str) or not _SHA256_RE.fullmatch(fact_version)
+    ):
+        return _unknown("legacy_reference_unverifiable")
 
     roots = []
     for root in facts_roots or []:
