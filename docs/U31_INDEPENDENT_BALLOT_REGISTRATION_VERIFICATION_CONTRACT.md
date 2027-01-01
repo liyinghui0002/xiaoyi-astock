@@ -83,7 +83,7 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 ```bash
 python3 ci/u31_independent_ballot_registration_verification.py --matrix <U31 入口 JSON> \
   --registry <云仓注册准备件 JSON> --format markdown
-python3 tests/test_u31_independent_ballot_registration_verification.py -v   # 16 项
+python3 tests/test_u31_independent_ballot_registration_verification.py -v   # 17 项
 node --test data_interfaces/*.test.mjs                                      # 云仓
 python3 -m unittest discover -s tests
 python3 ci/xiaoyi_full_mode_preflight.py --root .
