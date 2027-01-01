@@ -220,6 +220,27 @@ class OutputIdentityAndPrivacyGuards(unittest.TestCase):
         self.assertEqual(documents, [])
         self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
 
+    def test_unknown_top_level_envelope_field_is_rejected(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "2026-12-31T10:00:00+00:00", "run_id": "run-1",
+            "rule_version": "v1", "schema_version": 1,
+            "payload": {"recommend": []},
+        }, raw=True)
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
+
+    def test_empty_rule_version_is_rejected(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "2026-12-31T10:00:00+00:00", "run_id": "run-1",
+            "rule_version": " ", "payload": {"recommend": []},
+        }, raw=True)
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
+
     def test_timezone_naive_publication_time_is_rejected(self):
         _write(self.outputs / "u05_ecosystem" / "latest.json", {
             "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
