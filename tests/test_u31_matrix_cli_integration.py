@@ -42,6 +42,7 @@ class U31MatrixCliIntegrationTests(unittest.TestCase):
                         "public_output_schema_contract": public_schema,
                         "public_output_schema_version": 1,
                         "public_output_qualified": True,
+                        "public_output_qualification_issues": [],
                     }
                     for uid in ("u01_leader", "u06_demon_radar")
                 ],
