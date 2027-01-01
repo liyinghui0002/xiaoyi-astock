@@ -13,6 +13,7 @@ import tempfile
 import tokenize
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
@@ -798,6 +799,114 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
         self.assertIs(base["no_wait"], True)
         self.assertIs(base["no_padding"], True)
         self.assertIn("observed", m.FUSION_VIEW_STATES)
+
+    def test_dynamic_roster_uses_registered_public_manifest_not_m00(self):
+        r = m.build_matrix(
+            self.outputs, "2026-12-31", self.facts,
+            review_lag_hours=4, fusion_views=[f"u11={self.view_path}"],
+        )
+        roster = r["fusion_views"]["unit_prefix_roster"]
+        self.assertEqual(r["fusion_views"]["unit_prefix_roster_state"], "verified")
+        self.assertIs(r["fusion_views"]["unit_prefix_roster_is_authoritative_roster"], True)
+        self.assertIn("u11", roster)
+        self.assertIn("u05", roster)
+        self.assertNotIn("u08", roster)
+        self.assertNotIn("u30", roster)
+        self.assertNotIn("u31", roster)
+        self.assertEqual(
+            r["ticket_arrival"]["declared_unit_prefixes"],
+            list(m.DECLARED_TICKET_PREFIXES),
+        )
+
+    def test_future_registered_public_unit_is_discovered_dynamically(self):
+        snapshot = m._public_registry_snapshot()
+        self.assertIsNotNone(snapshot)
+        extended = {
+            "public_unit_ids": set(snapshot["public_unit_ids"]) | {"u47_future_registered"},
+            "private_unit_ids": set(snapshot["private_unit_ids"]),
+        }
+        future_path = self.root / "u47_view.json"
+        _write(future_path, self._view_doc(
+            "u47", unit_scope="u47_future_registered", symbol="sz000001"
+        ))
+        with patch.object(m, "_public_registry_snapshot", return_value=extended):
+            r = m.build_matrix(
+                self.outputs, "2026-12-31", self.facts,
+                review_lag_hours=4, fusion_views=[f"u47={future_path}"],
+            )
+        self.assertEqual(r["fusion_views"]["views"][0]["state"], "observed")
+        self.assertIn("u47", r["fusion_views"]["unit_prefix_roster"])
+        self.assertEqual(
+            r["ticket_arrival"]["declared_unit_prefixes"],
+            list(m.DECLARED_TICKET_PREFIXES),
+        )
+
+    def test_ambiguous_registered_prefix_is_not_discovered(self):
+        snapshot = m._public_registry_snapshot()
+        extended = {
+            "public_unit_ids": set(snapshot["public_unit_ids"]) | {"u11_duplicate"},
+            "private_unit_ids": set(snapshot["private_unit_ids"]),
+        }
+        with patch.object(m, "_public_registry_snapshot", return_value=extended):
+            r = m.build_matrix(
+                self.outputs, "2026-12-31", self.facts,
+                review_lag_hours=4, fusion_views=[f"u11={self.view_path}"],
+            )
+        self.assertEqual(r["fusion_views"]["views"][0]["state"], "prefix_out_of_scope")
+        self.assertNotIn("u11", r["fusion_views"]["unit_prefix_roster"])
+
+    def test_unknown_manifest_rejects_dynamic_fusion_views(self):
+        with patch.object(m, "_public_registry_snapshot", return_value=None):
+            r = m.build_matrix(
+                self.outputs, "2026-12-31", self.facts,
+                review_lag_hours=4, fusion_views=[f"u11={self.view_path}"],
+            )
+        self.assertEqual(r["status"], "public_registry_unknown")
+        self.assertEqual(r["fusion_views"]["views"][0]["state"], "registry_unknown")
+        self.assertEqual(r["fusion_views"]["unit_prefix_roster_state"], "unknown")
+
+    def test_unit_scope_and_data_date_must_match_manifest_and_matrix(self):
+        wrong_scope = self.root / "wrong_scope.json"
+        _write(wrong_scope, self._view_doc("u11", gov=None))
+        doc = self._view_doc("u11")
+        doc["unit_scope"] = "u13_fund_flow"
+        _write(wrong_scope, doc)
+        wrong_date = self.root / "wrong_date.json"
+        doc = self._view_doc("u11")
+        doc["data_date"] = "2027-01-01"
+        _write(wrong_date, doc)
+        for path, expected in ((wrong_scope, "unit_scope_mismatch"),
+                               (wrong_date, "data_date_mismatch")):
+            r = m.build_matrix(
+                self.outputs, "2026-12-31", self.facts,
+                review_lag_hours=4, fusion_views=[f"u11={path}"],
+            )
+            self.assertEqual(r["fusion_views"]["views"][0]["state"], expected)
+
+    def test_symlinked_fusion_view_is_rejected(self):
+        target = self.root / "real_view.json"
+        _write(target, self._view_doc("u11"))
+        alias = self.root / "alias_view.json"
+        alias.symlink_to(target)
+        r = m.build_matrix(
+            self.outputs, "2026-12-31", self.facts,
+            review_lag_hours=4, fusion_views=[f"u11={alias}"],
+        )
+        self.assertEqual(r["fusion_views"]["views"][0]["state"], "path_symlink_rejected")
+
+    def test_private_u08_and_unregistered_u30_are_not_fusion_sources(self):
+        for prefix in ("u08", "u30"):
+            with self.subTest(prefix=prefix):
+                path = self.root / f"{prefix}_view.json"
+                _write(path, self._view_doc(
+                    prefix, unit_scope=f"{prefix}_future_registered"
+                ))
+                r = m.build_matrix(
+                    self.outputs, "2026-12-31", self.facts,
+                    review_lag_hours=4, fusion_views=[f"{prefix}={path}"],
+                )
+                self.assertEqual(r["fusion_views"]["views"][0]["state"], "prefix_out_of_scope")
+                self.assertNotIn(prefix, r["fusion_views"]["unit_prefix_roster"])
 
     def test_default_off_keeps_items_and_ticket_arrival_unchanged(self):
         self.assertEqual(self.off["fusion_views"]["state"], "not_provided")
