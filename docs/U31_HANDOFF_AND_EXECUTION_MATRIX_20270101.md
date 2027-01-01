@@ -148,3 +148,35 @@
 3. 再完成风险回执身份认证/证据读取，之后才接入决策适配器输出字段。
 4. 理由融合与raw-source lineage、四周期分项评分、历史回放/样本外、隔离负测按依赖推进。
 5. 不注册、不调度、不部署；架构审查/M-03另行核销前不启用生产推荐。
+
+
+## 10. 最新状态覆盖：U31职责资格与公开票行schema（2027-01-01）
+
+本节覆盖前文9.2/9.3/9.4中关于P0-02“尚未建立业务职责资格/公开schema”的旧状态；旧记录保留作历史审计，不再作为当前事实。
+
+### 10.1 PR #532 当前代码与验收
+- PR #532：Draft/Open/未合并；最新分支HEAD `586fdbdaf277d3d7731e79a276c7313f40cc220d`。该HEAD在代码/测试HEAD之后只追加PROGRESS与自学习文档；代码/测试精确HEAD仍为 `064cfba77e72dabfcbb24650dccf35a0c776ad36`。
+- U28 Run `53089055796` / Job `164396103939`、U27 Run `53089055822` / Job `164396103979`、Core/receipt/public-contract Run `53089055793` / Job `164396103553`全部SUCCESS；每组日志均显示 **3157 tests OK**。
+- 治理manifest命令成功；artifact `18381481575`回读确认29个注册单元、8个正式资格候选、0个UNKNOWN。角色计数：7个独立业务、1个独立研究；U05 context_only、U13 evidence_only、U08 private、U28 independent_research符合预期。2个warnings是既有U01/U03 cron映射告警。
+- PR #532 Freshness Run `53089055802` / Job `164396103823` FAIL：PR事件base仍为`1c00bf1c...`，live main为`ee1f47d2127ca7a9981e535655eb877057afb20b`，main相对旧base前进5个自动报告提交；GitHub compare确认五个提交的唯一文件均为`reports/notifications/outbox/.worker.lock`。未修改运行锁、未强制同步、未force-push。
+
+### 10.2 P0-02当前边界
+- **第一层已实现并通过CI**：各单元`u31_eligibility_class`声明；`UnitBase`默认UNKNOWN；治理manifest动态派生角色资格；只有`independent_business`与`independent_research`可成为正式票来源候选。
+- **公开票行结构已实现并通过CI**：`U31_PUBLIC_UNIT_TICKET_ROW_001`要求正向正式票与负向`doubted`行具备合法symbol和非空reason；观察票可无reason但须合法symbol；可选字段按类型校验。不合格负向行不得进入doubt_map，避免错误否决。
+- 矩阵`formal_unit_count`仅为结构合格强票箱计数，不应用业务角色资格；最终正式单元计数由U31适配器结合manifest角色、private状态、日期、票箱、stance与schema资格计算。
+- **仍未完成**：manifest尚未从唯一矩阵CLI直接构建（当前由调用方传入）；风险回执reviewer身份认证及证据实际读取未完成；raw-source lineage可信构建、理由互补/冲突融合、四周期解释/增强层、历史回放/样本外、隔离负测与架构审查仍待完成。
+- U05当前只有市场级`ENV:MARKET`，不是个股正式票；U13当前资金证据/观察输出，也不是个股正式票。不能把“妖股雷达+市场生态”示例误读成当前U05已能提供第二张正式票。U08始终私有排除。
+
+### 10.3 PR与协作者状态
+- PR #525：Draft/Open，最新HEAD `96ef903e22f9e2b9ad3c34a10e68fef88c3f09d5`；演进提案/矩阵/README已同步角色资格与公开schema候选规则；未合并。
+- PR #533：Draft/Open，HEAD `dbbdb459ab6f8354a0d4fbb0a3337cfd8fd75b6c`；仍与#532共享README、SYSTEM_OVERVIEW、authority index、blueprint，且含旧规则冲突；不得原样合并，需单写者整合。
+- PR #534：本交接文档分支，Draft/Open，HEAD `e6e1b7ca61f7ba3c52109d916333dfebddb79c27`；仅文档候选。
+- PR #535：Draft/Open，HEAD `a123e03b9f1ccaec051d4bb6286b23cce2fc75a7`，仍基于#532旧HEAD `fe3d1d949b2366ac8741bf6bedf64ca396034fa8`，尚无对应单测回执；不擅自同步或合并。
+- main未改变；上述PR均未合并。U31未注册、未调度、未部署、未生产运行/验收。
+
+### 10.4 下一步执行顺序
+1. 先把`ci.governance_manifest.build_manifest()`接入U31唯一矩阵CLI，保持只读、无副作用；对真实加载输出做manifest/身份/日期/公开schema端到端校验。
+2. 实现风险回执reviewer身份认证和evidence_refs实际读取；未完成前保留`special_pending_risk_review`。
+3. 建立可信raw-source lineage和理由语义互补/冲突映射；source_refs字符串不得冒充原始来源链。
+4. 再做四周期4×25解释/增强层、历史回放/样本外、上下游隔离负测和架构审查。
+5. 所有代码测试必须对应实际HEAD；运行锁自动提交只记录，不覆盖、不强推、不为Freshness绕过保护。
