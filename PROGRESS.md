@@ -1,3 +1,13 @@
+## 2027-01-01｜第一百三十三段：段 132 精确 HEAD CI 回执与决策卡（`U31_SEG132_CI_RECEIPT_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录段 132 的精确 HEAD CI、并发决议合并与 Owner 决策卡；本段提交自身不冒充已验收，不新增代码/接口/守卫、不改恒值。
+- **实现段精确 HEAD**：`4ec85fc9`（段 132 首次实现与文档同步）→ `60173a96`（并发正式推荐票口径 `STRONG_BOXES`、C08 取证升级与记录校正）→ `dcc5c957`（合并并发二-of-四分层决议）；`dcc5c957` 的 `unit-tests` / `notification-safety` 均 `success`，`Compare PR base and head with current main` 曾因并发 main 前移 `failure`，随后 HEAD `502c983f` 三项 **全部 SUCCESS**（`Compare PR base and head with current main` / `notification-safety` / `unit-tests`）。如实登记，不冒充每个 HEAD 全绿。
+- **PR #525 精确 HEAD `91b0c6b6`**（4 files，Draft/Open、`mergeable=MERGEABLE`）：`Compare PR base and head with current main` Run `53079280307` **pass**；四份演进稿已同步 M-23 与 O53–O56（M-00–M-23 / O1–O56）。
+- **云仓 `6a910ffe`**：注册准备件 / 权威件 / 10 项守卫 / 摘要已推送；`node --test data_interfaces/*.test.mjs` **26/0**、脱敏复核零命中。
+- **Owner 决策卡**：#532 评论 `8271657952`，登记 M-23 的 12/12 独立选票核验、14 gate 注册准入证据链、并发口径同步与待 Owner 决策清单。
+- **并发提交合并**：段 132 期间 #532 远端 10:46–10:59 +08 的 Owner 并发提交（正式推荐票 `STRONG_BOXES` 与观察票分离、二-of-四共振特别推荐分层、资金门槛措辞调整）与 #525 4 个并发提交均以 `ort` merge / fast-forward 同步、双方记录保留；main 并发前移至 `1c00bf1c`，两分支按祖先判定同步、behind 回 0。
+- **状态分层**：独立选票可核验证 / 注册准入证据链 / 契约与记录同步 / 决策卡 / 精确 HEAD CI / 已合并 / 架构审查 / M-03 准入核销 / 四周期评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充；全绿不等于已合并、已注册、已调度、已部署、架构审查通过或综合评分启用；不写 main、不复活 #519 加权排序，四方接线待办维持契约第五节清单不变。
+
 ## 2027-01-01｜第一百三十二段：U31 独立选票可核验证与注册准入证据链（`U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_001` / `U31_REGISTRATION_READINESS_001`，M-23，署名：混元英钊）
 
 - **触发与口径澄清**：Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并能。进行。独立选票。」+ 追加「**有31改U31**」＝本轮主体为 **U31 单元本身**，非「31 个小单元」整体；U01–U30 与未来单元仍各自独立研究/评分/出票。
