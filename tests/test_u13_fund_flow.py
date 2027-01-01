@@ -262,6 +262,14 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["intraday_flow_rank"]["net_amount"], 50)
         self.assertEqual(result["coverage"]["fund_flow_fetch_succeeded_symbols"], ["sh600000"])
         self.assertEqual(result["coverage"]["fund_flow_history_status"], "ok")
+        public_coverage = result["publish"]["coverage"]
+        self.assertEqual(public_coverage["sector_fetch_status"], result["coverage"]["sector_fetch_status"])
+        self.assertEqual(public_coverage["sector_linkage_fact_available"], False)
+        self.assertEqual(public_coverage["sector_linkage_annotated"], 0)
+        from core.pool import safe_public_payload
+        sanitized = safe_public_payload(result["publish"])
+        self.assertEqual(sanitized["coverage"]["sector_fetch_status"], public_coverage["sector_fetch_status"])
+        self.assertEqual(sanitized["coverage"]["sector_linkage_fact_available"], False)
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["fund_flow_windows"]["windows"]["3"]["status"],
                          "insufficient_data")
 
