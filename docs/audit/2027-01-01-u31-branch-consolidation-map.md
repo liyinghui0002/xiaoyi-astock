@@ -59,3 +59,11 @@ PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SU
 - 并行增量已复核：风险回执中的未认证自报True标志只保留为unverified signal，不直接成为U31 veto；新增回归测试通过。#519统一记为段109–111资金态度断点续传复核/独立只读候选研究视图，不作为U31评分来源。
 - 动态维度validator仍只校验结构/资格，不计算评分；raw-source lineage和风险reviewer身份/证据内容未认证；动态评分、历史回放/样本外仍待完成。
 - PR #554保持Draft/Open；U31未注册、未调度、未部署、未生产运行。该回读不改变任何历史来源PR状态。
+
+
+## 动态维度评分资格防误报修正（2027-01-01）
+
+- 结构validator曾将完整的自报验证回执和非空lineage ID直接转成 `formal_scoring_eligible=True`，但没有验证回执身份/签名、事实真实性或raw-source lineage；这是结构状态越权表达评分资格。
+- 现已改为结构状态与正式评分资格分轴；缺少可信验证器时 `formal_scoring_eligible=False`，调用方自填认证字段不能解锁。新增防绕过测试。
+- 精确代码HEAD `6055f697299278319a83adab079b73e0d213394c` 四条workflow SUCCESS，全仓3222 tests通过；动态维度26项、统一规则文档7项通过，manifest 29/0/2。
+- 此修复不提供评分引擎；正式评分、可信lineage、历史回放/样本外仍待完成。PR #554 Draft/Open，U31未注册/调度/部署。
