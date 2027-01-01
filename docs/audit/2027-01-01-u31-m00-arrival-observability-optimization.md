@@ -56,8 +56,8 @@
 | `docs/deployment.md` 第二十二节 | 接口登记补段 118 报告、守卫 33 项、3005 tests、到达观察层说明 |
 | 本报告 | `docs/audit/2027-01-01-u31-m00-arrival-observability-optimization.md` |
 | 自我学习箱 | `docs/self_learning/2027-01-01-u31-m15-arrival-observability-guards.md` |
-| 大蓝图标记 | PR #525 演进补充稿 §9 新增 **M-15** 索引行与 O17–O20 已核销优化；矩阵 §G、README §11、审计稿 §8 同步 |
-| 云仓摘要 | `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` 新增段 118 摘要 |
+| 大蓝图标记 | PR #525 演进补充稿 §9 新增 **M-15** 索引行与 O17–O20 已核销优化；矩阵 §G、README §11、审计稿 §8 同步；head `c6366839` → **`c53296af`**（4 files，Draft/Open） |
+| 云仓摘要 | `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD `4a79dd1e`，新增 `docs/self_learning/2027-01-01-u31-m15-arrival-observability-summary.md` |
 
 **不新增接口**，唯一入口仍为 `ci/u31_resonance_evidence_matrix.py`；四方接线待办按契约第五节清单维持不变（#518/#519 认领共享文件，本轮不触碰）；PR #525 / #532 均 Draft/Open，**未合并、未注册、未调度、未部署**，未复活 #519 加权排序。
 
