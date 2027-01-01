@@ -1,3 +1,12 @@
+## 2027-01-01｜第一百二十八段：段 127 精确 HEAD CI 全绿回执与决策卡（`API_MCP_DATA_INTERFACE_SEG127_CI_GREEN_001`，署名：混元英钊）
+
+- **性质**：纯回执补记段，记录**段 127 精确 HEAD** 的 CI 全绿、云仓接口层交付与 Owner 决策卡评论；本段提交自身不冒充已验收，不新增代码、不新增接口、不改红线、不改口径。
+- **PR #532 精确 HEAD `88acb560`**（Draft/Open、`mergeable=MERGEABLE`、`mergeStateStatus=CLEAN`）：`Compare PR base and head with current main` Run `53075242935` **pass**；`notification-safety` Run `53075242890` **pass**；`unit-tests` Run `53075242846` **pass**——**三项全绿**。本地 46 项 U31 + 16 项 U13 + 16 项 U11 守卫 OK、全量 **3050 tests OK / 0 failures**、preflight `pass`、manifest 29/0/2，且唯一入口复跑与段 123/125 基线逐字节一致；云仓 `node --test data_interfaces/registry-guards.test.mjs` **8/0**。**全绿不等于已合并、已注册、已调度、已部署或架构审查通过，也不等于云仓接口守卫已纳入既有 workflow**。
+- **PR #525 精确 HEAD `92b77898`**（4 files，Draft/Open）：`Compare PR base and head with current main` Run `53075296470` **pass**；四份候选稿已同步 M-20 索引与 O41–O44 已核销优化。云仓 `ai-cloud-workstation` 分支 `docs/owner-u31-redline-optimization-marks-20270101` HEAD **`e38c3558`**，含 `API_MCP_DATA_INTERFACE_REGISTRY_20270101.md`、`data_interfaces/`（README / `api_mcp_connectors.json` / `registry-guards.test.mjs`）与摘要；候选未合并，不替代主仓权威进度。
+- **Owner 决策卡评论**：#532 新增评论 `8271042068`，登记段 127 的开关核验四层结论、云仓接口层交付、边界、三条红线、验收、同步清单与后续可核销清单。
+- **并发 main 前移**：本轮开工 main `8d37f333` 之后已并发前移至 `79845be7`（`reports` 自动产出，仅 `reports/notifications/outbox/.worker.lock`）；#532 与 #525 各以 `ort` merge 同步，behind 均回 0，不 rebase、不 force push、不改 PR base。开工基线数值属历史事实，不改写。
+- **状态分层**：开关已开且已核验 / 资料清单层已同步 / 数据接口层已登记 / 接口守卫已验收 / 主仓与云仓记录已同步 / 决策卡评论 / **精确 HEAD CI 全绿（3 pass）** 已完成；只读核查授权 / 事实入池 / 已接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收，以及**用任一连接器做真实 API 调用或把本层守卫纳入云仓既有 workflow** 均未发生，互不冒充。双负向：`enabled=true` + `connected` 不等于已实测调用或已被接线，接口登记不等于已获核查授权或事实入池，接口守卫通过不等于已被云仓 CI 调度，CI 全绿不等于已合并或架构审查通过。
+
 ## 2027-01-01 10:17 +08｜第一百二十七段：连接器开关核验与云仓数据接口层同步（`API_MCP_DATA_INTERFACE_REGISTRY_001` / M-20，署名：混元英钊）
 
 - **触发与授权**：Owner 10:17 +08「继续优化推进」「继续同步到云仓数据接口！（刚刚做的连接器之前没点开启开关是不是没同步？）」；叠加 08:51 +08 全权决定授权、09:34 +08「同步优化升级式升级」与 M-18 通用契约六步纪律、M-19 资料清单层。本段是**开关状态核验 + 云仓数据接口层资料同步**，不新增主仓代码/接口/守卫、不改 `GOVERNANCE` 恒值、不改红线与口径、不接线/注册/调度/部署。
