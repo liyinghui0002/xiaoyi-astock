@@ -1219,6 +1219,58 @@ def build_matrix(outputs_dir: Path,
     return result
 
 
+def attach_u31_unit_convergence(
+    matrix: dict[str, Any],
+    registry_manifest: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Attach read-only U31 assessments using the live governance manifest.
+
+    This reads registry/governance sources only. It does not run units, schedules,
+    workflows, or write runtime state. Missing risk authentication and raw-source
+    lineage remain UNKNOWN and do not block matrix generation.
+    """
+    if registry_manifest is None:
+        from ci.governance_manifest import build_manifest
+        registry_manifest = build_manifest()
+    from core.u31_matrix_decision_adapter import evaluate_u31_matrix_candidates
+
+    assessment = evaluate_u31_matrix_candidates(matrix, registry_manifest)
+    summary = {
+        "manifest_state": "verified" if assessment.get("status") == "candidate_assessed"
+                          else assessment.get("status", "unknown"),
+        "registered_unit_count": registry_manifest.get("unit_count")
+                                  if isinstance(registry_manifest, dict) else None,
+        "formal_ticket_eligible_unit_ids": (
+            registry_manifest.get("u31_eligibility_summary", {}).get(
+                "formal_ticket_eligible_unit_ids", []
+            ) if isinstance(registry_manifest, dict) else []
+        ),
+        "consistency": registry_manifest.get("consistency", {})
+                       if isinstance(registry_manifest, dict) else {},
+        "candidate_count": assessment.get("candidate_count", 0),
+        "special_pending_risk_review_count": sum(
+            1 for row in assessment.get("candidates", [])
+            if row.get("tier") == "special_pending_risk_review"
+        ),
+        "special_count": sum(
+            1 for row in assessment.get("candidates", [])
+            if row.get("tier") == "special"
+        ),
+        "not_recommended_count": sum(
+            1 for row in assessment.get("candidates", [])
+            if row.get("tier") == "not_recommended"
+        ),
+        "raw_source_lineage": "unknown_not_inferred",
+        "risk_review_authentication": "not_connected_pending",
+        "read_only": True,
+        "upstream_modified": False,
+        "score_calculated": False,
+        "ranking": False,
+    }
+    matrix["u31_convergence"] = {**assessment, "governance_summary": summary}
+    return matrix
+
+
 def markdown_report(result: dict[str, Any]) -> str:
     lines = [
         "# U31 跨单元共振｜只读并列证据矩阵（非评分、非排名、非推荐）",
@@ -1265,6 +1317,29 @@ def markdown_report(result: dict[str, Any]) -> str:
             f"{i['price_shape']['state']} | {len(i['divergence']['doubt_units'])} | "
             f"{i['evidence_completeness']} |"
         )
+    convergence = result.get("u31_convergence")
+    if isinstance(convergence, dict):
+        summary = convergence.get("governance_summary", {})
+        lines += [
+            "",
+            "## U31正式单元资格评估（只读候选，非排名）",
+            "",
+            f"注册单元 {summary.get('registered_unit_count', 'UNKNOWN')} / "
+            f"资格候选 {len(summary.get('formal_ticket_eligible_unit_ids', []))} / "
+            f"本轮标的 {summary.get('candidate_count', 0)} / "
+            f"待风险复核特别推荐 {summary.get('special_pending_risk_review_count', 0)}",
+            f"来源lineage：{summary.get('raw_source_lineage', 'UNKNOWN')}；"
+            f"风险审核认证：{summary.get('risk_review_authentication', 'UNKNOWN')}",
+            "",
+            "| 标的 | 正式触发单元数 | 正式触发单元 | U31状态 |",
+            "|---|---:|---|---|",
+        ]
+        for candidate in convergence.get("candidates", []):
+            lines.append(
+                f"| {candidate.get('symbol')} | {candidate.get('formal_unit_count', 0)} | "
+                f"{', '.join(candidate.get('formal_unit_ids', [])) or '-'} | "
+                f"{candidate.get('tier', 'unknown')} |"
+            )
     lines += ["", "## 边界", ""]
     lines += ["- " + x for x in result["limitations"]]
     return "\n".join(lines) + "\n"
@@ -1288,6 +1363,10 @@ def main(argv: list[str] | None = None) -> int:
                              "never a gate, never changes any unit's selection")
     parser.add_argument("--review-lag-hours", type=int, default=None,
                         help="caller-declared metadata only; no clock, no cron, no scheduling")
+    parser.add_argument(
+        "--evaluate-convergence", action="store_true",
+        help="attach read-only unit eligibility assessments using the live governance manifest",
+    )
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     parser.add_argument("--output", type=Path, default=None,
                         help="optional local report path; default stdout only")
@@ -1295,6 +1374,8 @@ def main(argv: list[str] | None = None) -> int:
     result = build_matrix(args.outputs_dir, args.data_date, args.facts_dir,
                           args.cases, args.review_lag_hours, args.fund_fusion,
                           args.fusion_view)
+    if args.evaluate_convergence:
+        result = attach_u31_unit_convergence(result)
     text = (json.dumps(result, ensure_ascii=False, indent=2)
             if args.format == "json" else markdown_report(result))
     if args.output is not None:
