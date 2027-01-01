@@ -77,3 +77,12 @@ PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SU
 - 分支在旧base之后落后main 5个提交，逐项核实均为自动运行更新 `.worker.lock`；通过非强制merge commit `b58bca4b3841ed60d2ef39b154b014782f0ea7f2`同步，不强推、不改main。
 - 精确代码/测试HEAD `95de2badedc3848d3dc545789ed3ba81987a7055`：四条workflow SUCCESS（Core `53173515597`、U27 `53173515555`、U28 `53173515511`、Freshness `53173515532`），全仓3225 tests；动态维度26项、文档守卫10项；manifest 29/0/2。
 - 95de之后的蓝图/总览/单元蓝图/进度/审计文件同步属于文档增量；最终HEAD必须另行精确CI验收。PR #554仍Draft/Open；U31未注册/调度/部署/生产运行。
+
+
+## 2027-01-02 风险审核底层布尔绕过复核与修复
+
+- 上层风险回执校验始终返回pending，但底层 `build_u31_unit_assessments()` 之前允许调用方直接传入 `risk_review_verified=True` 等布尔参数，存在绕过可信身份/证据验证的入口不一致。
+- 已移除底层适配器的三个自报风险布尔参数；适配器内部固定传入未验证状态。可信reviewer身份注册和证据内容验证器未接入前，所有结构合格回执仍pending。
+- 两项原绕过测试改为要求直接传参抛出TypeError；跨文档守卫新增签名检查。纯策略分类函数仍支持由未来可信验证器提供的明确布尔输入，但候选适配器当前不暴露该通道。
+- 两单元基础特别推荐入口未改变；风险未核验仍special_pending_risk_review；未认证风险True只作unverified warning，不直接否决。上游单元不受影响。
+- 最新代码/测试改动HEAD `1cc4266828195136e8e216c3055ede29a7a4a847`；最终完整CI以PR #554最新HEAD回执为准。PR保持Draft/Open，U31未注册/调度/部署/生产运行。
