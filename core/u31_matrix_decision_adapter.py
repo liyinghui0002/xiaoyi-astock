@@ -388,6 +388,7 @@ def evaluate_u31_matrix_candidates_from_authority(
     provenance = {
         "source": "ci.governance_manifest.build_manifest",
         "state": "unknown",
+        "validation_scope": "schema_role_identity_privacy_consistency_source_schedule",
         "manifest_schema_version": None,
         "u31_eligibility_schema_version": None,
         "consistency_error_count": None,
