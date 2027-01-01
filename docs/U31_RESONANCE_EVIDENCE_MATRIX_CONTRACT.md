@@ -334,8 +334,20 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - `ci/u31_resonance_evidence_matrix.py::load_outputs` 现在要求输出根目录、单元目录和 `latest.json` 为真实非符号链接路径；拒绝越界路径、非直接子文件、缺失/非法 JSON `unit_id`，并要求目录名与 JSON 内部 `unit_id` 完全一致。
 - 私有单元排除复用 `ci.snapshot.EXCLUDE_UNITS`，并保留 U08 静态保护；无法读取或校验该排除清单时 fail-closed，不加载任何公开输出。符号链接别名不会绕过U08排除。
 - 决策适配层要求注册清单对应行的 `private` 必须是字面布尔 `False`；缺失、字符串或其他类型一律按 UNKNOWN 拒绝。未注册ID仍由适配层拒绝；未来U32+通过新鲜权威注册清单动态识别，不写死U01–U30。
-- **未完成边界**：适配层仍接收调用方传入的manifest，尚未在唯一矩阵CLI接入 `ci.governance_manifest.build_manifest()`；注册成员是否属于独立业务职责、公开输出契约是否合格，仍须P0-02权威分类与schema验证，不能把“注册且非私有”直接等同“合格业务单元”。风险回执身份认证、实际证据读取、lineage builder和生产接线仍未完成。
+- **未完成边界**：适配层仍接收调用方传入的manifest，尚未在唯一矩阵CLI接入 `ci.governance_manifest.build_manifest()`；公开输出契约已有 `POOL_PUBLIC_OUTPUT_ENVELOPE_V1` 候选校验与负测，但仍须精确HEAD CI、唯一入口接线与实际发布数据回读验收。不能把“注册且非私有”直接等同“合格业务单元”。风险回执身份认证、实际证据读取、lineage builder和生产接线仍未完成。
 
+
+## 13.5 公开输出契约资格（P0）
+
+U31 的正式票不能仅因「单元已注册、非私有、输出文件存在」就设置 `public_output_qualified=True`。
+
+当前共享池唯一公开发布器 `core.pool.publish()` 写出的既有 envelope 固定为：
+`unit_id`、`published_at`、`data_date`、`run_id`、`rule_version`、`payload` 六项。U31 以消费者契约版本 `POOL_PUBLIC_OUTPUT_ENVELOPE_V1` 核验，不虚构上游不存在的 `schema_version` 字段：
+- JSON 顶层字段集合必须与六项 envelope 完全一致；目录名与 `unit_id` 必须相同。
+- `data_date` 必须严格为 YYYY-MM-DD 且等于本次审核日期；`published_at` 必须为带时区的 ISO-8601；`run_id` 与 `rule_version` 必须是非空字符串。
+- `payload` 必须是 dict，且经现有 `core.pool.safe_public_payload()` 再净化后与原 payload 完全一致；否则说明内容不符合已发布公共字段契约，整份输出不具备正式票资格。
+- 矩阵记录每个单元的 `unit_output_contracts`（契约版本、身份、日期、run_id、rule_version、published_at）；适配器必须逐项核对后才可将 `public_output_qualified=True`。缺失/旧版本/日期错配/字段类型异常一律拒绝计正式票。
+- 此验证只证明公开输出 envelope 与净化字段契约合格，不证明上游结论事实真实、来源独立、风险审核已认证；这些仍须各自独立验证。它不改变任何上游单元发布逻辑或评分机制。
 
 ## 14. 单元职责资格与正式票准入（P0-02候选实现，2027-01-01）
 
@@ -367,4 +379,4 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 ### 14.4 实现与未完成边界
 - 当前候选代码已把角色写入治理manifest（`u31_eligibility_schema_version=1`），并要求适配器核对manifest schema、`consistency.ok`、明确布尔private状态、角色类别和派生资格字段；旧schema/缺失资格字段不计正式票。
-- 资格声明只解决“谁有资格提供正式票”，不等于公开输出schema、事实真实性、raw-source lineage或风险回执身份已验证。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。
+- 资格声明只解决“谁有资格提供正式票”。公开输出envelope与payload净化契约已有独立候选验证（见§13.5），但不等于事实真实性、raw-source lineage或风险回执身份已验证。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。

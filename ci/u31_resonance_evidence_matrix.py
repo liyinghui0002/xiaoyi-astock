@@ -32,6 +32,7 @@ import argparse
 import datetime as _dt
 import gzip
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -48,6 +49,11 @@ DEFAULT_OUTPUTS = _REPO_ROOT / "data" / "shared_pool" / "outputs"
 
 # Boxes whose rows carry a symbol and therefore participate in the evidence
 # matrix. Same naming semantics as ci/unit_consensus_audit.py STRONG_BOXES.
+PUBLIC_OUTPUT_CONTRACT_VERSION = "POOL_PUBLIC_OUTPUT_ENVELOPE_V1"
+PUBLIC_OUTPUT_ENVELOPE_FIELDS = frozenset({
+    "unit_id", "published_at", "data_date", "run_id", "rule_version", "payload",
+})
+
 PICK_BOXES = (
     "recommend", "candidate", "confirmed", "watch", "pending", "active",
     "early_watch",
@@ -58,6 +64,7 @@ EXCLUDED_UNITS = frozenset({"u08_position_t"})
 
 MATRIX_STATES = (
     "date_unspecified", "invalid_date", "invalid_review_lag", "no_outputs",
+    "no_schema_qualified_outputs",
     "date_mismatch_only", "matrix_ready",
 )
 ATTRIBUTION = "unit_declared_main_line_exact_name_match"
@@ -229,6 +236,55 @@ def _snapshot_private_unit_ids() -> frozenset[str] | None:
     return frozenset(set(EXCLUDED_UNITS) | {uid.strip() for uid in snapshot_excluded})
 
 
+def _public_output_contract(doc: dict[str, Any], unit_id: str,
+                            data_date: str) -> dict[str, Any]:
+    """Validate the existing core.pool public envelope and sanitised payload contract."""
+    rejected = {
+        "state": "rejected",
+        "contract_version": PUBLIC_OUTPUT_CONTRACT_VERSION,
+        "reason": "public_output_envelope_invalid",
+    }
+    if set(doc) != set(PUBLIC_OUTPUT_ENVELOPE_FIELDS):
+        return rejected
+    if (doc.get("unit_id") != unit_id
+            or doc.get("data_date") != data_date
+            or not _valid_date(doc.get("data_date"))):
+        return rejected
+    for key in ("run_id", "rule_version", "published_at"):
+        value = doc.get(key)
+        if not isinstance(value, str) or not value.strip():
+            return rejected
+    published_at = doc["published_at"]
+    match = re.fullmatch(
+        r"(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)"
+        r"(?:\.\d+)?(Z|[+-]([01]\d|2[0-3]):([0-5]\d))",
+        published_at,
+    )
+    if not match or not _valid_date(match.group(1)):
+        return rejected
+    payload = doc.get("payload")
+    if not isinstance(payload, dict):
+        return rejected
+    try:
+        from core.pool import safe_public_payload
+
+        sanitised = safe_public_payload(payload)
+    except Exception:  # noqa: BLE001 - schema authority unavailable means unqualified
+        return rejected
+    if not isinstance(sanitised, dict) or sanitised != payload:
+        return rejected
+    return {
+        "state": "qualified",
+        "contract_version": PUBLIC_OUTPUT_CONTRACT_VERSION,
+        "unit_id": unit_id,
+        "data_date": data_date,
+        "run_id": doc["run_id"],
+        "rule_version": doc["rule_version"],
+        "published_at": doc["published_at"],
+        "reason": "exact_core_pool_envelope_and_sanitised_payload",
+    }
+
+
 def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Load only direct, non-symlinked public outputs with matching directory/JSON identity."""
     documents: list[dict[str, Any]] = []
@@ -236,6 +292,7 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
         "outputs_dir": str(outputs_dir),
         "units_loaded": [], "units_skipped_date": [],
         "units_excluded": [], "units_invalid_document": [],
+        "units_invalid_contract": [], "unit_output_contracts": {},
         "units_rejected_identity": [], "files_seen": 0,
         "private_exclusion_state": "unknown",
         "privacy_fail_closed": True,
@@ -306,15 +363,22 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
         if not isinstance(payload, dict):
             meta["units_invalid_document"].append(unit_id)
             continue
+        output_contract = _public_output_contract(doc, unit_id, data_date)
+        if output_contract.get("state") != "qualified":
+            meta["units_invalid_contract"].append(unit_id)
+            continue
         documents.append({
             "unit_id": unit_id,
             "data_date": str(doc.get("data_date")),
             "run_id": doc.get("run_id"),
             "rule_version": doc.get("rule_version"),
             "payload": payload,
+            "output_contract": output_contract,
         })
+        meta["unit_output_contracts"][unit_id] = output_contract
         meta["units_loaded"].append(unit_id)
-    for key in ("units_loaded", "units_skipped_date", "units_excluded", "units_invalid_document"):
+    for key in ("units_loaded", "units_skipped_date", "units_excluded",
+                "units_invalid_document", "units_invalid_contract"):
         meta[key] = sorted(set(meta[key]))
     meta["units_rejected_identity"] = sorted(
         meta["units_rejected_identity"],
@@ -870,7 +934,10 @@ def build_matrix(outputs_dir: Path,
         result["status"] = "no_outputs"
         return result
     if not documents:
-        result["status"] = "date_mismatch_only"
+        result["status"] = (
+            "no_schema_qualified_outputs" if meta.get("units_invalid_contract")
+            else "date_mismatch_only"
+        )
         return result
     result["status"] = "matrix_ready"
 

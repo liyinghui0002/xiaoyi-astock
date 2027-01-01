@@ -37,9 +37,19 @@ NAMES = {tok.string for tok in tokenize.generate_tokens(io.StringIO(SRC).readlin
          if tok.type == tokenize.NAME}
 
 
-def _write(path: Path, doc: dict) -> None:
+def _write(path: Path, doc: dict, *, raw: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    value = dict(doc)
+    if (not raw and path.name == "latest.json"
+            and isinstance(value.get("unit_id"), str)
+            and isinstance(value.get("payload"), dict)):
+        from core.pool import safe_public_payload
+
+        value["payload"] = safe_public_payload(value["payload"])
+        value.setdefault("published_at", "2026-12-31T10:00:00+00:00")
+        value.setdefault("run_id", "test-run-" + value["unit_id"])
+        value.setdefault("rule_version", "test-v1")
+    path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
 
 def _fixture(root: Path, *, date: str = "2026-12-31") -> tuple[Path, Path]:
@@ -187,6 +197,81 @@ class OutputIdentityAndPrivacyGuards(unittest.TestCase):
             {"unit_id": "u05_ecosystem", "reason": "json_unit_id_missing_or_invalid"},
             meta["units_rejected_identity"],
         )
+
+    def test_valid_public_output_has_versioned_contract_receipt(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "payload": {"recommend": [{"symbol": "sz000001"}]},
+        })
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual([row["unit_id"] for row in documents], ["u05_ecosystem"])
+        contract = meta["unit_output_contracts"]["u05_ecosystem"]
+        self.assertEqual(contract["state"], "qualified")
+        self.assertEqual(contract["contract_version"], m.PUBLIC_OUTPUT_CONTRACT_VERSION)
+        self.assertEqual(documents[0]["output_contract"], contract)
+
+    def test_missing_pool_envelope_field_is_rejected(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "rule_version": "v1", "published_at": "2026-12-31T10:00:00+00:00",
+            "payload": {"recommend": [{"symbol": "sz000001"}]},
+        }, raw=True)
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
+
+    def test_unknown_top_level_envelope_field_is_rejected(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "2026-12-31T10:00:00+00:00", "run_id": "run-1",
+            "rule_version": "v1", "schema_version": 1,
+            "payload": {"recommend": []},
+        }, raw=True)
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
+
+    def test_empty_rule_version_is_rejected(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "2026-12-31T10:00:00+00:00", "run_id": "run-1",
+            "rule_version": " ", "payload": {"recommend": []},
+        }, raw=True)
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
+
+    def test_timezone_naive_publication_time_is_rejected(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "2026-12-31T10:00:00", "run_id": "run-1",
+            "rule_version": "v1", "payload": {"recommend": []},
+        }, raw=True)
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
+
+    def test_payload_must_match_core_pool_public_sanitiser(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "2026-12-31T10:00:00+00:00", "run_id": "run-1",
+            "rule_version": "v1",
+            "payload": {"recommend": [{"symbol": "sz000001"}],
+                        "private_position_blob": {"quantity": 100}},
+        }, raw=True)
+        documents, meta = m.load_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(documents, [])
+        self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
+
+    def test_no_schema_qualified_outputs_is_not_reported_as_date_mismatch(self):
+        _write(self.outputs / "u05_ecosystem" / "latest.json", {
+            "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "2026-12-31T10:00:00", "run_id": "run-1",
+            "rule_version": "v1", "payload": {"recommend": []},
+        }, raw=True)
+        result = m.build_matrix(self.outputs, "2026-12-31")
+        self.assertEqual(result["status"], "no_schema_qualified_outputs")
+        self.assertEqual(result["inputs"]["units_invalid_contract"], ["u05_ecosystem"])
 
     def test_symlinked_unit_directory_is_rejected(self):
         real = self.outputs / "u06_demon_radar"
