@@ -64,9 +64,14 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         self.assertEqual(report["status"], "candidate_assessed", msg=repr(report))
         self.assertEqual(report["manifest_provenance"]["state"], "verified")
         self.assertEqual(
+            report["manifest_provenance"]["validation_contract_version"],
+            "U31_AUTHORITATIVE_MANIFEST_GUARD_V1",
+        )
+        self.assertEqual(
             report["manifest_provenance"]["validation_scope"],
             "schema_role_identity_privacy_consistency_source_schedule",
         )
+        self.assertEqual(report["manifest_provenance"]["snapshot_exclusion_count"], 1)
         self.assertEqual(report["manifest_provenance"]["manifest_schema_version"], 1)
         self.assertEqual(report["manifest_provenance"]["u31_eligibility_schema_version"], 1)
         self.assertEqual(report["manifest_provenance"]["consistency_error_count"], 0)
