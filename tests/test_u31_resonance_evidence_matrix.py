@@ -38,8 +38,20 @@ NAMES = {tok.string for tok in tokenize.generate_tokens(io.StringIO(SRC).readlin
 
 
 def _write(path: Path, doc: dict) -> None:
+    from core.pool import safe_public_payload
+
+    value = dict(doc)
+    unit_id = value.get("unit_id")
+    data_date = value.get("data_date")
+    payload = value.get("payload")
+    if isinstance(unit_id, str) and isinstance(data_date, str):
+        value.setdefault("published_at", "2026-12-31T10:00:00+00:00")
+        value.setdefault("run_id", "test-run-" + unit_id)
+        value.setdefault("rule_version", "test-v1")
+        if isinstance(payload, dict):
+            value["payload"] = safe_public_payload(payload)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    path.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False), encoding="utf-8")
 
 
 def _fixture(root: Path, *, date: str = "2026-12-31") -> tuple[Path, Path]:
