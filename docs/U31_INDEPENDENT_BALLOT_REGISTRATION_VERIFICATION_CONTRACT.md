@@ -7,7 +7,7 @@
 
 Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并能。进行。独立选票。」并追加澄清「有31改U31」＝**本轮主体是 U31 单元本身**，不是「31 个小单元」整体；U01–U30 及未来新增单元仍各自独立研究、独立评分、独立出票。
 
-**最高优先级依据**：`docs/blueprint.md` §48.6（Owner 最新明确架构决议）明确 U31 是最终跨单元综合审核与特别推荐单元，只消费上游已发布输出、在 U31 自身命名空间独立综合评分；U01–U30 与未来单元始终独立出票；U31 不干预上游任何评分机制、候选、票箱、策略、阈值、运行或调度。同时 §48.6 明确「当前候选分支中的 U31 代码仍是无综合分只读矩阵原型，四周期评分、特别推荐、动态新单元发现及 U08 安全公共回执仍待实现和验证；**不得把文档决议写成代码或生产完成**」，首版阈值须经历史回放与样本外验证、架构审查后才可另行申请注册/调度/部署。
+**最高优先级依据**：`docs/blueprint.md` §48.6 确立 U31 的独立综合职责和上游权力边界；其后 §48.7 是 Owner 最新特别推荐语义修订，明确同一股票至少两个不同合格业务单元正式触发即基础特别推荐，四周期是并行解释/评分支线而非基础门槛。§48.7 覆盖 §48.6 中旧的四周期完整度/资金最低门槛作为基础特别推荐入口的表述。§48.6/§48.7 均明确当前候选代码和文档不等于生产完成；强化层级和评分仍须历史回放、样本外验证及架构审查后，才可另行申请注册/调度/部署。
 
 因此「尽量验证通过注册 + 独立选票」的合规落地为：**把「独立选票/不干预上游」做成 12 项机器可核验并通过的事实**，并**把注册准入 14 个 gate 的证据链逐项闭合**；`adjudication=none`、`registration_verdict=not_adjudicated`、`registry_entry_created=False`、`scheduled=False`、`deployed=False`。**本契约不注册 U31、不启用综合评分、不改任何上游单元选票机制**。
 
@@ -51,13 +51,13 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 
 | Gate | 实测状态 | 重启条件 |
 |---|---|---|
-| G01_architecture_direction | `evidence_observed` | §48.6 已确认架构方向 |
+| G01_architecture_direction | `evidence_observed` | §48.6确立独立职责/权力边界，§48.7确立两单元正式触发基础特别推荐 |
 | G02_readonly_prototype_guards | `evidence_observed` | 只读原型 + 46 项守卫 + 全量测试 + 精确 HEAD CI |
 | G03_m00_ticket_arrival | `evidence_absent` | M-00：需**接到**全部声明性前缀已发布推荐票（实测 `11/30`） |
-| G04_four_cycle_scoring | `declared_only_not_implemented` | §48.6 四周期 100 分制独立实现与隔离负向验收 |
-| G05_special_recommendation | `declared_only_not_implemented` | §48.6 特别推荐与资金周期最低准入 |
-| G06_dynamic_unit_discovery | `declared_only_not_implemented` | §48.6 动态纳入所有已注册合格单元（含 U32+） |
-| G07_u08_safe_public_receipt | `declared_only_not_implemented` | §48.6 U08 白名单净化最小公共输出 |
+| G04_four_cycle_scoring | `declared_only_not_implemented` | §48.7 四周期100分制作为并行解释/评分支线独立实现与隔离负向验收 |
+| G05_special_recommendation | `declared_only_not_implemented` | §48.7 两个不同合格业务单元正式触发即基础特别推荐；3+强化须理由互补/市场接受度/事实质量支持 |
+| G06_dynamic_unit_discovery | `declared_only_not_implemented` | §48.7 动态纳入所有已注册合格单元（含 U32+） |
+| G07_u08_safe_public_receipt | `declared_only_not_implemented` | §48.7 U08 白名单净化最小公共输出 |
 | G08_replay_and_oos_validation | `not_observed` | 首版阈值历史回放与样本外验证 |
 | G09_architecture_review | `not_observed` | §48.6 架构审查通过 |
 | G10_m03_admission | `not_adjudicated` | M-03 四步准入核销（演进稿 §7） |
@@ -66,7 +66,7 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 | G13_deployment | `evidence_absent` | 架构审查、注册与调度完成后的独立部署决策 |
 | G14_natural_run_and_production | `not_observed` | 自然运行回执、真实行情验收与生产验收 |
 
-**重启条件**：④ Owner 批准进入独立单元实现并指定审核时点/调度组；⑤ 文档化架构修订与 M-03 四步准入核销；⑥ 四周期评分/特别推荐/动态发现/U08 安全公共回执独立实现与验证；⑦ 首版阈值历史回放与样本外验证；⑧ 架构审查；⑨ 权威成分映射/消息发布时间/真实 PIT K 线；⑩ 四方规则接线、main 母版/SYS-01、cron 均为独立 Owner 决策。
+**重启条件**：④ Owner 批准进入独立单元实现并指定审核时点/调度组；⑤ 文档化架构修订与 M-03 四步准入核销；⑥ 按§48.7独立实现“两单元正式触发基础特别推荐”、四周期并行评分/解释、动态发现和U08安全公共回执；⑦ 强化层级/评分首版历史回放与样本外验证；⑧ 架构审查；⑨ 权威成分映射/消息发布时间/真实PIT K线；⑩ 四方规则接线、main母版/SYS-01、cron均为独立Owner决策。
 
 ## 五、云仓同步件
 
