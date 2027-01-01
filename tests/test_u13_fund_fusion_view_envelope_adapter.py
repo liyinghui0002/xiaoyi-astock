@@ -136,7 +136,7 @@ class FunctionalGuards(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "u13_enveloped.json"
             _write(p, a.adapt(_u13_fixture()))
-            views, states = m._fusion_view_map([f"u13={p}"])
+            views, states = m._fusion_view_map([f"u13={p}"], {"u13": "u13_fund_flow"}, "2026-12-31")
             self.assertIn("u13", views)
             self.assertEqual(states[0]["state"], "observed")
             self.assertEqual(states[0]["items"], 2)
@@ -173,7 +173,7 @@ class FunctionalGuards(unittest.TestCase):
             }
             p11 = Path(td) / "u11.json"
             _write(p11, u11)
-            views, states = m._fusion_view_map([f"u11={p11}", f"u13={p13}"])
+            views, states = m._fusion_view_map([f"u11={p11}", f"u13={p13}"], {"u11": "u11_theme_sentiment", "u13": "u13_fund_flow"}, "2026-12-31")
             self.assertEqual([s["state"] for s in states], ["observed", "observed"])
             ev = m._fusion_evidence_for("sh600000", views)
             self.assertEqual(sorted(ev), ["u11", "u13"])
