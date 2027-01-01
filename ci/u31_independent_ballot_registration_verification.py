@@ -475,8 +475,12 @@ def build_verification(root: Path, *, matrix_path: Optional[Path] = None,
     tokens = _source_tokens(root)
     matrix = _load_json(matrix_path)
     registry = _load_json(registry_path)
+    authoritative_registry = _authoritative_registry_snapshot(root)
     checks = independent_ballot_checks(root, gov, tokens, matrix)
-    gates = registration_gates(root, gov, matrix, registry)
+    gates = registration_gates(
+        root, gov, matrix, registry,
+        authoritative_registry=authoritative_registry,
+    )
 
     verified = sum(1 for c in checks if c["verified"])
     total = len(checks)
@@ -505,6 +509,16 @@ def build_verification(root: Path, *, matrix_path: Optional[Path] = None,
         "deployed": False,
         "evidence_state_is_not_admission_verdict": True,
         "owner_grant_still_required": True,
+        "authoritative_registry_observation": {
+            "state": authoritative_registry.get("state"),
+            "unit_count": authoritative_registry.get("unit_count"),
+            "u31_registered": authoritative_registry.get("u31_registered"),
+            "u31_scheduled_crons": authoritative_registry.get("u31_scheduled_crons"),
+            "private_unit_ids": authoritative_registry.get("private_unit_ids", []),
+            "consistency_error_count": authoritative_registry.get("consistency_error_count"),
+            "consistency_warning_count": authoritative_registry.get("consistency_warning_count"),
+            "reason": authoritative_registry.get("reason"),
+        },
         "gate_count": len(gates),
         "gates": gates,
         "restart_conditions": list(RESTART_CONDITIONS),
@@ -518,7 +532,14 @@ def build_verification(root: Path, *, matrix_path: Optional[Path] = None,
         "policy": dict(POLICY),
         "inputs": {
             "matrix_provided": bool(matrix),
-            "registry_readiness_provided": bool(registry),
+            "registry_readiness_artifact_state": (
+                "provided_unverified_not_authoritative"
+                if isinstance(registry, dict) and bool(registry)
+                else "not_provided"
+            ),
+            "authoritative_registry_state": authoritative_registry.get("state"),
+            "authoritative_registered_unit_count": authoritative_registry.get("unit_count"),
+            "u31_registered_in_authoritative_registry": authoritative_registry.get("u31_registered"),
             "governance_loaded": bool(gov),
             "source_tokens_loaded": bool(tokens),
         },
