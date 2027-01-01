@@ -377,3 +377,14 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 实现：`units/u30_cross_board.py::_board_observation_session_interval`、`build_board_event_timeline`，复用`core.calendar`。
 - 回归：`tests/test_u30_cross_board.py`覆盖质量、连续/非连续、日历UNKNOWN、休市日和缺失指标。
 - 学习档案：`docs/self_learning/2026-12-31-u30-board-event-calendar-continuity.md`。
+
+## U31最终综合审核与特别推荐｜统一口径（2027-01-01）
+
+- **业务目标最高权威**：docs/blueprint.md §49——U31只读上游输入，保留上游独立判断；U31自己进行跨单元综合审核、四周期评分、排序与特别推荐，不控制/覆盖/写回/门禁/阻塞/回流上游。
+- **真实注册/执行状态**：registry.py、ci/schedule_registry.py、GitHub实时PR/Run/Job及自然回执；SYSTEM_OVERVIEW.md只作架构地图。不得因U31蓝图、候选PR或CI通过声称已注册/调度/生产运行。
+- **U31实施契约**：docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md——区分当前只读矩阵原型治理恒值与最终目标评分能力；当前原型字段不等于目标禁令。
+- **U31单元蓝图**：docs/unit_blueprints/U31-cross-unit-resonance.md——职责、阶段、动态范围与验收缺口。
+- **31单元演进蓝图与一览表**：PR #525候选分支中的 docs/blueprint-evolution/31-unit-system-evolution-blueprint-proposal-2027-01-01.md 与 docs/blueprint-evolution/31-unit-system-evolution-matrix-2027-01-01.md；在PR合并前属于候选执行材料，不替代main权威母版。
+- **U31代码原型**：PR #532 ci/u31_resonance_evidence_matrix.py；当前只读矩阵原型，评分、特别推荐、动态发现和生产接线未完成。不得复活PR #519旧 RESONANCE_WEIGHTS/resonance_score/top_symbols 中央加权排序实现。
+
+**统一规则**：凡历史条款出现“U31禁止总分/排名”，必须标明其仅适用于当前只读原型或禁止覆盖上游；不得用其否定U31最终目标自己的综合评分/排序。凡历史条款出现U01–U30固定范围，必须标明是当前原型声明性范围；最终目标动态发现所有合格已注册独立业务单元，未来U32+自动纳入。观察票与正式推荐票分离，U08私有信息排除，UNKNOWN不补零/不虚增，评分经历史回放和样本外验证前标experimental/unvalidated。
