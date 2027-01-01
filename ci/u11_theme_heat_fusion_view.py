@@ -182,36 +182,123 @@ def _u11_published(outputs_dir: Path, data_date: str) -> dict[str, Any]:
     return out
 
 
+def _public_registered_unit_ids() -> set[str] | None:
+    """Read a fresh authoritative manifest; UNKNOWN never widens cross-unit reads."""
+    try:
+        from ci.governance_manifest import build_manifest
+
+        manifest = build_manifest(_REPO_ROOT)
+    except Exception:  # noqa: BLE001 - unavailable authority must fail closed
+        return None
+    if (not isinstance(manifest, dict)
+            or type(manifest.get("schema_version")) is not int
+            or manifest.get("schema_version") != 1
+            or type(manifest.get("u31_eligibility_schema_version")) is not int
+            or manifest.get("u31_eligibility_schema_version") != 1
+            or manifest.get("purpose") != "read_only_registration_and_schedule_observation"):
+        return None
+    consistency = manifest.get("consistency")
+    rows = manifest.get("units")
+    snapshot_policy = manifest.get("snapshot_policy")
+    source_files = manifest.get("source_files")
+    if (not isinstance(consistency, dict)
+            or consistency.get("ok") is not True
+            or type(consistency.get("error_count")) is not int
+            or consistency.get("error_count") != 0
+            or not isinstance(rows, list)
+            or type(manifest.get("unit_count")) is not int
+            or manifest.get("unit_count") != len(rows)
+            or not isinstance(snapshot_policy, dict)
+            or not isinstance(source_files, list)
+            or not {"registry.py", "ci/run_group.py", "ci/snapshot.py"}.issubset(set(source_files))):
+        return None
+    excluded = snapshot_policy.get("excluded_units")
+    if (not isinstance(excluded, list)
+            or any(not isinstance(uid, str) or not uid.strip() for uid in excluded)
+            or not EXCLUDED_UNITS.issubset(set(excluded))):
+        return None
+    registered: set[str] = set()
+    private: set[str] = set()
+    seen: set[str] = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        uid = row.get("unit_id")
+        private_flag = row.get("private")
+        role = row.get("u31_eligibility_class")
+        formal_flag = row.get("u31_formal_ticket_eligible")
+        crons = row.get("scheduled_crons")
+        if (not isinstance(uid, str) or not uid.strip()
+                or uid != uid.strip() or uid != uid.lower() or uid in seen
+                or type(private_flag) is not bool
+                or not isinstance(role, str)
+                or type(formal_flag) is not bool
+                or not isinstance(crons, list)
+                or any(not isinstance(cron, str) for cron in crons)):
+            return None
+        seen.add(uid)
+        if private_flag:
+            private.add(uid)
+        elif uid != "u31_cross_unit_resonance" and uid not in set(excluded):
+            registered.add(uid)
+    if private != set(excluded):
+        return None
+    return registered
+
+
 def _published_outputs(outputs_dir: Path,
                        data_date: str) -> tuple[dict[str, list[str]], dict[str, set[str]]]:
-    """Unit-declared main_lines and symbol-bearing pick-box rows (matrix-same source)."""
+    """Read only identity-matched, registered, public outputs without symlink traversal."""
     main_lines: dict[str, list[str]] = {}
     rows_by_symbol: dict[str, set[str]] = defaultdict(set)
-    if not outputs_dir.is_dir():
+    if outputs_dir.is_symlink() or not outputs_dir.is_dir():
+        return main_lines, rows_by_symbol
+    if any(parent.is_symlink() for parent in outputs_dir.parents):
+        return main_lines, rows_by_symbol
+    registered_public = _public_registered_unit_ids()
+    if registered_public is None:
+        return main_lines, rows_by_symbol
+    try:
+        root = outputs_dir.resolve(strict=True)
+    except (OSError, RuntimeError):
         return main_lines, rows_by_symbol
     for path in sorted(outputs_dir.glob("*/latest.json")):
-        if path.parent.name in EXCLUDED_UNITS:
+        unit_dir = path.parent
+        if unit_dir.is_symlink() or path.is_symlink():
             continue
-        doc = _load_json(path)
-        if doc is None or str(doc.get("data_date") or "") != data_date:
+        if unit_dir.name in EXCLUDED_UNITS or unit_dir.name not in registered_public:
+            continue
+        try:
+            resolved_dir = unit_dir.resolve(strict=True)
+            resolved_file = path.resolve(strict=True)
+            resolved_dir.relative_to(root)
+            resolved_file.relative_to(root)
+        except (OSError, RuntimeError, ValueError):
+            continue
+        if not resolved_dir.is_dir() or not resolved_file.is_file():
+            continue
+        doc = _load_json(resolved_file)
+        if (doc is None or doc.get("unit_id") != unit_dir.name
+                or str(doc.get("data_date") or "") != data_date):
             continue
         payload = doc.get("payload")
         if not isinstance(payload, dict):
             continue
-        unit_id = str(doc.get("unit_id") or path.parent.name)
         lines = payload.get("main_lines")
         if isinstance(lines, list):
-            main_lines[unit_id] = sorted({str(x).strip() for x in lines
-                                          if isinstance(x, str) and str(x).strip()})
+            main_lines[unit_dir.name] = sorted({
+                value.strip() for value in lines
+                if isinstance(value, str) and value.strip()
+            })
         for box in PICK_BOXES:
             rows = payload.get(box)
             if not isinstance(rows, list):
                 continue
             for row in rows:
                 if isinstance(row, dict):
-                    symbol = str(row.get("symbol") or "").strip()
-                    if symbol:
-                        rows_by_symbol[symbol].add(unit_id)
+                    symbol = row.get("symbol")
+                    if isinstance(symbol, str) and symbol.strip():
+                        rows_by_symbol[symbol.strip()].add(unit_dir.name)
     return main_lines, rows_by_symbol
 
 
