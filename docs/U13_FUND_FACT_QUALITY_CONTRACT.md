@@ -82,10 +82,11 @@
 ### 3.1 分子与分母必须分别证明单位
 
 - `amount_unit` 只证明资金净额 `net_amount` 的单位，不能自动证明 `turnover_amount` 的单位。
-- 成交额分母必须独立提供 `turnover_amount_unit`；只有明确为 `CNY`、带有非空 `turnover_amount_unit_evidence` 且成交额为有限正数时，才可计算 `net_pct_of_turnover`。
+- 成交额分母必须独立提供 `turnover_amount_unit`；只有明确为 `CNY`、成交额为有限正数，且 `turnover_amount_unit_evidence` 是可信证据登记表明确放行的ID时，才可计算 `net_pct_of_turnover`。任意非空字符串、自报标签、测试fixture名称都不构成可信证据。聚合器参数 `verified_turnover_unit_evidence_ids` 默认空集合；未显式传入可信登记ID时，所有分母比例保持UNKNOWN。当前生产调用未提供可信登记ID，因此不产生已验证成交额分母。
 - 当前Eastmoney适配器仍按既有映射把接口 `f64` 暴露为旧字段 `turnover_amount`，但本项目没有供应商正式字段定义或独立同日同证券交叉验证证明其语义/单位。第三方资料虽有将其解释为总成交额的映射，维护型解析器也未将 `f64` 纳入已确认字段。本PR遵守既有边界，不改源适配器；只在窗口聚合层要求独立 `turnover_amount_unit=CNY` 与非空单位证据，因此该旧字段在缺少证据时不能进入分母计算。
 - Sina历史资金流没有可用成交额分母，必须保持 `turnover_amount=null`、单位未知；不得从新浪行情快照或其他日期/供应商拼接分母。
 - 历史旧记录若没有独立分母单位字段或单位证据，即使 `amount_unit=CNY`，也不得回填为已验证分母；净额窗口仍可完整，比例保持UNKNOWN。
+- `fixture_verified_cny` 仅用于隔离测试：测试包装器显式提供测试专用allowlist；生产调用不传该ID。未来只有在正式字段定义或独立同股同日对账经审核登记后，才可把对应证据ID加入受信登记；不得由业务payload自行声明受信。
 - 分母缺失、单位未知、单位不兼容或无效时，只降级成交额覆盖和比例，不影响已通过独立契约的净额窗口。
 
 ### 3.2 来源授权与用途边界（不由字段映射推定）
