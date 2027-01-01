@@ -258,7 +258,7 @@ U31的研究维度开放演化，不永久固定为四周期。WHAT定义实际�
 - 唯一入口：`ci/u31_recommendation_entry.py`，内部构建权威manifest；输出仍明确 `score_calculated=false`、`ranking=false`、`registered=false`、`scheduled=false`、`deployed=false`。
 - 理由融合：当前只按规范化后完全相同的文本去重；不同表达的语义互补、冲突和因果关系均不推断。
 - 动态维度：`core/u31_dynamic_dimension_contract.py`只校验WHAT维度、版本、证据契约、来源策略、WHEN/WHERE/WHY上下文和验证回执结构；不认证事实、不计算评分。当前测试文件25项。
-- 风险与事实：风险回执仅结构/date/evidence-reference检查，不代表reviewer身份已认证或证据正文已实际读取；raw-source lineage仍为UNKNOWN，不以matrix source_refs替代。
+- 风险与事实：风险回执仅结构/date/evidence-reference检查，不代表reviewer身份已认证或证据正文已实际读取。矩阵新增`fact_id`/`fact_version`对本地不可变事实快照的SHA-256核对；只证明内部fact引用与内容一致，不认证供应商/采集器身份或raw-source来源真实性。
 - 底层适配器不再接受自报 `risk_review_verified` / `major_risk` / `key_counterevidence` 布尔参数，可信身份与证据验证器接入前风险回执只能pending。当前代码/测试HEAD、CI与分支新鲜度以PR #554实时元数据和正文回执为准，不在单元蓝图内固定复制易过期SHA。
 - 未完成：动态评分/维度交互与增量价值验证、历史回放/样本外、可信raw-source lineage、风险reviewer身份与证据核验、生产注册/调度/部署。任何一项不得由文档、结构校验或候选CI成功替代。
 - U31仍只向下游交付自己的业务结果；内部研究资料只向全局自我学习系统开放并由其按需只读索取；不向上游或其他业务单元写回/控制。当前没有跨仓自动拉取器或后台同步运行证据。
