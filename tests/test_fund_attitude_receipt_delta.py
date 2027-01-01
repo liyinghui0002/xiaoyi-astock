@@ -42,7 +42,7 @@ def _markers():
 
 
 def _file(*, group="watchdog", run_id=52627450092,
-          started="2026-12-30 06:27:52", receipts=()):
+          started="2027-01-01 06:27:52", receipts=()):
     return {"group": group, "started_at": started, "status": "done",
             "workflow_run_id": run_id, "receipts": list(receipts)}
 
