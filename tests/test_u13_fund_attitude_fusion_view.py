@@ -14,6 +14,7 @@ import sys
 import tempfile
 import tokenize
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -81,6 +82,24 @@ def _fixture(root: Path) -> tuple[Path, Path]:
 
 
 class StaticRedlineGuards(unittest.TestCase):
+    def test_manual_workflow_has_separate_read_only_jobs(self):
+        workflow = (_REPO_ROOT / ".github" / "workflows" /
+                    "u13-u19-webguest-route-probe.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("confirm_read_only_probe", workflow)
+        self.assertIn("run_window_audit", workflow)
+        self.assertIn("ref: runtime-data", workflow)
+        self.assertIn("--window-diagnostics", workflow)
+        self.assertIn("WINDOW_AUDIT_DATA_DATE: ${{ inputs.window_audit_data_date }}", workflow)
+        self.assertIn('--data-date "$WINDOW_AUDIT_DATA_DATE"', workflow)
+        self.assertNotIn('--data-date "${{ inputs.window_audit_data_date }}"', workflow)
+        self.assertIn("permissions:\n  contents: read", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertNotIn("secrets.", workflow)
+        self.assertNotIn("git push", workflow)
+        self.assertNotIn("contents: write", workflow)
+        self.assertNotIn("actions/upload-artifact", workflow)
+        self.assertNotIn("git commit", workflow)
     def test_no_composite_score_or_ranking_tokens(self):
         for banned in ("RESONANCE_WEIGHTS", "resonance_score", "top_symbols",
                        "weighted_total", "rank_by_score", "sort(key=lambda x: (-"):
@@ -210,6 +229,80 @@ class FusionViewGuards(unittest.TestCase):
         self.assertEqual(row["u13_published_attitude"]["rule"], "FUND_ATTITUDE_001")
         self.assertIn("描述性结构标签", row["evidence_completeness_note"])
 
+    def test_window_diagnostics_is_opt_in_and_fact_universe_scoped(self):
+        self.assertNotIn("window_diagnostics", self.result)
+        with patch("core.calendar.expected_completed_trading_days",
+                   return_value=["2026-12-28", "2026-12-29", "2026-12-30"]):
+            result = m.build_view(self.outputs, self.facts, "2026-12-31",
+                                  window_diagnostics=True)
+        audit = result["window_diagnostics"]
+        self.assertTrue(audit["governance"]["read_only"])
+        self.assertFalse(audit["selected_target_list_available"])
+        self.assertEqual(audit["fact_symbol_count"], 1)
+        self.assertEqual(audit["published_active_row_count"], 1)
+        self.assertEqual(set(audit["fact_universe_status_counts"]), {"3", "5", "10", "20"})
+        self.assertFalse(audit["governance"]["score"])
+
+    def test_window_diagnostics_reuses_canonical_aggregator_for_all_horizons(self):
+        from datetime import date, timedelta
+        days = []
+        current = date(2026, 12, 1)
+        while len(days) < 20:
+            if current.weekday() < 5:
+                days.append(current.isoformat())
+            current += timedelta(days=1)
+        def row(symbol, day, vendor="eastmoney", source="eastmoney_stock_moneyflow",
+                amount_unit="CNY", flow_definition="main_net_cny"):
+            return {
+                "symbol": symbol, "data_date": day,
+                "source_available_at": f"{day}T15:01:00+08:00",
+                "collected_at": f"{day}T15:02:00+08:00",
+                "net_amount": 100000.0, "vendor": vendor, "source": source,
+                "amount_unit": amount_unit, "flow_definition": flow_definition,
+                "turnover_amount": None,
+            }
+        rows = []
+        rows += [row("sz000001", d) for d in days]
+        rows += [row("sz000002", d) for d in days[-3:]]
+        rows += [row("sz000003", d, vendor="sina", source="sina_stock_moneyflow_history",
+                     amount_unit="provider_native_unverified",
+                     flow_definition="sina_large_order_estimate") for d in days]
+        rows += [row("sz000004", d, vendor=("eastmoney" if i % 2 else "sina"),
+                     source=("eastmoney_stock_moneyflow" if i % 2 else "sina_stock_moneyflow_history"),
+                     amount_unit="CNY" if i % 2 else "provider_native_unverified",
+                     flow_definition=("main_net_cny" if i % 2 else "sina_large_order_estimate"))
+                  for i, d in enumerate(days)]
+        rows += [row("sz000005", d) for d in days[1:]]
+        fact = {"data_date": "2026-12-31", "payload": rows}
+        u13 = {"rows": [
+            {"symbol": "sz000001", "flow_windows": {
+                h: {"status": "complete"} for h in ("3", "5", "10", "20")}},
+            {"symbol": "sz000006", "flow_windows": {
+                h: {"status": "insufficient_data"} for h in ("3", "5", "10", "20")}},
+        ]}
+        with patch("core.calendar.expected_completed_trading_days", return_value=days):
+            audit = m.build_window_diagnostics(fact, u13, "2026-12-31")
+        self.assertEqual(audit["fact_symbol_count"], 5)
+        self.assertEqual(audit["published_active_symbols_without_fact"], ["sz000006"])
+        by_symbol = {item["symbol"]: item for item in audit["items"]}
+        self.assertEqual(by_symbol["sz000001"]["windows"]["20"]["status"], "complete")
+        self.assertEqual(by_symbol["sz000001"]["windows"]["20"]["turnover_missing_days"], 20)
+        self.assertEqual(by_symbol["sz000002"]["windows"]["3"]["status"], "complete")
+        self.assertEqual(by_symbol["sz000002"]["windows"]["5"]["status"], "insufficient_data")
+        self.assertEqual(by_symbol["sz000003"]["windows"]["20"]["status"], "unit_unverified")
+        self.assertEqual(by_symbol["sz000004"]["windows"]["20"]["status"], "mixed_provider_contract")
+        self.assertEqual(by_symbol["sz000005"]["windows"]["20"]["status"], "insufficient_data")
+        self.assertEqual(by_symbol["sz000005"]["windows"]["20"]["missing_trading_days"], [days[0]])
+        self.assertEqual(by_symbol["sz000006"]["windows"]["20"]["status"], "no_fund_fact")
+        self.assertEqual(audit["published_vs_recomputed_status_mismatch_count"], 0)
+
+    def test_window_diagnostics_reports_calendar_unavailable_not_guessing(self):
+        with patch("core.calendar.expected_completed_trading_days", return_value=None):
+            audit = m.build_window_diagnostics(
+                {"data_date": "2026-12-31", "payload": _fact("2026-12-31")["payload"]},
+                {"rows": []}, "2026-12-31")
+        self.assertEqual(audit["status"], "calendar_unavailable")
+        self.assertEqual(audit["fact_universe_status_counts"]["20"]["calendar_unavailable"], 1)
     def test_markdown_has_no_score_column(self):
         text = m.markdown_report(self.result)
         self.assertIn("非评分、非排名、非门禁", text)

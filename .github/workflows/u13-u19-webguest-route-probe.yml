@@ -8,6 +8,16 @@ on:
         required: true
         type: boolean
         default: false
+      run_window_audit:
+        description: "Read runtime-data fund_flow_daily facts and report per-symbol 3/5/10/20-day window statuses; no writes or network calls."
+        required: true
+        type: boolean
+        default: false
+      window_audit_data_date:
+        description: "Data date to audit from runtime-data."
+        required: true
+        type: string
+        default: "2026-12-31"
 
 permissions:
   contents: read
@@ -30,3 +40,27 @@ jobs:
         run: python -m unittest tests.test_sector_flow_diagnostics -v
       - name: Probe push2 webguest board-list and stock-industry routes once
         run: PYTHONPATH=. python ci/sector_flow_diagnostics.py --probe --days 1 --format json
+  window-audit:
+    if: ${{ inputs.run_window_audit }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: runtime-data
+          path: runtime-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run local window-audit regression tests
+        run: python -m unittest tests.test_u13_fund_attitude_fusion_view -v
+      - name: Run read-only U13 window coverage audit
+        env:
+          WINDOW_AUDIT_DATA_DATE: ${{ inputs.window_audit_data_date }}
+        run: |
+          PYTHONPATH=. python ci/u13_fund_attitude_fusion_view.py \
+            --outputs-dir runtime-data/data/shared_pool/outputs \
+            --facts-dir runtime-data/data/shared_pool/facts \
+            --data-date "$WINDOW_AUDIT_DATA_DATE" \
+            --window-diagnostics --format json
