@@ -23,7 +23,7 @@ fund-evidence view:
 It NEVER writes back, NEVER changes U13 selection / scores / thresholds /
 scheduling, NEVER becomes a prerequisite for U31 or any other unit, NEVER
 ranks, scores or votes. UNKNOWN is never padded with zero. Zero network, zero
-clock, zero calendar-of-today, no registry / schedule / cron changes.
+clock dependency; the opt-in window audit reads only the versioned local calendar for the requested historical data_date. No registry / schedule / cron changes.
 """
 from __future__ import annotations
 
