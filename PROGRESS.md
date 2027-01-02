@@ -4206,3 +4206,11 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 将11条既有归档引用和恢复事件登记到manifest，并补充本次只读检查时间/回执；不更改状态、不启动保留期。
 - 新增两项回归：缺少source与archive refs时进入人工复核；恢复的精确archive ref只表示可供后续确认，不自动隔离、不删除任何源分支。
 - 本轮未创建、移动、强推或删除任何Git ref；未触发apply workflow；未更改cron、Secret、Runner或通知。
+
+## 2027-01-02｜旧来源PR #9–#15依赖链选择性整合候选
+
+- 发现PR #10–#15均沿用已关闭未合并PR #9的父分支；PR #9提供LLM、研报适配器、来源目录等隐藏依赖。不得逐个从旧base合并。
+- 当前候选选择性迁移CNINFO公告索引、NBS RSS、CSRC/MIIT官方新闻、OpenAI兼容模型目录/调用、东方财富研报元数据、只读来源目录及NTP偏差诊断，并附隔离mock测试。
+- 未复制PR #11旧版core/sources.py；当前main已有更完整版本。Eastmoney指数资金流仍无main适配器，来源目录状态降为candidate_unverified。
+- 适配器不接入任何业务单元、不自动调度、不写runtime-data、不改策略/阈值。CNINFO/东方财富接口许可、频控和稳定性未验证；不得将adapter_ready_unverified当作可生产来源。
+- 新增代码/测试精确HEAD CI待验证；此候选不是生产运行或数据权利验收。

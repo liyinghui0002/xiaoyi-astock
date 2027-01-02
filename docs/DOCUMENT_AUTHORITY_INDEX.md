@@ -414,3 +414,9 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 11条状态仍为`eligible`，没有`quarantined_at`，不启动50天保留期；2条既有`quarantined`条目的原始时间戳不变。
 - `eligible`且已存在精确archive ref仅代表可进入后续人工确认；不得自动转为quarantined或删除源ref。
 - 回归测试：`tests/test_branch_quarantine.py`覆盖missing-source/archive hold与restored-exact-archive read-only readiness。
+
+## 2027-01-02｜可选外部来源适配器入口
+
+- 可选适配器目录：core/source_catalog.py；来源目录只描述能力与验证状态，不参与评分/门禁。
+- 适配器实现：core/cninfo.py、core/official_feeds.py、core/research_sources.py、core/llm.py、core/time_sync.py。
+- 当前均未接入业务单元或生产调度；CNINFO/东方财富许可、频控、稳定性未验证。Eastmoney指数资金流无当前main实现，状态为candidate_unverified。
