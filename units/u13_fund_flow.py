@@ -26,6 +26,24 @@ SECTOR_FACT_KIND = "sector_fund_flow_industry_daily"
 SECTOR_BOARD_KIND = "industry"
 
 
+def _public_active_fund_flow_item(item: dict[str, Any]) -> dict[str, Any]:
+    """Publish U13 window-assessment metadata without implying positive flow."""
+    evidence = item.get("evidence") if isinstance(item.get("evidence"), dict) else {}
+    amount = evidence.get("amount")
+    windows = evidence.get("fund_flow_windows")
+    windows = windows.get("windows") if isinstance(windows, dict) else {}
+    return {
+        "symbol": item["symbol"],
+        "name": item["name"],
+        "amount_yi": round(amount / 1e8, 2) if amount is not None else None,
+        "price_vs_vwap_pct": evidence.get("price_vs_vwap_pct"),
+        "flow_windows": windows,
+        "intraday_flow_rank": evidence.get("intraday_flow_rank"),
+        "reason_type": item.get("reason_type"),
+        "reason_id": item.get("reason_id"),
+    }
+
+
 def _has_full_source_datetime(value: Any) -> bool:
     raw = str(value or "").strip()
     if len(raw) < 19 or raw[10:11] not in ("T", " "):
@@ -320,6 +338,49 @@ def _priority_symbols_from_pool(units: list[str], limit: int, mode: str) -> list
     return out
 
 
+def _select_fund_flow_fetch_targets(
+    all_targets: list[str],
+    priority_symbols: list[str],
+    provider_by_symbol: dict[str, Any],
+    cursor: int,
+    limit: int,
+) -> tuple[list[str], int]:
+    """Select a capped, fair rotation with priority targets first.
+
+    The persisted cursor rotates across the complete target universe. Priority
+    targets are selected in that cyclic order, then ordinary targets fill any
+    remaining slots. This prevents a stable priority list larger than the
+    request cap from pinning the same first symbols on every run.
+    """
+    targets = list(dict.fromkeys(str(symbol) for symbol in all_targets if str(symbol)))
+    if not targets:
+        return [], 0
+    start = int(cursor) % len(targets)
+    cap = min(max(0, int(limit)), len(targets))
+    if cap == 0:
+        return [], start
+
+    pending_priority = set(priority_symbols) - set(provider_by_symbol)
+    priority_order: list[tuple[int, str]] = []
+    ordinary_order: list[tuple[int, str]] = []
+    for offset in range(len(targets)):
+        symbol = targets[(start + offset) % len(targets)]
+        item = (offset, symbol)
+        if symbol in pending_priority:
+            priority_order.append(item)
+        else:
+            ordinary_order.append(item)
+
+    selected = priority_order[:cap]
+    if len(selected) < cap:
+        selected.extend(ordinary_order[:cap - len(selected)])
+    if not selected:
+        return [], start
+    last_selected_offset = max(offset for offset, _ in selected)
+    next_cursor = (start + last_selected_offset + 1) % len(targets)
+    return [symbol for _, symbol in selected], next_cursor
+
+
 def _fund_flow_freshness_by_symbol(
     records: list[dict[str, Any]],
     symbols: list[str],
@@ -586,21 +647,12 @@ class U13FundFlow(UnitBase):
             flow_cursor = next_flow_cursor
             flow_limit = min(max(0, int(p.get("flow_fetch_limit", 5))), len(all_flow_targets))
             if all_flow_targets:
-                flow_cursor %= len(all_flow_targets)
-                # FUND_ATTITUDE_005: fill the SAME capped rotation slots with U19
-                # re-check targets that have no provider history yet. Only the
-                # order changes; the number of live provider calls is unchanged.
-                priority_pending = [symbol for symbol in priority_symbols
-                                    if symbol in all_flow_targets
-                                    and symbol not in flow_provider_by_symbol]
-                fetch_targets = priority_pending[:flow_limit]
-                scanned = 0
-                while len(fetch_targets) < flow_limit and scanned < len(all_flow_targets):
-                    candidate = all_flow_targets[(flow_cursor + scanned) % len(all_flow_targets)]
-                    scanned += 1
-                    if candidate not in fetch_targets:
-                        fetch_targets.append(candidate)
-                next_flow_cursor = (flow_cursor + scanned) % len(all_flow_targets)
+                # FUND_ATTITUDE_005: prioritize U19 re-check targets without
+                # starving later symbols when the priority set exceeds the cap.
+                fetch_targets, next_flow_cursor = _select_fund_flow_fetch_targets(
+                    all_flow_targets, priority_symbols, flow_provider_by_symbol,
+                    flow_cursor, flow_limit,
+                )
             else:
                 next_flow_cursor = 0
             # Keep persisted rows as a list: collapsing by key here would hide
@@ -1097,6 +1149,9 @@ class U13FundFlow(UnitBase):
             change = row.get("change_pct")
             item = {
                 "symbol": symbol, "name": row.get("name", symbol), "score": None,
+                # 仅标记U13的多周期资金窗口评估，不表示资金净流入方向或数据完整。
+                "reason_type": "multi_horizon_fund_flow_window_assessment",
+                "reason_id": "u13.multi_horizon_fund_flow_window_assessment.v1",
                 "reason": (f"成交额{round(amount / 1e8, 2)}亿" if amount is not None else "成交额UNKNOWN")
                            + (f"，换手{turnover}%" if turnover is not None else "，换手UNKNOWN")
                            + (f"，涨幅{change}%" if change is not None else "，涨幅UNKNOWN")
@@ -1200,14 +1255,7 @@ class U13FundFlow(UnitBase):
             "status": status, "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
             "publish": {
                 "kind": "fund_flow", "target_date": target_date, "run_mode": run_mode,
-                "active": [{
-                    "symbol": item["symbol"], "name": item["name"],
-                    "amount_yi": round(item["evidence"]["amount"] / 1e8, 2)
-                    if item["evidence"]["amount"] is not None else None,
-                    "price_vs_vwap_pct": item["evidence"]["price_vs_vwap_pct"],
-                    "flow_windows": item["evidence"]["fund_flow_windows"]["windows"],
-                    "intraday_flow_rank": item["evidence"]["intraday_flow_rank"],
-                } for item in watch[:10]],
+                "active": [_public_active_fund_flow_item(item) for item in watch[:10]],
                 "coverage": {
                     key: coverage[key] for key in (
                         "sector_linkage_fact_available", "sector_boards_covered",
