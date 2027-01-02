@@ -65,6 +65,9 @@ class U06DemonRadar(UnitBase):
                   "rumor_note": "题材/传闻线索未经核实，不写成事实（需 U11 舆情情报支撑）"}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
+                # 当前实现只由量价/高波动特征驱动；名称联想不视为已验证叙事。
+                "reason_type": "high_volatility_price_volume",
+                "reason_id": "u06.high_volatility_price_volume.v1",
                 "reason": (f"涨{s['change_pct']}%，换手{s['turnover']}%，振幅{amp:.1f}%，"
                            f"流通市值{round(s['nmc'] / 1e4, 1)}亿；高波动情绪特征"
                            + (f"；{name_hint}" if name_hint else "")),

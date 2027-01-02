@@ -202,6 +202,9 @@ class U01Leader(UnitBase):
                 risks.append(f"换手{s['turnover']}%偏高")
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
+                # U01自有主线龙头判断类型；不是跨单元语义认证或统一枚举。
+                "reason_type": "mainline_leader_evidence",
+                "reason_id": "u01.mainline_leader_evidence.v1",
                 "reason": (f"主线{'/'.join(s['_boards'])}(板块涨{s['_board_chg']:.1f}%)；涨{s['change_pct']}%，"
                            f"成交额{round(s['amount'] / 1e8, 2)}亿，换手{s['turnover']}%"),
                 "evidence": ev, "fact_ref": fact_ref,
@@ -259,9 +262,11 @@ class U01Leader(UnitBase):
             "coverage": coverage,
             "publish": {"kind": "leader", "main_lines": [b["name"] for b in lines],
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
-                                       "reason": i["reason"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
-                                       for i in cand],
+                                       "reason": i["reason"], "reason_type": i["reason_type"],
+                                       "reason_id": i["reason_id"]} for i in rec],
+                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+                                       "reason_type": i["reason_type"],
+                                       "reason_id": i["reason_id"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"main_lines": [b["name"] for b in lines], "pool": len(pool)},
         }
