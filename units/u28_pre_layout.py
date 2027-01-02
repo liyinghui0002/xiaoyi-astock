@@ -9,6 +9,44 @@ from core import facts, pool, sources
 from core.features import limit_pct
 from core.unit import UnitBase
 
+_U31_REASON_METADATA_BY_PATH = {
+    "top80_liquidity": (
+        "top80_repeated_volume_price_impulse",
+        "u28.top80_repeated_volume_price_impulse.v1",
+    ),
+    "broad_event_queue": (
+        "broad_snapshot_event_kline_confirmed",
+        "u28.broad_snapshot_event_kline_confirmed.v1",
+    ),
+    "broad_event_queue_watch": (
+        "broad_snapshot_event_provisional_watch",
+        "u28.broad_snapshot_event_provisional_watch.v1",
+    ),
+}
+
+
+def _with_u31_reason_metadata(item: dict[str, Any]) -> dict[str, Any]:
+    """Attach only the explicit U28 discovery-path type; never infer from reason text."""
+    result = dict(item)
+    metadata = _U31_REASON_METADATA_BY_PATH.get(result.get("discovery_path"))
+    if metadata is not None:
+        result["reason_type"], result["reason_id"] = metadata
+    return result
+
+
+def _public_broad_early_watch_item(observation: dict[str, Any]) -> dict[str, Any]:
+    """Publish broad snapshot observations as provisional, not K-line-confirmed tickets."""
+    item = dict(observation)
+    item.update({
+        "reason": (
+            "U28全市场快照观察：同时间槽出现重复量价异动；"
+            "尚未完成或尚未形成充分的长期K线评分，保留为临时观察"
+        ),
+        "discovery_path": "broad_event_queue_watch",
+    })
+    return _with_u31_reason_metadata(item)
+
+
 def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
 
@@ -609,7 +647,7 @@ class U28PreLayout(UnitBase):
                                             "amount_yi": round(float(stock.get("amount") or 0) / 1e8, 3),
                                             "turnover_pct": stock.get("turnover")},
                         "data_sources": ["fact:market_all", "sina_kline"]}
-            item = {"symbol": symbol, "name": stock.get("name", ""),
+            item = _with_u31_reason_metadata({"symbol": symbol, "name": stock.get("name", ""),
                     "score": result.get("score", 0.0),
                     "reason": (f"近60日反复量价异动{result.get('events_60d', 0)}次；"
                                f"距{min(500, result.get('bars', 0))}日高点"
@@ -624,7 +662,7 @@ class U28PreLayout(UnitBase):
                     "discovery_path": "top80_liquidity",
                     "risks": result.get("limitations", []),
                     "invalid_conditions": ["后续异动消失且跌破前次异动低点",
-                                           "连续放量下跌、回撤承接持续恶化"]}
+                                           "连续放量下跌、回撤承接持续恶化"]})
             raw.append({**item, "box": "raw"})
             if result.get("eligible") and result.get("score", 0) >= float(p["candidate_min"]):
                 candidate.append(item)
@@ -696,7 +734,7 @@ class U28PreLayout(UnitBase):
                 },
                 "data_sources": ["fact:market_all", "u28_private_broad_history", "sina_kline"],
             }
-            item = {
+            item = _with_u31_reason_metadata({
                 "symbol": symbol, "name": queued.get("name", ""),
                 "score": result.get("score", 0.0),
                 "reason": (f"全市场早期异动队列复核：近60个同时间槽快照异动"
@@ -709,7 +747,7 @@ class U28PreLayout(UnitBase):
                 "risks": result.get("limitations", []),
                 "invalid_conditions": ["后续异动消失且跌破前次异动低点",
                                        "连续放量下跌、回撤承接持续恶化"],
-            }
+            })
             raw.append({**item, "box": "raw"})
             if result.get("eligible") and result.get("score", 0) >= float(p["candidate_min"]):
                 candidate.append(item)
@@ -721,7 +759,7 @@ class U28PreLayout(UnitBase):
         broad_fact_ref = {"kind": fact.get("kind"), "data_date": fact.get("data_date"),
                           "collected_at": fact.get("collected_at")}
         for observation in broad.get("active_watchlist", []):
-            watch.append({
+            watch.append(_with_u31_reason_metadata({
                 "symbol": observation.get("symbol"), "name": observation.get("name", ""),
                 "score": None,
                 "reason": ("U28全市场快照观察：同时间槽出现重复量价异动；"
@@ -734,7 +772,7 @@ class U28PreLayout(UnitBase):
                 "discovery_path": "broad_event_queue_watch",
                 "risks": ["全市场快照异动尚不等于长期K线确认", "量价代理不代表真实主力账户行为"],
                 "invalid_conditions": ["后续异动消失且跌破前次异动低点", "当前证券状态或来源时间戳失效"],
-            })
+            }))
 
         candidate = _dedupe_items(candidate)
         watch = _dedupe_items(watch)
@@ -814,7 +852,8 @@ class U28PreLayout(UnitBase):
             "publish": {
                 "kind": "pre_layout_watch",
                 "candidate": candidate, "watch": watch, "recommend": recommend,
-                "early_watch": broad.get("active_watchlist", []),
+                "early_watch": [_public_broad_early_watch_item(item)
+                                for item in broad.get("active_watchlist", [])],
                 "broad_queue_pending": coverage["broad_queue_pending_after"],
                 "fact_ref": {"kind": fact["kind"], "data_date": fact["data_date"],
                              "collected_at": fact["collected_at"]},
