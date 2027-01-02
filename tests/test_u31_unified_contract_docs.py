@@ -60,7 +60,7 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
 
     def test_progress_distinguishes_exact_head_ci_from_production_state(self):
         progress = read_repo_text("PROGRESS.md")
-        self.assertIn("3,327 tests", progress)
+        self.assertIn("3,328 tests", progress)
         self.assertIn("U31未注册、未调度、未部署、未生产运行", progress)
         self.assertIn("精确HEAD", progress)
         self.assertIn("PR #571", progress)
@@ -125,7 +125,7 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         self.assertIn("PR #568合入main", u30)
         self.assertIn("PR #571", u31)
         self.assertIn("PR #571", overview)
-        self.assertIn("当前开放13个PR", ledger)
+        self.assertIn("当前开放12个PR", ledger)
         self.assertIn("U31是Owner批准的独立下游业务单元", ledger)
 
     def test_adapter_cannot_accept_self_asserted_risk_verification(self):

@@ -107,4 +107,4 @@ G11/G12不再仅依据治理声明中的 `registry_entry_created` / `scheduled` 
 
 ## 2027-01-02当前main实现状态
 
-U31的只读权威registry/schedule快照验证已由PR #571合入main，并通过当前main Core 3,327 tests / OK；治理manifest 29 units / 0 errors / 2 warnings。该验证仅观察真实注册/调度证据，不创建registry项、不写PLANNED、不添加cron、不部署。U31自身仍未注册、未调度、未部署、未生产运行。
+U31的只读权威registry/schedule快照验证已由PR #571合入main，并通过当前main Core 3,328 tests / OK；治理manifest 29 units / 0 errors / 2 warnings。该验证仅观察真实注册/调度证据，不创建registry项、不写PLANNED、不添加cron、不部署。U31自身仍未注册、未调度、未部署、未生产运行。
