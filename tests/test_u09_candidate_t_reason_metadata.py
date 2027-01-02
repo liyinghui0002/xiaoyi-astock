@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from core.u31_public_output_schema import qualify_public_ticket_row
 from units.u09_candidate_t import U09CandidateT
 
 
@@ -48,7 +49,9 @@ class U09CandidateTReasonMetadataTests(unittest.TestCase):
         ticket = result["publish"]["recommend"][0]
         self.assertEqual(ticket["reason_type"], "nonholding_intraday_t_adaptability")
         self.assertEqual(ticket["reason_id"], "u09.nonholding_intraday_t_adaptability.v1")
-        self.assertIn("分时均价", ticket["reason"])
+        self.assertNotIn("reason", ticket)
+        qualification = qualify_public_ticket_row(ticket["symbol"], "recommend", ticket, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
         self.assertEqual(ticket["score"], 77.5)
 
     def test_candidate_ticket_retains_reason_and_metadata(self):
@@ -57,6 +60,9 @@ class U09CandidateTReasonMetadataTests(unittest.TestCase):
         ticket = result["publish"]["candidate"][0]
         self.assertEqual(ticket["reason_type"], "nonholding_intraday_t_adaptability")
         self.assertEqual(ticket["reason_id"], "u09.nonholding_intraday_t_adaptability.v1")
+        self.assertNotIn("reason", ticket)
+        qualification = qualify_public_ticket_row(ticket["symbol"], "candidate", ticket, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
         self.assertEqual(ticket["score"], 77.5)
 
 
