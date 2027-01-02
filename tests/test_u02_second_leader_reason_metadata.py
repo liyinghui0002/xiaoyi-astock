@@ -73,8 +73,8 @@ class U02SecondLeaderReasonMetadataTests(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertEqual(len(result["publish"]["recommend"]), 1)
         ticket = result["publish"]["recommend"][0]
-        self.assertEqual(ticket["reason_type"], "mainline_second_leader_expansion")
-        self.assertEqual(ticket["reason_id"], "u02.mainline_second_leader_expansion.v1")
+        self.assertEqual(ticket["reason_type"], "mainline_member_laggard_candidate")
+        self.assertEqual(ticket["reason_id"], "u02.mainline_member_laggard_candidate.v1")
         self.assertIn("主线", ticket["reason"])
         self.assertEqual(ticket["score"], 100.0)
 
@@ -82,8 +82,8 @@ class U02SecondLeaderReasonMetadataTests(unittest.TestCase):
         result = self._run(recommend_min=110.0, candidate_min=90.0)
         self.assertEqual(len(result["publish"]["candidate"]), 1)
         ticket = result["publish"]["candidate"][0]
-        self.assertEqual(ticket["reason_type"], "mainline_second_leader_expansion")
-        self.assertEqual(ticket["reason_id"], "u02.mainline_second_leader_expansion.v1")
+        self.assertEqual(ticket["reason_type"], "mainline_member_laggard_candidate")
+        self.assertEqual(ticket["reason_id"], "u02.mainline_member_laggard_candidate.v1")
         self.assertIn("尚未充分表现", ticket["reason"])
         self.assertEqual(ticket["score"], 100.0)
 
