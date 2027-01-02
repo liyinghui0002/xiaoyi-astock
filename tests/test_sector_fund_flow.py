@@ -31,6 +31,9 @@ class EastmoneySectorFundFlowTests(unittest.TestCase):
         self.assertEqual(rows[0]["pagination_order"], "dynamic_f62_main_net_flow")
         self.assertEqual(rows[0]["coverage_status"], "unverified_dynamic_rank_pagination")
         self.assertIn("fs=m%3A90%2Bt%3A2", fetcher.call_args_list[0].args[0])
+        self.assertTrue(fetcher.call_args_list[0].args[0].startswith(
+            "https://push2.eastmoney.com/webguest/api/qt/clist/get?"
+        ))
 
     def test_concept_mapping_uses_concept_filter(self):
         with patch("core.sector_fund_flow.fetch_json", return_value={
@@ -39,6 +42,9 @@ class EastmoneySectorFundFlowTests(unittest.TestCase):
             rows = eastmoney_sector_fund_flow_boards("concept")
         self.assertEqual(rows[0]["kind"], "concept")
         self.assertIn("m%3A90%2Bt%3A3", fetcher.call_args.args[0])
+        self.assertTrue(fetcher.call_args.args[0].startswith(
+            "https://push2.eastmoney.com/webguest/api/qt/clist/get?"
+        ))
 
     def test_history_normalizes_estimates_and_filters_future_rows(self):
         with patch("core.sector_fund_flow.fetch_json", return_value={
@@ -59,7 +65,34 @@ class EastmoneySectorFundFlowTests(unittest.TestCase):
         self.assertEqual(rows[0]["flow_definition"],
                          "eastmoney_sector_order_size_classification_estimate")
         self.assertIn("secid=90.BK001", fetcher.call_args.args[0])
+        self.assertTrue(fetcher.call_args.args[0].startswith(
+            "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get?"
+        ))
+        self.assertNotIn("/webguest/", fetcher.call_args.args[0])
 
+    def test_sector_snapshot_uses_push2_webguest_route(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"total": 1, "diff": [
+                {"f12": "BK001", "f14": "行业甲", "f62": "100", "f184": "1.5"},
+            ]}
+        }) as fetcher:
+            rows = eastmoney_sector_fund_flow_snapshot("industry", max_pages=1)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["board_name"], "行业甲")
+        self.assertTrue(fetcher.call_args.args[0].startswith(
+            "https://push2.eastmoney.com/webguest/api/qt/clist/get?"
+        ))
+
+    def test_stock_industry_lookup_uses_push2_webguest_route(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"f14": "示例股票", "f100": "行业甲"},
+        }) as fetcher:
+            row = eastmoney_stock_industry_board("600000")
+        self.assertEqual(row["industry_board"], "行业甲")
+        self.assertIn("secid=1.600000", fetcher.call_args.args[0])
+        self.assertTrue(fetcher.call_args.args[0].startswith(
+            "https://push2.eastmoney.com/webguest/api/qt/stock/get?"
+        ))
     def test_invalid_inputs_rejected_before_http(self):
         with patch("core.sector_fund_flow.fetch_json") as fetcher:
             with self.assertRaisesRegex(ValueError, "unsupported_sector_kind"):
