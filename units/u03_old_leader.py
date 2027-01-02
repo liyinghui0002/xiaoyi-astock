@@ -83,6 +83,9 @@ class U03OldLeader(UnitBase):
                 risks.append(f"自60日低点+{feat['from_low60_pct']}%，高位风险")
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
+                # U03自有历史龙头再激活判断；不代表跨单元语义已认证。
+                "reason_type": "historical_leader_reactivation",
+                "reason_id": "u03.historical_leader_reactivation.v1",
                 "reason": (f"近120日最大涨幅{hist_gain:.0f}%，当前距高点{feat['from_high60_pct']}%，"
                            f"{'站上20日线' if feat['above_ma20'] else '20日线下方'}，量比5/20={feat['vol_ratio5_20']}"),
                 "evidence": ev, "fact_ref": fact_ref,
