@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from core import sources
+from core.pool import safe_public_payload
 from units.u14_market_feed import (U14MarketFeed, _cross_verify_date,
                                    _source_datetime, _ticktime_format)
 
