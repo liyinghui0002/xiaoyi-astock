@@ -135,6 +135,9 @@ class U04Ambush(UnitBase):
                   "catalyst": "待验证（需 U10 公告/政策情报支撑，本单元不编造催化）"}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
+                # U04自有低位箱体收敛/波动压缩理由，不把未验证催化当作事实。
+                "reason_type": "low_position_volatility_contraction",
+                "reason_id": "u04.low_position_volatility_contraction.v1",
                 "reason": (f"20日振幅{feat['range20_pct']}%、波动率{feat['volatility20']}%，低位箱体收敛；"
                            f"量比5/20={feat['vol_ratio5_20']}，换手{s['turnover']}%"),
                 "evidence": ev, "fact_ref": fact_ref,
@@ -185,8 +188,10 @@ class U04Ambush(UnitBase):
             "status": "partial" if kline_fail or pending else "success",
             "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "ambush",
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in rec],
+                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"pre_filtered": len(pre)},
         }
