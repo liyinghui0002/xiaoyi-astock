@@ -94,6 +94,9 @@ class U07OmissionScan(UnitBase):
                   "omitted_by_others": is_omitted, "why_missed": why_missed, "fact_ref": fact_ref}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
+                # U07自有平滑趋势/遗漏扫描理由，不代表其他单元已作相同判断。
+                "reason_type": "smooth_trend_omission_scan",
+                "reason_id": "u07.smooth_trend_omission_scan.v1",
                 "reason": (f"曲线平滑度{feat['smoothness']}（越低越平滑），20日阳线占比{feat['up_days_20']}，"
                            f"20日涨幅{feat['ret20']}%，距60日高点{feat['from_high60_pct']}%，量比{feat['vol_ratio5_20']}"),
                 "evidence": ev, "fact_ref": fact_ref,
