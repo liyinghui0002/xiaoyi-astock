@@ -39,7 +39,6 @@ def _public_confirmed_ticket(item: dict[str, Any]) -> dict[str, Any]:
         "symbol": item["symbol"],
         "name": item["name"],
         "fund_attitude": fund.get("attitude"),
-        "reason": item.get("reason"),
         "reason_type": item.get("reason_type"),
         "reason_id": item.get("reason_id"),
     }
