@@ -14,7 +14,7 @@
 - 3/5/10/20日每个周期的完整窗口均为28/49。较早23:15 afterhours Run `52988526245`为23/49；到23:44 watchdog Run `52993070238`增加到28/49。窗口聚合器已按交易日历构造严格窗口；缺日不补零，日历不可用时保持UNKNOWN。
 - 公开Top10活动样本的逐股结构为：4个Eastmoney净额窗口完整；3个Sina记录有完整天数但`amount_unit=provider_native_unverified`，因此窗口状态`unit_unverified`；2个只有19/20个交易日；1个没有可用历史。
 - 两个19/20样本的确切缺失交易日未在公开active payload中透出；全49目标的逐股状态分布也未在当前summary中完整公开。不得将Top10样本分布外推为全49。
-- 每轮最多尝试5个资金历史目标；最新afterhours回执`fund_flow_fetch_attempted=5`、`fund_flow_priority_targets=10`、`fund_flow_priority_covered=10`、本轮priority fetched=1。先保留现有轮转/预算，等路径恢复后的自然回执再决定是否需要补回策略。
+- 每轮最多尝试5个资金历史目标；最新23:44回执`fund_flow_fetch_attempted=5`、`fund_flow_priority_targets=10`、`fund_flow_priority_covered=10`、本轮priority fetched=1。先保留现有轮转/预算，等路径恢复后的自然回执再决定是否需要补回策略。
 
 ### 2. 时间证据与供应商口径
 
