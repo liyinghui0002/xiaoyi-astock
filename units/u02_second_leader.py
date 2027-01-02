@@ -178,8 +178,8 @@ class U02SecondLeader(UnitBase):
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 # U02自有主线梯队扩散判断；不宣称与其他单元语义等价。
-                "reason_type": "mainline_second_leader_expansion",
-                "reason_id": "u02.mainline_second_leader_expansion.v1",
+                "reason_type": "mainline_member_laggard_candidate",
+                "reason_id": "u02.mainline_member_laggard_candidate.v1",
                 "reason": (f"主线「{s['_board']}」(涨{s['_board_chg']:.1f}%，龙头{s['_leader']})成员；"
                            f"当日涨{s['change_pct']}%尚未充分表现，成交额{round(s['amount'] / 1e8, 2)}亿"),
                 "evidence": ev, "fact_ref": fact_ref,
