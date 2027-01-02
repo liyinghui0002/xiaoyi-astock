@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from core.u31_public_output_schema import qualify_public_ticket_row
 from units.u04_ambush import U04Ambush
 
 
@@ -56,7 +57,9 @@ class U04AmbushReasonMetadataTests(unittest.TestCase):
         ticket = result["publish"]["recommend"][0]
         self.assertEqual(ticket["reason_type"], "low_position_volatility_contraction")
         self.assertEqual(ticket["reason_id"], "u04.low_position_volatility_contraction.v1")
-        self.assertIn("低位箱体收敛", ticket["reason"])
+        self.assertNotIn("reason", ticket)
+        qualification = qualify_public_ticket_row(ticket["symbol"], "recommend", ticket, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
         self.assertEqual(ticket["score"], 85.0)
 
     def test_candidate_ticket_retains_reason_metadata(self):
@@ -65,6 +68,9 @@ class U04AmbushReasonMetadataTests(unittest.TestCase):
         ticket = result["publish"]["candidate"][0]
         self.assertEqual(ticket["reason_type"], "low_position_volatility_contraction")
         self.assertEqual(ticket["reason_id"], "u04.low_position_volatility_contraction.v1")
+        self.assertNotIn("reason", ticket)
+        qualification = qualify_public_ticket_row(ticket["symbol"], "candidate", ticket, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
         self.assertEqual(ticket["score"], 85.0)
 
 
