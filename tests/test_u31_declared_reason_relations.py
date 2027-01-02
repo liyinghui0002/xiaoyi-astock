@@ -23,6 +23,7 @@ def evidence(unit_id, reason_type, stance="support", reason_id=None):
         "unit_id": unit_id, "reason_type": reason_type, "reason_type_state": "provided",
         "reason_id": reason_id, "reason_id_state": "provided" if reason_id else "not_provided",
         "stance": stance, "reason": f"{reason_type} reason",
+        "public_output_qualified": True,
     }
 
 
@@ -41,6 +42,25 @@ class U31DeclaredReasonRelationsTests(unittest.TestCase):
         self.assertEqual(result["matched_relation_group_count"], 1)
         self.assertEqual(result["matched_relation_groups"][0]["distinct_unit_pair_count"], 1)
         self.assertEqual(result["matched_relation_groups"][0]["status"], "declared_relation_candidate_not_verified")
+
+    def test_unqualified_metadata_only_rows_do_not_form_relation_candidates(self):
+        left = evidence("u01", "capital_flow")
+        left["public_output_qualified"] = False
+        result = build_u31_declared_reason_relations(
+            [left, evidence("u02", "price_response")], registry([relation()])
+        )
+        self.assertEqual(result["state"], "no_declared_relation_matched")
+        self.assertEqual(result["unqualified_reason_rows_excluded"], 1)
+        self.assertEqual(result["relation_input_qualification_policy"], "public_output_qualified_true_only")
+
+    def test_missing_public_qualification_fails_closed(self):
+        left = evidence("u01", "capital_flow")
+        left.pop("public_output_qualified")
+        result = build_u31_declared_reason_relations(
+            [left, evidence("u02", "price_response")], registry([relation()])
+        )
+        self.assertEqual(result["state"], "no_declared_relation_matched")
+        self.assertEqual(result["unqualified_reason_rows_excluded"], 1)
 
     def test_same_unit_duplicate_reasons_do_not_form_cross_unit_relation(self):
         result = build_u31_declared_reason_relations(
