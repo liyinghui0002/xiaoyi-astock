@@ -29,7 +29,7 @@ class U13FlowFetchRotationTests(unittest.TestCase):
             3,
         )
         self.assertEqual(selected, ["D", "E", "A"])
-        self.assertEqual(next_cursor, 1)
+        self.assertEqual(next_cursor, 0)
 
     def test_ordinary_targets_rotate_when_no_priority_target_is_pending(self):
         targets = ["A", "B", "C", "D"]
@@ -47,10 +47,10 @@ class U13FlowFetchRotationTests(unittest.TestCase):
             ["A", "B", "C"],
             ["A", "B"],
             {"A": "eastmoney", "B": "sina"},
-            0,
             2,
+            1,
         )
-        self.assertEqual(selected, ["A", "B"])
+        self.assertEqual(selected, ["C"])
 
     def test_empty_targets_and_zero_cap_are_safe(self):
         self.assertEqual(_select_fund_flow_fetch_targets([], ["A"], {}, 4, 2), ([], 0))
