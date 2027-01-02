@@ -71,7 +71,7 @@ class U01LeaderReasonMetadataTests(unittest.TestCase):
         self.assertIn("主线", ticket["reason"])
         self.assertEqual(ticket["score"], 87.5)
 
-    def test_candidate_ticket_also_preserves_reason_and_metadata(self):
+    def test_candidate_ticket_adds_metadata_without_qualifying_formal_vote(self):
         result = self._run(recommend_min=90.0, candidate_min=80.0)
         self.assertEqual(len(result["publish"]["candidate"]), 1)
         ticket = result["publish"]["candidate"][0]
