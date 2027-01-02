@@ -27,7 +27,7 @@ SECTOR_BOARD_KIND = "industry"
 
 
 def _public_active_fund_flow_item(item: dict[str, Any]) -> dict[str, Any]:
-    """Publish U13's own window-assessment reason without implying positive flow."""
+    """Publish U13 window-assessment metadata without implying positive flow."""
     evidence = item.get("evidence") if isinstance(item.get("evidence"), dict) else {}
     amount = evidence.get("amount")
     windows = evidence.get("fund_flow_windows")
