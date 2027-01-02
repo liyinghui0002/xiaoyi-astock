@@ -414,3 +414,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 11条状态仍为`eligible`，没有`quarantined_at`，不启动50天保留期；2条既有`quarantined`条目的原始时间戳不变。
 - `eligible`且已存在精确archive ref仅代表可进入后续人工确认；不得自动转为quarantined或删除源ref。
 - 回归测试：`tests/test_branch_quarantine.py`覆盖missing-source/archive hold与restored-exact-archive read-only readiness。
+
+
+## 2027-01-02｜PIT回归测试选择性迁移
+
+- 历史PR #38的三个合成回归测试已选择性迁移到main候选：`tests/test_u28_pit_adapter.py`、`tests/test_u26_pit_outcomes.py`、`tests/test_seven_stock_pit_outcomes.py`。
+- 对应现有实现权威路径为`research/pit_backtest/`；不覆盖引擎/账本/适配器，不迁移旧回放脚本或专用workflow。
+- 迁移测试只验证当前main API的隔离行为；真实PIT、样本外和生产运行仍独立验收。

@@ -4206,3 +4206,11 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 将11条既有归档引用和恢复事件登记到manifest，并补充本次只读检查时间/回执；不更改状态、不启动保留期。
 - 新增两项回归：缺少source与archive refs时进入人工复核；恢复的精确archive ref只表示可供后续确认，不自动隔离、不删除任何源分支。
 - 本轮未创建、移动、强推或删除任何Git ref；未触发apply workflow；未更改cron、Secret、Runner或通知。
+
+
+## 2027-01-02｜PIT研究分支选择性回归测试迁移
+
+- 从历史PR #38仅提取3个未在main存在、面向当前main API的合成测试：U28多单元PIT隔离适配、U26成熟OutcomeLabel消费/账本防篡改、七股票OutcomeLabel成熟时间边界。
+- 当前main已有PIT engine/outcome labels/outcome ledger/Xiaoyi adapter实现；PR #38旧版对应源码与main不同，不覆盖现有实现。
+- 不迁移旧核心源码、单元实现、外部数据回放脚本、专用workflow或旧运行产物；PR #38保持开放，后续按文件审查其余研究增量。
+- 本轮仅增加测试与学习记录，不改生产行为/调度/策略/阈值/runtime-data；精确HEAD CI待回执。
