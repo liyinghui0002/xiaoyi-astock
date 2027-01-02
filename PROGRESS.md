@@ -32,7 +32,7 @@
 - **基线与复用**：main `efc94f53`（代码/运行对账基线 `3822550a`）；runtime-data `5280270d`；事实快照 `fund_flow_daily/2026-12-31/latest.json.gz`（`collected_at=2026-12-31 23:44:36`，10322 条、87 symbol）；复用 `units.u13_fund_flow_windows.aggregate_fund_flow_windows` + `core.calendar.expected_completed_trading_days`（61 交易日），不新增第二套窗口语义源。
 - **目标集复现**：`market_all` 按 `amount` 降序 top25 + `u13_fund_flow/state.sqlite` active（box∈watch/candidate/recommend/track，上限 25）去重 → 49，与回执 `symbols=49` 一致。
 - **全 49 逐股分布（四周期同构，每周期 complete 28 / insufficient_data 15 / unit_unverified 6）**：complete 28（全 eastmoney）；unit_unverified 6（全 sina，`amount_unit != CNY`）；missing_1d 11（8 eastmoney + 3 sina，缺 2026-12-31）；missing_2d 3（2 eastmoney + 1 sina，缺 12-30、12-31）；zero_history 1（`sh603993`，无 provider）。
-- **成因**：14 只缺 1–2 日 `eligible_trading_days=120` 且无时间戳/契约拒绝 → 轮转预算 `flow_fetch_limit=5` 未轮到，非数据源失败；6 只为 Sina 净额单位未验证；1 只零历史待核实是否被源拒绝；38/49 `invalid_turnover_amounts=120`，成交额分母仍 UNKNOWN（与既有结论一致）。
+- **成因**：14 只缺 1–2 日 `eligible_trading_days=120` 且无时间戳/契约拒绝 → 轮转预算 `flow_fetch_limit=5` 未轮到，非数据源失败；6 只为 Sina 净额单位未验证；sh603993（洛阳钼业）已核实为 12-31 新晋 top25 目标、`failed_symbols={}`，同属轮转未轮到而非源拒绝，下一交易日按 `next_symbol_cursor=5` 继续自然轮转；38/49 `invalid_turnover_amounts=120`，成交额分母仍 UNKNOWN（与既有结论一致）。
 - **交付**：报告 `docs/audit/2027-01-02-u13-49-target-window-gap-diagnostic.md`；自我学习档案 `docs/self_learning/2027-01-02-u13-window-gap-diagnostic.md`（D1–D7）。
 - **边界**：未 dispatch/rerun/cancel、未做真实 API 调用；59-B 维持 `decision_ready=False`；本报告是静态只读观测，不等于生产恢复或成交额分母已可信。
 

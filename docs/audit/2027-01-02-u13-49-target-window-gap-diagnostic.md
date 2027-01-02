@@ -24,7 +24,7 @@
 | unit_unverified | **6** | sina | unit_unverified | 无（天数齐） |
 | missing_1d | **11** | 8 eastmoney + 3 sina | insufficient_data | `2026-12-31` |
 | missing_2d | **3** | 2 eastmoney + 1 sina | insufficient_data | `2026-12-30`、`2026-12-31` |
-| zero_history | **1** | 无（None） | insufficient_data | 20 日全缺 |
+| zero_history | **1** | 无（None） | insufficient_data | 20 日全缺（12-31 新晋目标，未轮到，非源拒绝） |
 
 合计 49。**3/5/10/20 四个周期均为 complete 28 / insufficient_data 15 / unit_unverified 6**，与回执「每周期完整窗口 28/49」一致。
 
@@ -32,7 +32,7 @@
 - unit_unverified（6，均 `sina_stock_moneyflow_history`）：`sz300750`、`sz300502`、`sz300454`、`sz300674`、`sz002474`、`sz300579`
 - missing_1d（11，缺 12-31）：`sh601899`、`sh688795`、`sh688256`、`sh603259`、`sh688012`、`sh603893`、`sh603906`、`sh603026`、`sh688489`、`sh688353`、`sh603268`
 - missing_2d（3，缺 12-30、12-31）：`sh688041`、`sh601398`、`sz002017`
-- zero_history（1）：`sh603993`
+- zero_history（1）：`sh603993`（洛阳钼业，12-31 新晋 top25，详见三.3）
 
 ## 三、缺口成因（逐类）
 
@@ -43,9 +43,11 @@
 2. **unit_unverified（6 只）＝Sina 历史净额单位未验证**
    - `provider_by_symbol` 为 `sina_stock_moneyflow_history`；窗口天数齐全但 `amount_unit != CNY`（`provider_native_unverified`），聚合器按设计判 `unit_unverified` 而不产出净额。
    - 处置：需供应商字段定义/授权证据，不得自行把 Sina 净额当 CNY。
-3. **zero_history（1 只，`sh603993`）＝无任何可用历史记录**
-   - payload 中无该 symbol 记录，`provider_by_symbol` 为 None；`eligible_trading_days=0`。
-   - 处置：先核实是否被源拒绝（只读回执/日志），不扩大预算。
+3. **zero_history（1 只，`sh603993` 洛阳钼业）＝新晋目标尚未被轮转覆盖，已排除源拒绝**
+   - 12-31 涨停 10.03%、成交额 53.09 亿进入 `market_all` top25，同时 16:30 首入 U13 watch（events id 1480/1489，box=watch）——即 **12-31 当日新晋目标集**。
+   - 事实侧证据：`fund_flow_daily` quality `symbols_failed_this_run=0`、`failed_symbols={}`（最近轮 5/5 成功，无源失败记录）；`next_symbol_cursor=5`。
+   - 归因：afterhours 每轮 `flow_fetch_limit=5` 按 `sorted(selected)` 轮转，该目标 12-31 才入集且字母序靠后，尚未轮到，故 payload 0 条、`provider=None`。与 14 只缺日同属轮转预算形态，非数据源拒绝。
+   - 处置：不改预算，下一交易日按 `next_symbol_cursor=5` 继续自然轮转补齐后复核（具体哪一轮取决于目标集排序稳定性，不做日期预测）。
 4. **成交额分母（全 49）仍 UNKNOWN**
    - 38/49 目标 `rejected.invalid_turnover_amounts=120`，11/49 无 turnover 记录；`net_pct_of_turnover` 全部为空。与既有结论一致（`VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS` 为空）。
 5. **时间证据**（既有回执口径）：`full timestamp=0`、`date-only=6600`、`unclassified=3722`；本诊断未新增时间证据判断。
