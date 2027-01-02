@@ -16,6 +16,7 @@
 | 官方中国资讯适配器当前代码与边界 | main的core/cninfo.py、core/official_feeds.py及docs/self_learning/2027-01-02-official-china-source-adapters.md；仅证明可选适配器代码存在，不证明来源许可或U10/U15接入 | 历史PR #10–#15及PR #575旧父分支 |
 | U14公开质量摘要的字段过滤范围 | main的core/pool.py::_safe_u14_quality_summary及tests/test_u14_market_feed.py；仅kind=market_feed使用专用字段白名单 | 全局嵌套字段白名单中的历史候选改动 |
 | U31显式理由关系候选实现与结构契约 | main的core/u31_declared_reason_relations.py、ci/u31_recommendation_entry.py、docs/U31_REASON_RELATION_REGISTRY_CONTRACT.md及tests/test_u31_declared_reason_relations.py；只证明可选候选匹配代码，不证明语义真实性、评分或生产启用 | 旧PR #578/#582候选分支和未经认证的自然语言理由 |
+| U14 BaoStock研究探针与历史来源资格结论 | main的scripts/probe_baostock_b4.py、scripts/probe_baostock_qlib_daily_gaps.py、scripts/probe_baostock_suspension_anomalies.py及docs/self_learning/2027-01-02-u14-baostock-probe-selective-migration.md；仅为研究探针，授权/source_available_at/PIT仍UNKNOWN，不接U14生产采集 | 历史PR #146的旧workflow和未经复核的实时源可用性声明 |
 | 历史案例与研究过程 | docs/self_learning/中的案例正文；必须区分历史事实、推断和待验证项 | 旧分支的PROGRESS片段或未核实的聊天转述 |
 | 端到端故障排查顺序与交付状态语义 | docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md；执行规则以AGENTS与启动自检为准 | 聊天总结、旧PR描述或单一workflow结论 |
 | 哪些旧分支可隔离/删除 | docs/branch-quarantine-manifest.json + 本轮GitHub分支/PR依赖回读 | “behind很多”“PR很旧”或分支名看起来像临时分支 |
