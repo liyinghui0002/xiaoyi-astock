@@ -29,3 +29,8 @@ python ci/u31_reason_type_coverage_audit.py \
 - 不改变任何上游单元输出、选票、评分、调度或注册。
 - U08 私有输出不读取。
 - 精确 HEAD CI 通过后，才可将工具状态记为代码测试通过；真实输出审计必须在明确授权的只读数据副本上单独运行并留回执。
+
+
+## 资格边界（重要）
+
+本审计统计的是所有符合日期/票箱范围的symbol行中，`reason_type`/`reason_id`字段是否存在且形状有效；它**不**调用`qualify_public_ticket_row`，也不验证单元角色资格、正式票资格、stance或语义真实性。某些单元原有公开摘要没有reason文本，本轮上游试点只增加类型元数据而不补reason，因此这些行仍保持既有`public_output_qualified=false`，不会仅因字段覆盖率提升而成为正式投票。U31正式票资格、风险单元资格和语义关系必须分别验收。
