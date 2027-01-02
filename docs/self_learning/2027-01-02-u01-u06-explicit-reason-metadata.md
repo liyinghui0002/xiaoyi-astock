@@ -6,7 +6,7 @@
 
 ## 单元各自的理由定义
 
-- U01 龙头：`reason_type=mainline_leader_evidence`，`reason_id=u01.mainline_leader_evidence.v1`。仅用于有同日主线板块与成员映射、进入U01评分流程的公开推荐/候选票。候选票同步公开原有理由文本，避免只剩分数而无解释。
+- U01 龙头：`reason_type=mainline_leader_evidence`，`reason_id=u01.mainline_leader_evidence.v1`。仅用于有同日主线板块与成员映射、进入U01评分流程的公开推荐/候选票。候选票只增加reason_type/reason_id，不新增reason文本，保持其既有U31正式票资格边界；推荐票保留原有reason文本。
 - U06 妖股雷达：`reason_type=high_volatility_price_volume`，`reason_id=u06.high_volatility_price_volume.v1`。该类型只描述当前实现实际使用的涨幅、换手、成交额、流通市值与振幅信号。名称联想词仍只是弱提示；社媒叙事、题材真实性和资金承接未被此字段认证。
 
 两单元使用不同类型与各自稳定ID，不建立中央枚举，不把相同类型字符串视为跨单元语义等价，也不声明两类理由互补或冲突。
