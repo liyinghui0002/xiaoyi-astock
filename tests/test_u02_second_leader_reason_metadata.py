@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from core.u31_public_output_schema import qualify_public_ticket_row
 from units.u02_second_leader import U02SecondLeader
 
 
@@ -75,7 +76,9 @@ class U02SecondLeaderReasonMetadataTests(unittest.TestCase):
         ticket = result["publish"]["recommend"][0]
         self.assertEqual(ticket["reason_type"], "mainline_member_laggard_candidate")
         self.assertEqual(ticket["reason_id"], "u02.mainline_member_laggard_candidate.v1")
-        self.assertIn("主线", ticket["reason"])
+        self.assertNotIn("reason", ticket)
+        qualification = qualify_public_ticket_row(ticket["symbol"], "recommend", ticket, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
         self.assertEqual(ticket["score"], 100.0)
 
     def test_candidate_ticket_preserves_reason_and_metadata(self):
@@ -84,7 +87,9 @@ class U02SecondLeaderReasonMetadataTests(unittest.TestCase):
         ticket = result["publish"]["candidate"][0]
         self.assertEqual(ticket["reason_type"], "mainline_member_laggard_candidate")
         self.assertEqual(ticket["reason_id"], "u02.mainline_member_laggard_candidate.v1")
-        self.assertIn("尚未充分表现", ticket["reason"])
+        self.assertNotIn("reason", ticket)
+        qualification = qualify_public_ticket_row(ticket["symbol"], "candidate", ticket, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
         self.assertEqual(ticket["score"], 100.0)
 
 
