@@ -128,11 +128,9 @@ class U09CandidateT(UnitBase):
             "coverage": coverage,
             "publish": {"kind": "candidate_t",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
-                                       "reason": i["reason"], "reason_type": i["reason_type"],
-                                       "reason_id": i["reason_id"]} for i in rec_out],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in rec_out],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
-                                       "reason": i["reason"], "reason_type": i["reason_type"],
-                                       "reason_id": i["reason_id"]} for i in cand],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"note": "不读取/不修改 Position-T 私有持仓数据；未买入仍持续跟踪"},
         }
