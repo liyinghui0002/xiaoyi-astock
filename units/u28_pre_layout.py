@@ -28,7 +28,11 @@ _U31_REASON_METADATA_BY_PATH = {
 def _with_u31_reason_metadata(item: dict[str, Any]) -> dict[str, Any]:
     """Attach only the explicit U28 discovery-path type; never infer from reason text."""
     result = dict(item)
-    metadata = _U31_REASON_METADATA_BY_PATH.get(result.get("discovery_path"))
+    discovery_path = result.get("discovery_path")
+    metadata = (
+        _U31_REASON_METADATA_BY_PATH.get(discovery_path)
+        if isinstance(discovery_path, str) else None
+    )
     if metadata is not None:
         result["reason_type"], result["reason_id"] = metadata
     return result
