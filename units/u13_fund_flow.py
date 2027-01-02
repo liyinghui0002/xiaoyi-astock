@@ -39,7 +39,6 @@ def _public_active_fund_flow_item(item: dict[str, Any]) -> dict[str, Any]:
         "price_vs_vwap_pct": evidence.get("price_vs_vwap_pct"),
         "flow_windows": windows,
         "intraday_flow_rank": evidence.get("intraday_flow_rank"),
-        "reason": item.get("reason"),
         "reason_type": item.get("reason_type"),
         "reason_id": item.get("reason_id"),
     }
