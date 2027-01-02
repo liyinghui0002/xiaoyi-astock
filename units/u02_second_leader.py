@@ -177,6 +177,9 @@ class U02SecondLeader(UnitBase):
             score = round(min(score, 100), 1)
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
+                # U02自有主线梯队扩散判断；不宣称与其他单元语义等价。
+                "reason_type": "mainline_member_laggard_candidate",
+                "reason_id": "u02.mainline_member_laggard_candidate.v1",
                 "reason": (f"主线「{s['_board']}」(涨{s['_board_chg']:.1f}%，龙头{s['_leader']})成员；"
                            f"当日涨{s['change_pct']}%尚未充分表现，成交额{round(s['amount'] / 1e8, 2)}亿"),
                 "evidence": ev, "fact_ref": fact_ref,
@@ -228,8 +231,10 @@ class U02SecondLeader(UnitBase):
             "status": "partial" if (member_fetch_fail or member_empty or fallback_items or kline_fail) else "success",
             "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "second_leader", "main_lines": [b["name"] for b in lines],
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in rec],
+                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"pool": len(pool)},
         }
