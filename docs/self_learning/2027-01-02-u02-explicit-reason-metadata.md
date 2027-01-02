@@ -5,8 +5,8 @@
 U02独立从主线板块成员中寻找涨幅尚未充分表现、可能出现梯队扩散的补涨/替补机会。其判断依赖同日主线板块、成员关系、龙头引用、个股涨幅/成交额/换手与K线结构。
 
 公开recommend/candidate票新增：
-- `reason_type=mainline_second_leader_expansion`
-- `reason_id=u02.mainline_second_leader_expansion.v1`
+- `reason_type=mainline_member_laggard_candidate`
+- `reason_id=u02.mainline_member_laggard_candidate.v1`
 
 U02的类型独立于U01的`mainline_leader_evidence`；二者同属主线相关并不自动证明互补、因果或同源/异源。
 
