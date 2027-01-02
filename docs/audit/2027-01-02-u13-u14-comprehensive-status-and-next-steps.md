@@ -1,24 +1,24 @@
 # U13/U14综合状态审查与下一步（2027-01-02）
 
 - **代码基线**：xiaoyi-astock/main `3822550a39805064c98ed1d8856257adc2b59637`。
-- **运行数据基线**：最新数据日2026-12-31；U13 watchdog Run `52993070238`、U13 afterhours Run `52988526245`、U19 intraday Run `52938031925`、U14输出 `u14_market_feed-20261231231400-550292`。
+- **运行数据基线**：最新数据日2026-12-31；U13最新23:44 watchdog/afterhours-replay Run `52993070238`（unit run `u13_fund_flow-20261231234430-1c0476`），较早23:15 afterhours Run `52988526245`；U19 intraday Run `52938031925`；U14输出 `u14_market_feed-20261231231400-550292`。
 - **范围**：复核U13资金序列/分母/来源时间/因子现状、U14行情配合、U19板块快照传输根因；不改评分公式、权重、阈值、调度或生产事实。
 
 ## 一、先解决阻塞项
 
 ### 1. U13 3/5/10/20日序列不是“从未构造”
 
-最新U13 afterhours回执显示：
+最新U13 23:44 watchdog/afterhours-replay回执（Run `52993070238`）显示：
 
 - 49个历史资金目标，48个有历史记录，1个未覆盖；历史事实10322条，交易日历预期61日。
-- 3/5/10/20日每个周期的完整窗口均为28/49。窗口聚合器已按交易日历构造严格窗口；缺日不补零，日历不可用时保持UNKNOWN。
+- 3/5/10/20日每个周期的完整窗口均为28/49。较早23:15 afterhours Run `52988526245`为23/49；到23:44 watchdog Run `52993070238`增加到28/49。窗口聚合器已按交易日历构造严格窗口；缺日不补零，日历不可用时保持UNKNOWN。
 - 公开Top10活动样本的逐股结构为：4个Eastmoney净额窗口完整；3个Sina记录有完整天数但`amount_unit=provider_native_unverified`，因此窗口状态`unit_unverified`；2个只有19/20个交易日；1个没有可用历史。
 - 两个19/20样本的确切缺失交易日未在公开active payload中透出；全49目标的逐股状态分布也未在当前summary中完整公开。不得将Top10样本分布外推为全49。
-- 每轮最多尝试5个资金历史目标；最新afterhours回执`fund_flow_fetch_attempted=5`、`fund_flow_priority_targets=10`、`fund_flow_priority_covered=10`、本轮priority fetched=1。先保留现有轮转/预算，等路径恢复后的自然回执再决定是否需要补回策略。
+- 每轮最多尝试5个资金历史目标；最新23:44回执`fund_flow_fetch_attempted=5`、`fund_flow_priority_targets=10`、`fund_flow_priority_covered=10`、本轮priority fetched=1。先保留现有轮转/预算，等路径恢复后的自然回执再决定是否需要补回策略。
 
 ### 2. 时间证据与供应商口径
 
-- 最新U13回执的时间证据计数：full timestamp=0、date-only=6600、unclassified=3722。日期型来源的`source_available_at`不是供应商完整发布时间；采集时间只形成首次观察边界，不得伪造发布时刻。
+- 最新U13 23:44回执的时间证据计数：full timestamp=0、date-only=6600、unclassified=3722；较早23:15回执为date-only=6360、unclassified=3962。日期型来源的`source_available_at`不是供应商完整发布时间；采集时间只形成首次观察边界，不得伪造发布时刻。
 - 同源内部一致性检查7442条、mismatch=0，主要是供应商内部净额字段关系核验；它不是独立来源对账。
 - 跨源符号核验为0条。不能因东财/新浪都能返回记录就认定两者定义、单位、独立性相同。
 
