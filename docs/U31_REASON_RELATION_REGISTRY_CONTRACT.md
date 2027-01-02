@@ -35,6 +35,7 @@
 ## 3. 匹配规则
 
 - 必须由上游公开输出显式提供 `reason_type`，且状态为 `provided`。
+- 每条参与关系匹配的票行必须满足 `public_output_qualified=true`；字段缺失或为false均排除，并在结果中计数。只带reason_type/reason_id但缺正式理由、或未通过公开票行schema资格的元数据观察，不能形成支持/反对关系候选。
 - 必须来自两个不同的 unit_id；同一单元多条理由不能形成跨单元关系。
 - 互补候选：登记的两个 reason_type 都以显式 `stance=support` 出现。
 - 冲突候选：登记的两个 reason_type 分别以显式 `support` 与 `oppose` 出现。

@@ -107,6 +107,7 @@ def build_u31_declared_reason_relations(unit_evidence: Any, registry: Any = None
 
     rows = unit_evidence if isinstance(unit_evidence, list) else []
     by_type: dict[str, list[dict[str, Any]]] = {}
+    unqualified_rows_excluded = 0
     for row in rows:
         if not isinstance(row, dict):
             continue
@@ -116,6 +117,11 @@ def build_u31_declared_reason_relations(unit_evidence: Any, registry: Any = None
         if not reason_type or row.get("reason_type_state") != "provided":
             continue
         if not isinstance(unit_id, str) or not unit_id.strip() or stance not in STANCES:
+            continue
+        # Metadata-only rows must not form even an explanatory support/conflict
+        # candidate unless the public ticket itself passed its schema qualification.
+        if row.get("public_output_qualified") is not True:
+            unqualified_rows_excluded += 1
             continue
         by_type.setdefault(reason_type, []).append({
             "unit_id": unit_id.strip(),
@@ -166,6 +172,8 @@ def build_u31_declared_reason_relations(unit_evidence: Any, registry: Any = None
     )
     result["matched_relation_groups"] = groups
     result["matched_relation_group_count"] = len(groups)
+    result["unqualified_reason_rows_excluded"] = unqualified_rows_excluded
+    result["relation_input_qualification_policy"] = "public_output_qualified_true_only"
     result["note"] = (
         "仅按显式候选关系登记表、公开reason_type和stance匹配；"
         "不从自然语言推断语义，不认证登记人/证据，不证明单元或来源独立性，"
@@ -183,6 +191,8 @@ def _empty_result(state: str, errors: list[str], version: str | None, registry_v
         "relation_registry_version": version,
         "matched_relation_groups": [],
         "matched_relation_group_count": 0,
+        "unqualified_reason_rows_excluded": 0,
+        "relation_input_qualification_policy": "public_output_qualified_true_only",
         "semantic_complementarity_verified": False,
         "semantic_conflict_verified": False,
         "source_independence_verified": False,

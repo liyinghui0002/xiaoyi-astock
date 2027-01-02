@@ -139,6 +139,7 @@ on:
       - "tests/test_u31_independent_ballot_registration_verification.py"
       - "tests/test_u31_matrix_decision_adapter.py"
       - "tests/test_u31_dynamic_dimension_contract.py"
+      - "tests/test_u31_declared_reason_relations.py"
       - "tests/test_u31_unified_contract_docs.py"
       - "tests/test_u31_recommendation_entry.py"
       - "tests/test_u31_resonance_evidence_matrix.py"
