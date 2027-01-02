@@ -421,6 +421,16 @@ _PUBLIC_DYNAMIC_MAP_FIELDS = {
 }
 
 
+# U14 market freshness evidence: keep provider time distinct from sampled date verification.
+_PUBLIC_NESTED_FIELDS.update({
+    "date_basis", "date_verification_status", "date_verification",
+    "ticktime_format_counts", "ticktime_examples",
+    "pages_ok", "unique_symbols", "duplicates_removed", "market_count_status", "fallback_note",
+    "method", "sample_size", "expected_date", "sample_dates_observed",
+    "full_datetime", "date_only", "time_only", "missing", "other",
+})
+
+
 def _dynamic_public_key(parent_key: str, key: str) -> bool:
     if parent_key in {"outcomes", "horizons", "ranking_by_horizon", "horizon_complete_cases"}:
         return key in {"3", "5", "10", "20", "60"}
