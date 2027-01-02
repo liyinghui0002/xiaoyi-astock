@@ -4,11 +4,11 @@
 
 U09从订阅单元公开候选与用户指定对象中选取非持仓标的，结合当日涨幅、振幅、成交额、换手及分时高低点/VWAP，评估是否适合继续观察其日内做T结构。
 
-公开recommend/candidate票新增：
+公开recommend/candidate摘要仅新增：
 - `reason_type=nonholding_intraday_t_adaptability`
 - `reason_id=u09.nonholding_intraday_t_adaptability.v1`
 
-此类型描述U09自己的非持仓日内做T适配研究；不表示持仓状态、买入意图或自动交易指令，也不替代T+1与隔夜风险提示。
+此类型描述U09自己的非持仓日内做T适配研究；不表示持仓状态、买入意图或自动交易指令，也不替代T+1与隔夜风险提示。摘要不新增reason文本，以保持原有正式票资格边界。
 
 ## 不变边界
 
