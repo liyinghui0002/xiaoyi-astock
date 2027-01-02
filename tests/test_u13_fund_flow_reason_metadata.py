@@ -1,6 +1,7 @@
 """U13 public active rows expose a neutral window-assessment type, not a flow verdict."""
 import unittest
 
+from core.u31_public_output_schema import qualify_public_ticket_row
 from units.u13_fund_flow import _public_active_fund_flow_item
 
 
@@ -25,7 +26,10 @@ class U13FundFlowReasonMetadataTests(unittest.TestCase):
         public = _public_active_fund_flow_item(item)
         self.assertEqual(public["reason_type"], "multi_horizon_fund_flow_window_assessment")
         self.assertEqual(public["reason_id"], "u13.multi_horizon_fund_flow_window_assessment.v1")
-        self.assertIn("UNKNOWN", public["reason"])
+        self.assertNotIn("reason", public)
+        qualification = qualify_public_ticket_row(public["symbol"], "active", public, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
+        self.assertIn("formal_reason_missing_or_invalid", qualification["public_output_qualification_issues"])
         self.assertIsNone(public["amount_yi"])
         self.assertIsNone(public["price_vs_vwap_pct"])
         self.assertEqual(public["flow_windows"]["3"]["status"], "insufficient_data")
@@ -36,7 +40,6 @@ class U13FundFlowReasonMetadataTests(unittest.TestCase):
     def test_reason_type_is_an_assessment_not_a_positive_flow_signal(self):
         public = _public_active_fund_flow_item({
             "symbol": "sz000001", "name": "样例股票",
-            "reason": "资金窗口完整，但方向分歧",
             "reason_type": "multi_horizon_fund_flow_window_assessment",
             "reason_id": "u13.multi_horizon_fund_flow_window_assessment.v1",
             "evidence": {
@@ -47,6 +50,7 @@ class U13FundFlowReasonMetadataTests(unittest.TestCase):
         self.assertEqual(public["reason_type"], "multi_horizon_fund_flow_window_assessment")
         self.assertNotIn("net_inflow_confirmed", public)
         self.assertNotIn("positive", public["reason_type"])
+        self.assertNotIn("reason", public)
 
 
 if __name__ == "__main__":
