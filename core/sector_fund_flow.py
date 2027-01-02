@@ -15,7 +15,8 @@ from zoneinfo import ZoneInfo
 
 from .httputil import FetchError, fetch_json
 
-BOARD_LIST_URL = "https://push2.eastmoney.com/api/qt/clist/get"
+# push2 anonymous guest endpoints use the explicit /webguest route; push2his history below remains standard.
+BOARD_LIST_URL = "https://push2.eastmoney.com/webguest/api/qt/clist/get"
 BOARD_HISTORY_URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
 BOARD_FS = {"industry": "m:90+t:2", "concept": "m:90+t:3"}
 BOARD_HEADERS = {"Referer": "https://data.eastmoney.com/", "User-Agent": "Mozilla/5.0"}
@@ -243,7 +244,7 @@ def eastmoney_sector_fund_flow_history(
     return sorted(out, key=lambda row: row["data_date"])
 
 
-STOCK_GET_URL = "https://push2.eastmoney.com/api/qt/stock/get"
+STOCK_GET_URL = "https://push2.eastmoney.com/webguest/api/qt/stock/get"
 
 
 def eastmoney_stock_industry_board(code: str) -> dict[str, Any]:
