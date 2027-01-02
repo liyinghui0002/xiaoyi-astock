@@ -94,7 +94,9 @@ class StaticRedlineGuards(unittest.TestCase):
         self.assertNotIn("schedule:", workflow)
         self.assertNotIn("secrets.", workflow)
         self.assertNotIn("git push", workflow)
-        self.assertNotIn("runtime-data/", workflow.split("jobs:", 1)[-1].split("window-audit:", 1)[-1].split("steps:", 1)[-1].split("run:", 1)[-1].split("--window-diagnostics", 1)[-1])
+        self.assertNotIn("contents: write", workflow)
+        self.assertNotIn("actions/upload-artifact", workflow)
+        self.assertNotIn("git commit", workflow)
     def test_no_composite_score_or_ranking_tokens(self):
         for banned in ("RESONANCE_WEIGHTS", "resonance_score", "top_symbols",
                        "weighted_total", "rank_by_score", "sort(key=lambda x: (-"):

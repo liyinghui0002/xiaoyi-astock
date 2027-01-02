@@ -74,7 +74,7 @@ python ci/u13_fund_attitude_fusion_view.py \
 ### 五点一、可选窗口覆盖诊断（2027-01-02增补）
 
 - CLI参数 `--window-diagnostics` 默认关闭；未启用时原有融合视图结构不变。
-- 诊断复用 `units.u13_fund_flow_windows.aggregate_fund_flow_windows` 与 `core.calendar.expected_completed_trading_days`，不另造窗口算法。
+- 诊断复用 `units.u13_fund_flow_windows.aggregate_fund_flow_windows` 与 `core.calendar.expected_completed_trading_days`，只读取请求data_date对应的本地版本化交易日历，不另造窗口算法、不读取当前时钟。
 - 输出事实池每个symbol的3/5/10/20日status、缺失交易日、provider_contract、成交额分母缺失/单位未验证天数，并与U13已发布active样本状态并列核对。
 - 事实池symbol集合不等于U13本轮49个selected targets；U13公开输出只暴露active样本，未发布且无fact的target不能被该只读审计命名。报告必须保留该限制。
 - 仅描述数据覆盖，不打分、不排序、不投票、不修改U13选股/候选/评分/调度，不写runtime-data；`pit_eligible_claim=False`。
