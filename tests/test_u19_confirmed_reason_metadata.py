@@ -6,7 +6,7 @@ from units.u19_double_check import _public_confirmed_ticket
 
 
 class U19ConfirmedReasonMetadataTests(unittest.TestCase):
-    def test_confirmed_ticket_publishes_own_reason_and_fund_attitude(self):
+    def test_confirmed_ticket_publishes_metadata_without_formal_reason(self):
         item = {
             "symbol": "sz000001", "name": "样例股票", "score": 65.0,
             "reason": "分时重心稳定；量价一致；资金态度待观察→复核结论：确认",
