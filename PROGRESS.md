@@ -2,8 +2,8 @@
 
 - 主仓main：dadc24a8bcb3241a5a1274f072d72d87bd46ebf7。本快照只记录已回读的工程状态，不替代GitHub实时PR/Run核验。
 - 本轮已合并：PR #580选择性迁移CNINFO、国家统计局RSS/Atom、证监会和工信部官方资讯适配器；merge SHA dadc24a8bcb3241a5a1274f072d72d87bd46ebf7。精确HEAD U28 Run 53254146476：3,349 tests / OK，manifest 29/0/2；Freshness Run 53254146491 SUCCESS。适配器只作为可选函数存在，未接入U10/U15、未调度、未触发真实请求，来源许可/频控/稳定性仍待核验。
-- U31候选：PR #578（显式reason_type关系候选）此前HEAD 00e693aba6f4384073b0f085e7cc32ff406f9d7b的3,340 tests / OK；因PR #580合并后main前进，需在新main基线上重新验证。U31仍未注册、未调度、未部署、未生产运行。
-- U14质量可见性：本PR按publish.kind=market_feed限定专用白名单，避免将U14字段暴露给其他单元；代码/测试需本PR精确HEAD复验。
+- U31候选：PR #582（显式reason_type关系候选）HEAD 9d88ef0874019e5a542f227187e6a34ac64e0151，U28 Run 53254743148 SUCCESS，3,361 tests / OK，manifest 29/0/2；Freshness Run 53254743197 SUCCESS。旧PR #578为同一能力的旧基线候选，待新PR验收后关闭并保留历史。U31仍未注册、未调度、未部署、未生产运行。
+- U14质量可见性：本PR按publish.kind=market_feed限定专用白名单，避免将U14字段暴露给其他单元。当前代码HEAD a9595e4c02cfd188324c5c4f24e9f77b2fced184：Core Run 53254671498 SUCCESS，3,351 tests / OK；U27 Run 53254671511 SUCCESS，3,351 tests / OK；U28 Run 53254671530 SUCCESS，3,351 tests / OK、manifest 29/0/2；Freshness Run 53254671506 SUCCESS。新增正负两项隔离测试均通过。
 - U30：研究代码已合入，但板块成员许可、严格PIT、P6自然运行证据和P7生产评审仍未齐；未注册、未调度、未生产运行。
 - 真实数据：U13成交额分母仍未建立受信证据；U14逐股历史K线源时间与指数基准仍有缺口；U26成熟窗口尚无合格成熟样本。
 - 云仓：PR #197学习系统恢复候选仍为Draft，分支与main分叉；历史三个测试文件不存在导致0 tests / OK假通过，必须先修正测试范围与非零测试数校验。任务索引仍是2026-12-27快照、inventory incomplete、advisory。
