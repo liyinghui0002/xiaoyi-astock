@@ -54,7 +54,7 @@ class U09CandidateTReasonMetadataTests(unittest.TestCase):
         self.assertFalse(qualification["public_output_qualified"])
         self.assertEqual(ticket["score"], 77.5)
 
-    def test_candidate_ticket_retains_reason_and_metadata(self):
+    def test_candidate_ticket_adds_metadata_without_formal_reason(self):
         result = self._run(recommend_min=90.0, candidate_min=70.0)
         self.assertEqual(len(result["publish"]["candidate"]), 1)
         ticket = result["publish"]["candidate"][0]
