@@ -7,7 +7,7 @@ U19是verification_only复核单元，不替代原单元决策。它独立检查
 仅对明确达到U19自身确认阈值的公开`confirmed`票新增：
 - `reason_type=independent_second_opinion_review`
 - `reason_id=u19.independent_second_opinion_review.v1`
-- 同时公开原有复核reason文本和资金态度标签。
+- 同时保留原有资金态度标签；不新增reason文本，以免改变U19 confirmed票的既有正式资格。
 
 ## 对“存疑”状态的保守处理
 
@@ -22,4 +22,4 @@ U19是verification_only复核单元，不替代原单元决策。它独立检查
 
 ## 验证
 
-新增公开confirmed映射隔离测试；精确HEAD U28 CI通过仅证明测试回归。合并后需自然运行并核对confirmed输出与U31矩阵新快照。
+新增公开confirmed映射隔离测试，并验证元数据不会单独提升正式票资格；精确HEAD U28 CI通过仅证明测试回归。合并后需自然运行并核对confirmed输出与U31矩阵新快照。
