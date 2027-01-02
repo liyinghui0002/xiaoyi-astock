@@ -1,0 +1,641 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "intraday",
+  "mode": "normal",
+  "started_at": "2026-12-31 16:28:54",
+  "finished_at": "2026-12-31 16:31:28",
+  "phase": "afterhours",
+  "target_day": null,
+  "trade_day": true,
+  "trade_day_status": true,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u14_market_feed",
+      "run_id": "u14_market_feed-20261231162854-e66d46",
+      "status": "success",
+      "written": 0,
+      "published_to_pool": true,
+      "coverage": {
+        "market_all": {
+          "status": "ok",
+          "symbols": 5586,
+          "data_date": null,
+          "date_basis": "cross_source_sampled",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "date_verification_status": "verified",
+          "quality_status": null
+        },
+        "data_date": "2026-12-31"
+      },
+      "consumed_fact_ids": [
+        "market_kline_daily:2026-12-31:34a421b232713ded",
+        "market_kline_daily_sh601899:2026-12-31:6e95f7e1a711c027",
+        "market_kline_daily_sz002439:2026-12-31:9312a558ad0d27b5",
+        "market_kline_daily_sz300308:2026-12-31:bd9f92c18f49e213",
+        "market_kline_daily_sz300502:2026-12-31:9339617c277d52a8",
+        "market_kline_daily_sz300750:2026-12-31:58e95371d42d1a8a"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_kline_daily:2026-12-31:34a421b232713ded",
+          "fact_version": "3160bf40428463120a04cd881ae9857d6af29a977da1dfb44a565191e011f4aa",
+          "kind": "market_kline_daily",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 15:58:50",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "partial"
+        },
+        {
+          "fact_id": "market_kline_daily_sh601899:2026-12-31:6e95f7e1a711c027",
+          "fact_version": "7c41d25620198e2c96269854adea5d8c5df6a265c328b9d05c04b3cd901c58bb",
+          "kind": "market_kline_daily_sh601899",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 15:58:44",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300308:2026-12-31:bd9f92c18f49e213",
+          "fact_version": "b4a29edd9d532012d7575a864cd12eb0067baa0d0f4699d97dda1e44f56a5eed",
+          "kind": "market_kline_daily_sz300308",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 15:58:45",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300750:2026-12-31:58e95371d42d1a8a",
+          "fact_version": "bd14fab68f7745133be2866e2145956da3a92a5bbeda8015d117c2844e54f281",
+          "kind": "market_kline_daily_sz300750",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 15:58:45",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300502:2026-12-31:9339617c277d52a8",
+          "fact_version": "dc9291c8c5fd456ed6b55d2f4fc141d529ff7e7caef895607f0c9da2b409809e",
+          "kind": "market_kline_daily_sz300502",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 15:58:46",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz002439:2026-12-31:9312a558ad0d27b5",
+          "fact_version": "dc04cf18ff7a35a399c874d01f1ad02d730c983ffcd1fbbab5b95b2492696078",
+          "kind": "market_kline_daily_sz002439",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 15:58:46",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u13_fund_flow",
+      "run_id": "u13_fund_flow-20261231162953-f24aa4",
+      "status": "partial",
+      "written": 50,
+      "published_to_pool": true,
+      "coverage": {
+        "target_date": "2026-12-31",
+        "market_fact_date": "2026-12-31",
+        "market_fact_current": true,
+        "symbols": 49,
+        "tracked_symbols": 25,
+        "minute_ok": 9,
+        "minute_fail": 0,
+        "minute_missing": 1,
+        "minute_proxy_outlier": 1,
+        "fund_flow_fact_available": true,
+        "fund_flow_records": 10202,
+        "fund_flow_calendar_status": "available",
+        "fund_flow_calendar_expected_trading_days": 61,
+        "fund_flow_history_status": "partial",
+        "fund_flow_history_selected_symbols": 49,
+        "fund_flow_history_covered_symbols": 47,
+        "fund_flow_history_uncovered_symbols_count": 2,
+        "fund_flow_priority_targets": 10,
+        "fund_flow_priority_covered": 10,
+        "fund_flow_priority_fetched_this_run": 2,
+        "fund_flow_fetch_attempted": 5,
+        "fund_flow_time_evidence_full_timestamp_records": 0,
+        "fund_flow_time_evidence_date_only_records": 6000,
+        "fund_flow_time_evidence_observed_only_records": 0,
+        "fund_flow_time_evidence_unclassified_records": 4202,
+        "fund_flow_internal_consistency_checked_records": 7562,
+        "fund_flow_internal_consistency_mismatch_records": 0,
+        "fund_flow_provider_switch_count": 1,
+        "fund_flow_cross_source_sign_checked": 0,
+        "fund_flow_cross_source_sign_disagree": 0,
+        "sector_linkage_fact_available": false,
+        "sector_boards_covered": 0,
+        "sector_boards_known": 0,
+        "sector_linkage_annotated": 0,
+        "sector_linkage_unknown": 49,
+        "sector_fetch_status": "board_list_failed",
+        "sector_boards_fetched_this_run": 0,
+        "sector_industry_lookup_failed_this_run": 2,
+        "intraday_rank_status": "ok",
+        "intraday_rank_symbols": 30,
+        "intraday_rank_failure_type": null,
+        "complete_3d_symbols": 10,
+        "complete_5d_symbols": 10,
+        "complete_10d_symbols": 10,
+        "complete_20d_symbols": 10,
+        "run_mode": "same_day_afterhours_replay",
+        "as_of": "2026-12-31T16:29:58.103350+08:00",
+        "limitation": "东财日级资金流为供应商估算；未成功获取的股票/交易日保持insufficient_data，不用成交额或VWAP代理补齐"
+      },
+      "consumed_fact_ids": [
+        "fund_flow_daily:2026-12-31:8deacad58fa44019",
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "fund_flow_daily:2026-12-31:8deacad58fa44019",
+          "fact_version": "20fbde5608263922e141f0f0799a3598aa413dc4251c6e848e09e747b0ecc173",
+          "kind": "fund_flow_daily",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 15:55:29",
+          "source_timestamp": "missing",
+          "source": "eastmoney_with_sina_fallback",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u01_leader",
+      "run_id": "u01_leader-20261231163017-4234d5",
+      "status": "success",
+      "written": 25,
+      "published_to_pool": true,
+      "coverage": {
+        "kline_ok": 24,
+        "kline_fail": 0,
+        "kline_coverage": 1.0,
+        "fund_attitude_annotated": 15,
+        "fact_date": "2026-12-31"
+      },
+      "consumed_fact_ids": [
+        "boards_concept:2026-12-31:30d2fbf6699297ce",
+        "boards_industry:2026-12-31:056b5dd3698da1e2",
+        "fund_flow_daily:2026-12-31:8deacad58fa44019",
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_concept:2026-12-31:30d2fbf6699297ce",
+          "fact_version": "d0e49fe1b383b7c3164c41c730ff716e7e599a76b138120acf66dbae06b8a135",
+          "kind": "boards_concept",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:53",
+          "source_timestamp": "missing",
+          "source": "sina_concept",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_industry:2026-12-31:056b5dd3698da1e2",
+          "fact_version": "9931cb0a17983b690ed3b8f2a2425cfc0ac66306f140813adacfc6af14cc213d",
+          "kind": "boards_industry",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:52",
+          "source_timestamp": "missing",
+          "source": "sina_industry",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "fund_flow_daily:2026-12-31:8deacad58fa44019",
+          "fact_version": "ecf71868a79f2b38eccd899d652ad3396e4b13687456740f0afd35bcebabb8e4",
+          "kind": "fund_flow_daily",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:58",
+          "source_timestamp": "missing",
+          "source": "eastmoney_with_sina_fallback",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u02_second_leader",
+      "run_id": "u02_second_leader-20261231163029-e8203e",
+      "status": "partial",
+      "written": 22,
+      "published_to_pool": true,
+      "coverage": {
+        "fund_attitude_annotated": 6,
+        "kline_ok": 16,
+        "kline_fail": 0,
+        "kline_coverage": 1.0,
+        "fact_date": "2026-12-31"
+      },
+      "consumed_fact_ids": [
+        "boards_concept:2026-12-31:30d2fbf6699297ce",
+        "boards_industry:2026-12-31:056b5dd3698da1e2",
+        "fund_flow_daily:2026-12-31:8deacad58fa44019",
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_concept:2026-12-31:30d2fbf6699297ce",
+          "fact_version": "d0e49fe1b383b7c3164c41c730ff716e7e599a76b138120acf66dbae06b8a135",
+          "kind": "boards_concept",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:53",
+          "source_timestamp": "missing",
+          "source": "sina_concept",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_industry:2026-12-31:056b5dd3698da1e2",
+          "fact_version": "9931cb0a17983b690ed3b8f2a2425cfc0ac66306f140813adacfc6af14cc213d",
+          "kind": "boards_industry",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:52",
+          "source_timestamp": "missing",
+          "source": "sina_industry",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "fund_flow_daily:2026-12-31:8deacad58fa44019",
+          "fact_version": "ecf71868a79f2b38eccd899d652ad3396e4b13687456740f0afd35bcebabb8e4",
+          "kind": "fund_flow_daily",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:58",
+          "source_timestamp": "missing",
+          "source": "eastmoney_with_sina_fallback",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u06_demon_radar",
+      "run_id": "u06_demon_radar-20261231163038-ae1259",
+      "status": "success",
+      "written": 46,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-31",
+        "fund_attitude_annotated": 7
+      },
+      "consumed_fact_ids": [
+        "fund_flow_daily:2026-12-31:8deacad58fa44019",
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "fund_flow_daily:2026-12-31:8deacad58fa44019",
+          "fact_version": "ecf71868a79f2b38eccd899d652ad3396e4b13687456740f0afd35bcebabb8e4",
+          "kind": "fund_flow_daily",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:58",
+          "source_timestamp": "missing",
+          "source": "eastmoney_with_sina_fallback",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u09_candidate_t",
+      "run_id": "u09_candidate_t-20261231163039-9b747d",
+      "status": "success",
+      "written": 20,
+      "published_to_pool": true,
+      "coverage": {
+        "minute_fail": 0,
+        "fact_date": "2026-12-31"
+      },
+      "consumed_fact_ids": [
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u11_theme_sentiment",
+      "run_id": "u11_theme_sentiment-20261231163046-4a7394",
+      "status": "success",
+      "written": 16,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-31",
+        "limitation": "社媒讨论/传闻核验数据源未接入，当前仅板块级题材热度"
+      },
+      "consumed_fact_ids": [
+        "boards_concept:2026-12-31:30d2fbf6699297ce",
+        "boards_industry:2026-12-31:056b5dd3698da1e2",
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "boards_concept:2026-12-31:30d2fbf6699297ce",
+          "fact_version": "d0e49fe1b383b7c3164c41c730ff716e7e599a76b138120acf66dbae06b8a135",
+          "kind": "boards_concept",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:53",
+          "source_timestamp": "missing",
+          "source": "sina_concept",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_industry:2026-12-31:056b5dd3698da1e2",
+          "fact_version": "9931cb0a17983b690ed3b8f2a2425cfc0ac66306f140813adacfc6af14cc213d",
+          "kind": "boards_industry",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:52",
+          "source_timestamp": "missing",
+          "source": "sina_industry",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u18_intraday_scan",
+      "run_id": "u18_intraday_scan-20261231163046-578a14",
+      "status": "success",
+      "written": 12,
+      "published_to_pool": true,
+      "coverage": {
+        "phase": "afterhours",
+        "symbols": 12,
+        "minute_fail": 0,
+        "fact_date": "2026-12-31"
+      },
+      "consumed_fact_ids": [
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u19_double_check",
+      "run_id": "u19_double_check-20261231163054-5454b0",
+      "status": "success",
+      "written": 20,
+      "published_to_pool": true,
+      "coverage": {
+        "minute_fail": 0,
+        "fact_date": "2026-12-31",
+        "minute_live_requests": 10,
+        "fund_flow_fact_available": true,
+        "fund_flow_fact_date": "2026-12-31",
+        "fund_attitude_backed": 1,
+        "fund_attitude_withdrawing": 0,
+        "fund_attitude_divergent": 1,
+        "fund_attitude_balanced": 0,
+        "fund_attitude_insufficient": 8,
+        "sector_flow_available": false,
+        "sector_flow_failure_category": "provider_transport",
+        "sector_flow_snapshot_rows": 0,
+        "sector_industry_lookup_failed": 10,
+        "sector_flow_failure_code": "fetch failed: https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=100&po=1&np=1",
+        "sector_snapshot_order": "UNKNOWN",
+        "sector_alignment_annotated": 0
+      },
+      "consumed_fact_ids": [
+        "boards_concept:2026-12-31:30d2fbf6699297ce",
+        "fund_flow_daily:2026-12-31:8deacad58fa44019",
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_concept:2026-12-31:30d2fbf6699297ce",
+          "fact_version": "d0e49fe1b383b7c3164c41c730ff716e7e599a76b138120acf66dbae06b8a135",
+          "kind": "boards_concept",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:53",
+          "source_timestamp": "missing",
+          "source": "sina_concept",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "fund_flow_daily:2026-12-31:8deacad58fa44019",
+          "fact_version": "ecf71868a79f2b38eccd899d652ad3396e4b13687456740f0afd35bcebabb8e4",
+          "kind": "fund_flow_daily",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:58",
+          "source_timestamp": "missing",
+          "source": "eastmoney_with_sina_fallback",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u20_afternoon_watch",
+      "run_id": "u20_afternoon_watch-20261231163121-8a09bb",
+      "status": "success",
+      "written": 10,
+      "published_to_pool": true,
+      "coverage": {
+        "phase": "afterhours",
+        "symbols": 10,
+        "minute_fail": 0,
+        "fact_date": "2026-12-31"
+      },
+      "consumed_fact_ids": [
+        "market_all:2026-12-31:6535d469cb950e19"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-31:6535d469cb950e19",
+          "fact_version": "bba16e2956070e9e3acd4c142127850e0c59570d376d6919b82ccee5d3706490",
+          "kind": "market_all",
+          "data_date": "2026-12-31",
+          "collected_at": "2026-12-31 16:29:44",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u27_display",
+      "run_id": "u27_display-20261231163128-d1cdeb",
+      "status": "success",
+      "written": 1,
+      "published_to_pool": true,
+      "coverage": {
+        "day": "2026-12-31",
+        "units_in_brief": 15,
+        "fresh_units": 0,
+        "stale_units": 0,
+        "unknown_units": 15,
+        "notification_outbox_status": "queued",
+        "notification_report_type": null,
+        "notification_report_outbox_status": null,
+        "notification_report_outbox_reason": null,
+        "file": "reports/daily_brief_2026-12-31.md"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ],
+  "workflow_run_id": "52931518804",
+  "idempotency": {
+    "key": "intraday|2026-12-31|normal",
+    "decision": "refreshable_group",
+    "previous_complete": false,
+    "reason": "UNKNOWN",
+    "previous": {
+      "started_at": "UNKNOWN",
+      "workflow_run_id": "UNKNOWN",
+      "status": "UNKNOWN"
+    }
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "auction",
+  "mode": "normal",
+  "started_at": "2026-12-30 15:55:15",
+  "finished_at": "2026-12-30 15:56:11",
+  "phase": "afterhours",
+  "target_day": null,
+  "trade_day": true,
+  "trade_day_status": true,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u14_market_feed",
+      "run_id": "u14_market_feed-20261230155515-cb8f90",
+      "status": "success",
+      "written": 0,
+      "published_to_pool": true,
+      "coverage": {
+        "market_all": {
+          "status": "ok",
+          "symbols": 5584,
+          "data_date": null,
+          "date_basis": "cross_source_sampled",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "date_verification_status": "verified",
+          "quality_status": null
+        },
+        "data_date": "2026-12-30"
+      },
+      "consumed_fact_ids": [
+        "market_kline_daily:2026-12-30:b2da28745f7b7b81",
+        "market_kline_daily_sh600519:2026-12-29:769a9bac07624bbe",
+        "market_kline_daily_sz002212:2026-12-30:55cbe114f4411979",
+        "market_kline_daily_sz300308:2026-12-30:0935a4f2169bfb44",
+        "market_kline_daily_sz300502:2026-12-30:13718aac32383603",
+        "market_kline_daily_sz300750:2026-12-30:228e23396ca91789"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_kline_daily:2026-12-30:b2da28745f7b7b81",
+          "fact_version": "405ac1b86dc9b5c749867df9492392e89b3e329a44157a77d7cfccbe590f94aa",
+          "kind": "market_kline_daily",
+          "data_date": "2026-12-30",
+          "collected_at": "2026-12-30 11:04:07",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "partial"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300750:2026-12-30:228e23396ca91789",
+          "fact_version": "06ca645c9450a56d810c97796ebf8374f48b8ce21652d607a0c0157c47e7492d",
+          "kind": "market_kline_daily_sz300750",
+          "data_date": "2026-12-30",
+          "collected_at": "2026-12-30 11:04:01",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300308:2026-12-30:0935a4f2169bfb44",
+          "fact_version": "d4ee376e4e255f51b93b129a29e4a83bad8ae00384ee994a88978cdb05e6b11c",
+          "kind": "market_kline_daily_sz300308",
+          "data_date": "2026-12-30",
+          "collected_at": "2026-12-30 11:04:01",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300502:2026-12-30:13718aac32383603",
+          "fact_version": "520a891f1b411547b562bfef95b3c55bcaf6f0d452abed5dd0b9ee88328794ac",
+          "kind": "market_kline_daily_sz300502",
+          "data_date": "2026-12-30",
+          "collected_at": "2026-12-30 11:04:02",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sh600519:2026-12-29:769a9bac07624bbe",
+          "fact_version": "d467e8733b765a713b56920ceb3bf969af526fa4805a08b0489cc020ed66654b",
+          "kind": "market_kline_daily_sh600519",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 23:44:10",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz002212:2026-12-30:55cbe114f4411979",
+          "fact_version": "eaff0b316f72f4f9945a92e13e46a75d2d7b8847cd46d2195cce5eed33de279f",
+          "kind": "market_kline_daily_sz002212",
+          "data_date": "2026-12-30",
+          "collected_at": "2026-12-30 11:04:02",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u17_auction",
+      "run_id": "u17_auction-20261230155611-2f6242",
+      "status": "skipped",
+      "written": 0,
+      "published_to_pool": false,
+      "coverage": {},
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ],
+  "workflow_run_id": "52706990481",
+  "idempotency": {
+    "key": "auction|2026-12-30|normal",
+    "decision": "first_attempt",
+    "previous_complete": false,
+    "reason": "UNKNOWN",
+    "previous": {
+      "started_at": "UNKNOWN",
+      "workflow_run_id": "UNKNOWN",
+      "status": "UNKNOWN"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "watchdog",
+  "mode": "normal",
+  "started_at": "2026-12-29 10:50:17",
+  "finished_at": "2026-12-29 10:51:25",
+  "phase": "intraday",
+  "target_day": null,
+  "trade_day": true,
+  "trade_day_status": true,
+  "status": "done",
+  "catchup_plan": [
+    "prelayout"
+  ],
+  "receipts": [
+    {
+      "unit_id": "u28_pre_layout",
+      "run_id": "u28_pre_layout-20261229105017-4f8fd1",
+      "status": "success",
+      "written": 82,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-29",
+        "kline_ok": 80,
+        "kline_fail": 0,
+        "broad_path_status": "warming_up",
+        "broad_snapshot_rows_written": 5584
+      },
+      "consumed_fact_ids": [
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "f0fc64d998afcfa6935ae2fba5ff72c37aab9e50cba15758772fcc60c8b953c7",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 10:21:43",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ],
+  "workflow_run_id": "52436135063"
+}

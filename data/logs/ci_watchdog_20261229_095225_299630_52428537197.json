@@ -1,0 +1,504 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "watchdog",
+  "mode": "normal",
+  "started_at": "2026-12-29 09:52:25",
+  "finished_at": "2026-12-29 09:53:36",
+  "phase": "intraday",
+  "target_day": null,
+  "trade_day": true,
+  "trade_day_status": true,
+  "status": "done",
+  "catchup_plan": [
+    "premarket",
+    "intraday"
+  ],
+  "receipts": [
+    {
+      "unit_id": "u14_market_feed",
+      "run_id": "u14_market_feed-20261229095225-18317d",
+      "status": "partial",
+      "written": 0,
+      "published_to_pool": true,
+      "coverage": {
+        "market_all": {
+          "status": "partial",
+          "symbols": 1600,
+          "data_date": null,
+          "date_basis": "cross_source_sampled",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "date_verification_status": "verified",
+          "quality_status": null
+        },
+        "data_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "market_kline_daily:2026-12-29:51e194061231bac8"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_kline_daily:2026-12-29:51e194061231bac8",
+          "fact_version": "65de336348e6fa205e707b9342946afd36f2edf9078c35f7fdb06dde2bb20800",
+          "kind": "market_kline_daily",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 01:41:26",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u13_fund_flow",
+      "run_id": "u13_fund_flow-20261229095249-3ee6d4",
+      "status": "partial",
+      "written": 65,
+      "published_to_pool": true,
+      "coverage": {
+        "market_fact_date": "2026-12-29",
+        "symbols": 45,
+        "limitation": "东财日级资金流为供应商估算；未成功获取的股票/交易日保持insufficient_data，不用成交额或VWAP代理补齐"
+      },
+      "consumed_fact_ids": [
+        "fund_flow_daily:2026-12-28:b97d7dde084c7216",
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        },
+        {
+          "fact_id": "fund_flow_daily:2026-12-28:b97d7dde084c7216",
+          "fact_version": "9a07b9c6b830ea405c52f786888f263a9b8cfbbea41b8c7d0c8cf4d60d622936",
+          "kind": "fund_flow_daily",
+          "data_date": "2026-12-28",
+          "collected_at": "2026-12-28 17:51:24",
+          "source_timestamp": "missing",
+          "source": "eastmoney_with_sina_fallback",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u15_global_review",
+      "run_id": "u15_global_review-20261229095304-0323b5",
+      "status": "partial",
+      "written": 4,
+      "published_to_pool": true,
+      "coverage": {},
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u01_leader",
+      "run_id": "u01_leader-20261229095305-857d3e",
+      "status": "partial",
+      "written": 48,
+      "published_to_pool": true,
+      "coverage": {
+        "kline_ok": 24,
+        "kline_fail": 0,
+        "fact_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "boards_concept:2026-12-29:9221010c6b5741d0",
+        "boards_industry:2026-12-29:f123ea184e2bfb9c",
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        },
+        {
+          "fact_id": "boards_concept:2026-12-29:9221010c6b5741d0",
+          "fact_version": "ebfced7f5f911641aa89f01dfddbbc06d23a06666f526ee9272c2f98ddc4817c",
+          "kind": "boards_concept",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:49",
+          "source_timestamp": "missing",
+          "source": "sina_concept",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_industry:2026-12-29:f123ea184e2bfb9c",
+          "fact_version": "de74863c1bc5eab511efd2cf3daa72783c046b76a3ae594618b2a1bf197bc0b2",
+          "kind": "boards_industry",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:48",
+          "source_timestamp": "missing",
+          "source": "sina_industry",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u02_second_leader",
+      "run_id": "u02_second_leader-20261229095323-4050a8",
+      "status": "partial",
+      "written": 33,
+      "published_to_pool": true,
+      "coverage": {
+        "kline_ok": 16,
+        "kline_fail": 0,
+        "fact_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "boards_concept:2026-12-29:9221010c6b5741d0",
+        "boards_industry:2026-12-29:f123ea184e2bfb9c",
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        },
+        {
+          "fact_id": "boards_concept:2026-12-29:9221010c6b5741d0",
+          "fact_version": "ebfced7f5f911641aa89f01dfddbbc06d23a06666f526ee9272c2f98ddc4817c",
+          "kind": "boards_concept",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:49",
+          "source_timestamp": "missing",
+          "source": "sina_concept",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_industry:2026-12-29:f123ea184e2bfb9c",
+          "fact_version": "de74863c1bc5eab511efd2cf3daa72783c046b76a3ae594618b2a1bf197bc0b2",
+          "kind": "boards_industry",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:48",
+          "source_timestamp": "missing",
+          "source": "sina_industry",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u06_demon_radar",
+      "run_id": "u06_demon_radar-20261229095334-373e0f",
+      "status": "success",
+      "written": 5,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u09_candidate_t",
+      "run_id": "u09_candidate_t-20261229095334-fa4dca",
+      "status": "success",
+      "written": 3,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u11_theme_sentiment",
+      "run_id": "u11_theme_sentiment-20261229095335-05dda3",
+      "status": "success",
+      "written": 14,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-29",
+        "limitation": "社媒讨论/传闻核验数据源未接入，当前仅板块级题材热度"
+      },
+      "consumed_fact_ids": [
+        "boards_concept:2026-12-29:9221010c6b5741d0",
+        "boards_industry:2026-12-29:f123ea184e2bfb9c",
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "boards_concept:2026-12-29:9221010c6b5741d0",
+          "fact_version": "ebfced7f5f911641aa89f01dfddbbc06d23a06666f526ee9272c2f98ddc4817c",
+          "kind": "boards_concept",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:49",
+          "source_timestamp": "missing",
+          "source": "sina_concept",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "boards_industry:2026-12-29:f123ea184e2bfb9c",
+          "fact_version": "de74863c1bc5eab511efd2cf3daa72783c046b76a3ae594618b2a1bf197bc0b2",
+          "kind": "boards_industry",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:48",
+          "source_timestamp": "missing",
+          "source": "sina_industry",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u18_intraday_scan",
+      "run_id": "u18_intraday_scan-20261229095335-3e5629",
+      "status": "success",
+      "written": 2,
+      "published_to_pool": true,
+      "coverage": {
+        "symbols": 12,
+        "fact_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u19_double_check",
+      "run_id": "u19_double_check-20261229095336-7f2a9e",
+      "status": "success",
+      "written": 0,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "boards_concept:2026-12-29:9221010c6b5741d0",
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        },
+        {
+          "fact_id": "boards_concept:2026-12-29:9221010c6b5741d0",
+          "fact_version": "ebfced7f5f911641aa89f01dfddbbc06d23a06666f526ee9272c2f98ddc4817c",
+          "kind": "boards_concept",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:49",
+          "source_timestamp": "missing",
+          "source": "sina_concept",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u20_afternoon_watch",
+      "run_id": "u20_afternoon_watch-20261229095336-42b124",
+      "status": "success",
+      "written": 0,
+      "published_to_pool": true,
+      "coverage": {
+        "symbols": 8,
+        "fact_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u27_display",
+      "run_id": "u27_display-20261229095336-e25c5a",
+      "status": "success",
+      "written": 2,
+      "published_to_pool": true,
+      "coverage": {
+        "day": "2026-12-29",
+        "file": "reports/daily_brief_2026-12-29.md"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u16_prewarm",
+      "run_id": "u16_prewarm-20261229095336-a47e25",
+      "status": "failed",
+      "written": "UNKNOWN",
+      "published_to_pool": "UNKNOWN",
+      "coverage": {},
+      "consumed_fact_ids": [
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "b27a08176649d297b274152bdabf22bda2f3edfcdcd05c9cccac82ae45a2220e",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 09:52:39",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": true,
+      "error_type": "KeyError",
+      "error_frame": {
+        "path": "units/u16_prewarm.py",
+        "function": "<genexpr>",
+        "line": 75
+      },
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ],
+  "workflow_run_id": "52428537197"
+}

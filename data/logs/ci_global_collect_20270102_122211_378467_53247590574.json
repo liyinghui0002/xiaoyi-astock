@@ -1,0 +1,50 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "global_collect",
+  "mode": "normal",
+  "started_at": "2027-01-02 12:22:11",
+  "finished_at": "2027-01-02 12:22:13",
+  "phase": "non_trading",
+  "target_day": "2027-01-02",
+  "trade_day": false,
+  "trade_day_status": false,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u15_global_review",
+      "run_id": "u15_global_review-20270102122211-03542b",
+      "status": "partial",
+      "written": 4,
+      "published_to_pool": true,
+      "coverage": {
+        "indices": 4,
+        "avg_chg_pct": -0.63,
+        "tone": "中性",
+        "market_trade_day": false,
+        "index_fetch": "ok",
+        "index_failure_type": "UNKNOWN",
+        "global_news_items": 24,
+        "global_news_feed_failures": 2,
+        "offhours_context_saved": 1,
+        "offhours_context_published": 0
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ],
+  "workflow_run_id": "53247590574",
+  "idempotency": {
+    "key": "global_collect|2027-01-02|normal",
+    "decision": "first_attempt",
+    "previous_complete": false,
+    "reason": "UNKNOWN",
+    "previous": {}
+  }
+}

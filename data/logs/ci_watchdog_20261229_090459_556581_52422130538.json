@@ -1,0 +1,67 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "watchdog",
+  "mode": "normal",
+  "started_at": "2026-12-29 09:04:59",
+  "finished_at": "2026-12-29 09:05:01",
+  "phase": "premarket",
+  "target_day": null,
+  "trade_day": true,
+  "trade_day_status": true,
+  "status": "done",
+  "catchup_plan": [
+    "premarket"
+  ],
+  "receipts": [
+    {
+      "unit_id": "u15_global_review",
+      "run_id": "u15_global_review-20261229090459-92d4d4",
+      "status": "partial",
+      "written": 8,
+      "published_to_pool": true,
+      "coverage": {},
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u16_prewarm",
+      "run_id": "u16_prewarm-20261229090501-7a7db8",
+      "status": "failed",
+      "written": "UNKNOWN",
+      "published_to_pool": "UNKNOWN",
+      "coverage": {},
+      "consumed_fact_ids": [
+        "market_all:2026-12-29:268d43a9648c23ed"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_all:2026-12-29:268d43a9648c23ed",
+          "fact_version": "65ab47510c34ace73b4acba01e504830768373a31555c41b7e45d0b585ddbf4c",
+          "kind": "market_all",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 01:41:20",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "quality_status": "partial"
+        }
+      ],
+      "error_present": true,
+      "error_type": "KeyError",
+      "error_frame": {
+        "path": "units/u16_prewarm.py",
+        "function": "<genexpr>",
+        "line": 75
+      },
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ],
+  "workflow_run_id": "52422130538"
+}

@@ -1,0 +1,26 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "daily",
+  "mode": "normal",
+  "started_at": "2026-12-30 17:21:54",
+  "finished_at": "2026-12-30 17:21:54",
+  "phase": "afterhours",
+  "target_day": null,
+  "trade_day": true,
+  "trade_day_status": true,
+  "status": "skipped",
+  "catchup_plan": [],
+  "receipts": [],
+  "workflow_run_id": "52720238272",
+  "idempotency": {
+    "key": "daily|2026-12-30|normal",
+    "decision": "duplicate_skipped",
+    "previous_complete": true,
+    "reason": "UNKNOWN",
+    "previous": {
+      "started_at": "2026-12-30 11:03:20",
+      "workflow_run_id": "52667749208",
+      "status": "done"
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "auction",
+  "mode": "normal",
+  "started_at": "2026-12-29 16:21:19",
+  "finished_at": "2026-12-29 16:22:14",
+  "phase": "afterhours",
+  "target_day": null,
+  "trade_day": true,
+  "trade_day_status": true,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u14_market_feed",
+      "run_id": "u14_market_feed-20261229162119-df4541",
+      "status": "success",
+      "written": 0,
+      "published_to_pool": true,
+      "coverage": {
+        "market_all": {
+          "status": "ok",
+          "symbols": 5584,
+          "data_date": null,
+          "date_basis": "cross_source_sampled",
+          "source_timestamp": "missing",
+          "source": "sina_rank",
+          "date_verification_status": "verified",
+          "quality_status": null
+        },
+        "data_date": "2026-12-29"
+      },
+      "consumed_fact_ids": [
+        "market_kline_daily:2026-12-29:51e194061231bac8",
+        "market_kline_daily_sh688256:2026-12-29:0993a1be425261f2",
+        "market_kline_daily_sz300308:2026-12-29:4490cd6edbc8317f",
+        "market_kline_daily_sz300502:2026-12-29:f8dc1581a7176baf",
+        "market_kline_daily_sz300750:2026-12-29:ede9a4d1270741f7"
+      ],
+      "consumed_facts": [
+        {
+          "fact_id": "market_kline_daily:2026-12-29:51e194061231bac8",
+          "fact_version": "108f587e10cb8fd0b02c42918c444b23425bd3dcd958096ab95656f324937bef",
+          "kind": "market_kline_daily",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 10:21:53",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "partial"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300308:2026-12-29:4490cd6edbc8317f",
+          "fact_version": "d5541d119373626ae58170992f3ea631e824569ef04453f1876e1b4b1994321a",
+          "kind": "market_kline_daily_sz300308",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 10:21:44",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300502:2026-12-29:f8dc1581a7176baf",
+          "fact_version": "87554d45c2403d66beff51318acd35f8c3d83dd070d00c8f442927bbdf9cc170",
+          "kind": "market_kline_daily_sz300502",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 10:21:45",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sh688256:2026-12-29:0993a1be425261f2",
+          "fact_version": "bdc8ea498516aea398c9cee73367227fb9acf0d701a1795681264de1949b7d77",
+          "kind": "market_kline_daily_sh688256",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 01:41:22",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        },
+        {
+          "fact_id": "market_kline_daily_sz300750:2026-12-29:ede9a4d1270741f7",
+          "fact_version": "03d8b7a66c04564fe437e3e922cb50cee23bd4a18b90c9478181b918176a7970",
+          "kind": "market_kline_daily_sz300750",
+          "data_date": "2026-12-29",
+          "collected_at": "2026-12-29 10:21:45",
+          "source_timestamp": "missing",
+          "source": "sina_kline",
+          "quality_status": "ok"
+        }
+      ],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u17_auction",
+      "run_id": "u17_auction-20261229162214-c1bef7",
+      "status": "skipped",
+      "written": 0,
+      "published_to_pool": false,
+      "coverage": {},
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ],
+  "workflow_run_id": "52480663617",
+  "idempotency": {
+    "key": "auction|2026-12-29|normal",
+    "decision": "first_attempt",
+    "previous_complete": false,
+    "reason": "UNKNOWN",
+    "previous": {
+      "started_at": "UNKNOWN",
+      "workflow_run_id": "UNKNOWN",
+      "status": "UNKNOWN"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"unit_id": "u18_intraday_scan", "published_at": "2026-12-31 17:20:05", "data_date": "2026-12-31", "run_id": "u18_intraday_scan-20261231171954-70a695", "rule_version": "v2.0.0", "payload": {"kind": "intraday_scan", "phase": "afterhours", "replay": true, "alerts": []}}

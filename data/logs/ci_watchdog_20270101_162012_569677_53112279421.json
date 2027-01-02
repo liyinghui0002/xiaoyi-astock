@@ -1,0 +1,15 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "watchdog",
+  "mode": "normal",
+  "started_at": "2027-01-01 16:20:12",
+  "finished_at": "UNKNOWN",
+  "phase": "non_trading",
+  "target_day": "2027-01-01",
+  "trade_day": false,
+  "trade_day_status": false,
+  "status": "skipped",
+  "catchup_plan": [],
+  "receipts": [],
+  "workflow_run_id": "53112279421"
+}
