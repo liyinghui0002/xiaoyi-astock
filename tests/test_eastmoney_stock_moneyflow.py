@@ -24,10 +24,25 @@ class EastmoneyStockMoneyflowTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["symbol"], "sh600000")
         self.assertEqual(rows[0]["net_amount"], 1000.0)
-        self.assertEqual(rows[0]["turnover_amount"], 999999.0)
+        # f62 is close, f63 is change_pct; f64/f65 stay raw and unverified.
+        self.assertEqual(rows[0]["close"], 10.5)
+        self.assertEqual(rows[0]["change_pct"], 2.0)
+        self.assertIsNone(rows[0]["turnover_amount"])
+        self.assertIsNone(rows[0]["amount"])
+        self.assertEqual(rows[0]["vendor_extra_f64"], 999999.0)
         self.assertEqual(rows[0]["vendor_extra_f65"], 0.0)
         self.assertEqual(rows[0]["source_available_at"], "2026-12-22")
         self.assertEqual(rows[0]["flow_definition"], "vendor_order_size_classification_estimate")
+
+    def test_f64_is_not_promoted_to_turnover_without_field_contract(self):
+        line = "2026-12-22,1000,-100,-200,300,500,1.0,-0.1,-0.2,0.3,0.5,10.5,2.0,999999,0"
+        with patch("core.sources.fetch_json", return_value={
+            "rc": 0, "data": {"name": "样例", "klines": [line]}
+        }):
+            row = eastmoney_stock_moneyflow("sh600000", as_of="2026-12-22")[0]
+        self.assertIsNone(row["turnover_amount"])
+        self.assertEqual(row["vendor_extra_f64"], 999999.0)
+        self.assertEqual(row["vendor_extra_f65"], 0.0)
 
     def test_invalid_limit_and_asof_rejected_before_http(self):
         with patch("core.sources.fetch_json") as fetcher:
