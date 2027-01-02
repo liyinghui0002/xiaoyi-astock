@@ -1063,3 +1063,15 @@
 - 修复：将E-178纳入E-ID清单；新增E-179；同步更新fingerprint map的blob SHA、条目和inventory；将U31_FACT_LINEAGE_SCOPE_001加入startup selfcheck与preflight markers。
 - 防复发：新增E-ID必须同提交更新fingerprint map；新增规则ID必须同时进入AGENTS、自检入口和preflight marker表；最终以精确HEAD CI验证。
 - 验证：精确HEAD `abd04a5b...` 的Error fingerprint map、U28 preflight、Core/U27/U28/Freshness五条工作流全部SUCCESS；Core/U28各3237 tests / OK，manifest 29/0/2。旧HEAD `2bb212b3...` 的失败仅为治理登记/调用入口未同步，不涉及业务数据或生产运行。
+
+
+## E-180｜U13/U19板块资金接口仍走push2标准路径，触发provider_transport（2027-01-02）
+
+- **主指纹**：`provider_route_mismatch`；关联：`external_source_unclassified`。
+- **现场证据**：runtime-data的U19回执 `u19_double_check-20261231172005-7bb609`（workflow Run `52938031925`）中 `sector_flow_failure_category=provider_transport`，`sector_flow_failure_code` 指向 `https://push2.eastmoney.com/api/qt/clist/get`；同一交易日U13 afterhours回执 `u13_fund_flow-20261231231507-fcca3e`（workflow Run `52988526245`）中 `sector_fetch_status=board_list_failed`、`sector_snapshot_failure_category=provider_transport`、`sector_industry_lookup_failed_this_run=2`。
+- **根因**：`core/sector_fund_flow.py` 的push2 `clist/get` 与 `stock/get` 使用标准 `/api/qt/...` 路径。公开路由审计记录同主机标准路由502、`/webguest` 路由可用；这是端点路径级差异，不能据此推断IP封禁或限流。U13/U19这些调用已通过 `fetch_json -> core.httputil.fetch -> _throttle` 复用统一节流，板块快照重试有上限。
+- **修复**：PR #588已合并，main commit `4fc3345db58dd4182125f3bbb8bfe1fe2bd7aeba`。push2 `clist/get` 和 `stock/get` 切换到 `/webguest/api/qt/...`；push2his `fflow/daykline/get` 保持标准路径，不把 `/webguest` 错套到无该路由的主机。
+- **回归**：`tests.test_sector_fund_flow.EastmoneySectorFundFlowTests.test_sector_snapshot_uses_push2_webguest_route`、`test_stock_industry_lookup_uses_push2_webguest_route`，并断言push2his日级资金历史仍使用标准路径。
+- **验证**：PR #588精确HEAD `a4f443bf3e3a54f5cd872f42d0a2c92203a42787` 的U28 full-mode Run `53258600285` SUCCESS，`3377 tests / OK`；manifest `29 units / 0 errors / 2 warnings`；freshness Run `53258600191` SUCCESS。
+- **未验证边界**：CI只验证URL构造和mock行为；外部公开路由实测来自2026-09，当前GitHub Runner对新路径的实时可达性仍未核验。新增手动workflow `.github/workflows/u13-u19-webguest-route-probe.yml` 只在用户勾选确认后执行两次只读请求，不写runtime-data；本轮未dispatch，生产自然回执尚未证明恢复。
+- **防复发**：把 `provider_route_mismatch` 与限流/超时分开分类；每个供应商主机/路由族独立核验，不把push2的 `/webguest` 规则机械套到push2his、push2delay等主机。

@@ -2,16 +2,12 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/main",
-  "source_head_sha": "9b68f49daa5b396427fc0c688032e733234c1f95",
-  "errors_blob_sha": "6e860bbed64c660e14f022bbae6eea570e65ee99",
+  "source_head_sha": "21d3330c5929c2c7aaec82debc430a01ec8bd61c",
+  "errors_blob_sha": "c4cda48beefa723048b34a30db8ddbf587f7c3f5",
   "inventory": {
-    "heading_blocks": 90,
-    "unique_error_ids": 72,
+    "heading_blocks": 91,
+    "unique_error_ids": 73,
     "duplicate_heading_ids": {
-      "E-110": 2,
-      "E-114": 2,
-      "E-159": 2,
-      "E-160": 5,
       "E-37": 2,
       "E-38": 2,
       "E-39": 2,
@@ -20,7 +16,11 @@
       "E-52": 2,
       "E-54": 2,
       "E-55": 2,
-      "E-57": 4
+      "E-110": 2,
+      "E-57": 4,
+      "E-114": 2,
+      "E-159": 2,
+      "E-160": 5
     },
     "as_of": "2027-01-02"
   },
@@ -1078,6 +1078,20 @@
       "notes": "New E-ID and rule marker were initially written without updating the fingerprint map blob SHA/inventory and the startup-selfcheck/preflight marker tables. CI correctly rejected both incomplete closures. Corrected in exact HEAD abd04a5bae1f24591e84e1631ce89b76af92c4d2: Error fingerprint map Run 53182604086, U28 preflight Run 53182604082, Core/U27/U28/Freshness all SUCCESS; Core/U28 3237 tests / OK; manifest 29/0/2.",
       "resolution_head_sha": "abd04a5bae1f24591e84e1631ce89b76af92c4d2",
       "resolution_run_id": "53182604086;53182604082;53182604090;53182604099;53182604240"
+    },
+    {
+      "error_id": "E-180",
+      "fingerprint": "provider_route_mismatch",
+      "related_fingerprints": [
+        "external_source_unclassified"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests.test_sector_fund_flow.EastmoneySectorFundFlowTests.test_sector_snapshot_uses_push2_webguest_route; tests.test_sector_fund_flow.EastmoneySectorFundFlowTests.test_stock_industry_lookup_uses_push2_webguest_route",
+      "regression_test_status": "passed_exact_head_3377_tests; live_endpoint_probe_pending",
+      "recorded_date": "2027-01-02",
+      "recurrence_count": null,
+      "observation_count": 2,
+      "classification_note": "U13/U19板块clist和stock/get仍使用push2标准路由；真实回执provider_transport，公开路由审计指向同主机/webguest可用。仅修复路径，不推断当前实时可达。"
     }
   ],
   "limitations": [

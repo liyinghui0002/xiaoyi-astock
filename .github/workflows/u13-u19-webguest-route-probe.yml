@@ -1,0 +1,32 @@
+name: U13/U19 Eastmoney webguest route probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_read_only_probe:
+        description: "Run two bounded public read-only requests (one board page and one stock industry lookup); no runtime data writes."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: u13-u19-webguest-route-probe
+  cancel-in-progress: false
+
+jobs:
+  route-probe:
+    if: ${{ inputs.confirm_read_only_probe }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run local probe regression tests
+        run: python -m unittest tests.test_sector_flow_diagnostics -v
+      - name: Probe push2 webguest board-list and stock-industry routes once
+        run: PYTHONPATH=. python ci/sector_flow_diagnostics.py --probe --days 1 --format json

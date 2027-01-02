@@ -193,18 +193,48 @@ class BuildReportTests(unittest.TestCase):
         self.assertEqual(report["u19"]["snapshot_failure_runs"], 1)
         self.assertEqual(report["u19"]["industry_lookup_failure_runs"], 1)
 
-    def test_probe_is_off_by_default_and_injectable(self):
+    def test_probe_is_off_by_default_and_checks_both_webguest_routes(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch("core.sector_fund_flow.eastmoney_sector_fund_flow_snapshot",
-                       side_effect=FetchError("eastmoney_sector_snapshot_response_error")):
-                out = diag.probe_snapshot()
+            logs = Path(tmp)
+            _write(logs, "ci_intraday_sample.json", [_u19(_cov("provider_transport"))])
+            report = diag.build_report(logs, 1)
+            self.assertFalse(report["probe"]["performed"])
+
+        with patch("core.sector_fund_flow.eastmoney_sector_fund_flow_snapshot",
+                   return_value=[{"board_name": "银行", "main_net_cny": 1e8}]) as board_probe, \
+             patch("core.sector_fund_flow.eastmoney_stock_industry_board",
+                   return_value={"industry_board": "银行"}) as stock_probe:
+            out = diag.probe_snapshot()
         self.assertTrue(out["performed"])
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["category"], "none")
+        self.assertEqual(out["rows"], 1)
+        self.assertTrue(out["stock_lookup_ok"])
+        self.assertTrue(out["stock_industry_present"])
+        self.assertEqual(out["routes"]["board_list"]["path"], "/webguest/api/qt/clist/get")
+        self.assertEqual(out["routes"]["stock_industry_lookup"]["path"], "/webguest/api/qt/stock/get")
+        board_probe.assert_called_once_with("industry", page_size=5, max_pages=1, stable_retry=False)
+        stock_probe.assert_called_once_with("600000")
+
+    def test_probe_keeps_snapshot_and_industry_lookup_failures_separate(self):
+        with patch("core.sector_fund_flow.eastmoney_sector_fund_flow_snapshot",
+                   side_effect=FetchError("eastmoney_sector_snapshot_response_error")), \
+             patch("core.sector_fund_flow.eastmoney_stock_industry_board",
+                   return_value={"industry_board": "银行"}):
+            out = diag.probe_snapshot()
         self.assertFalse(out["ok"])
         self.assertEqual(out["category"], "snapshot_response")
+        self.assertTrue(out["stock_lookup_ok"])
+
         with patch("core.sector_fund_flow.eastmoney_sector_fund_flow_snapshot",
-                   return_value=[{"board_name": "银行", "main_net_cny": 1e8}]):
-            self.assertEqual(diag.probe_snapshot(),
-                             {"performed": True, "ok": True, "category": "none", "rows": 1})
+                   return_value=[{"board_name": "银行"}]), \
+             patch("core.sector_fund_flow.eastmoney_stock_industry_board",
+                   side_effect=FetchError("eastmoney_stock_industry_missing_board_name")):
+            out = diag.probe_snapshot()
+        self.assertFalse(out["ok"])
+        self.assertEqual(out["category"], "industry_lookup")
+        self.assertEqual(out["rows"], 1)
+        self.assertFalse(out["stock_lookup_ok"])
 
     def test_markdown_and_cli_do_not_write_by_default(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -153,17 +153,68 @@ def recommendations(report: dict[str, Any]) -> list[str]:
 
 
 def probe_snapshot() -> dict[str, Any]:
-    """One live read-only provider call, explicitly requested via --probe."""
+    """Two bounded read-only probes for the push2 clist and stock/get routes.
+
+    This is opt-in via --probe. Each adapter call uses core.httputil and its
+    shared throttle. The board-list probe is capped at one page; no retry loop,
+    pagination sweep, runtime-data write or score change is performed here.
+    """
     from core import sector_fund_flow
 
+    board: dict[str, Any]
     try:
-        rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot("industry")
+        rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot(
+            "industry", page_size=5, max_pages=1, stable_retry=False,
+        )
+        board = {
+            "ok": bool(rows),
+            "category": "none" if rows else "empty_response",
+            "rows": len(rows) if isinstance(rows, (list, tuple)) else 0,
+            "path": "/webguest/api/qt/clist/get",
+            "exception_type": None,
+        }
     except Exception as exc:  # noqa: BLE001 - diagnostics must report, never crash
-        return {"performed": True, "ok": False,
-                "category": sector_fund_flow.classify_sector_flow_failure(exc),
-                "exception_type": type(exc).__name__, "rows": 0}
-    return {"performed": True, "ok": True,
-            "category": "none", "rows": len(rows) if isinstance(rows, (list, tuple)) else 0}
+        board = {
+            "ok": False,
+            "category": sector_fund_flow.classify_sector_flow_failure(exc),
+            "rows": 0,
+            "path": "/webguest/api/qt/clist/get",
+            "exception_type": type(exc).__name__,
+        }
+
+    stock: dict[str, Any]
+    try:
+        info = sector_fund_flow.eastmoney_stock_industry_board("600000")
+        present = bool(str((info or {}).get("industry_board") or "").strip())
+        stock = {
+            "ok": present,
+            "category": "none" if present else "industry_lookup",
+            "industry_board_present": present,
+            "path": "/webguest/api/qt/stock/get",
+            "exception_type": None,
+        }
+    except Exception as exc:  # noqa: BLE001 - diagnostics must report, never crash
+        stock = {
+            "ok": False,
+            "category": sector_fund_flow.classify_sector_flow_failure(exc),
+            "industry_board_present": False,
+            "path": "/webguest/api/qt/stock/get",
+            "exception_type": type(exc).__name__,
+        }
+
+    ok = bool(board["ok"] and stock["ok"])
+    category = ("none" if ok else
+                board["category"] if not board["ok"] else stock["category"])
+    return {
+        "performed": True,
+        "ok": ok,
+        "category": category,
+        "rows": board["rows"],
+        "stock_lookup_ok": stock["ok"],
+        "stock_industry_present": stock["industry_board_present"],
+        "routes": {"board_list": board, "stock_industry_lookup": stock},
+        "request_scope": "one_page_plus_one_stock_lookup_no_runtime_write",
+    }
 
 
 def build_report(logs_dir: Path, days: int, *, probe: bool = False) -> dict[str, Any]:
