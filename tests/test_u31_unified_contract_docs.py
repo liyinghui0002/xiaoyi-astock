@@ -60,7 +60,7 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
 
     def test_progress_distinguishes_exact_head_ci_from_production_state(self):
         progress = read_repo_text("PROGRESS.md")
-        self.assertIn("3323 tests", progress)
+        self.assertIn("3,323 tests", progress)
         self.assertIn("U31未注册、未调度、未部署、未生产运行", progress)
         self.assertIn("精确HEAD", progress)
         self.assertIn("PR #571", progress)
