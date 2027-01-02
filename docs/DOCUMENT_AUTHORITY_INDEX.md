@@ -15,6 +15,8 @@
 | 当前缺陷状态 | main的ERRORS.md、error-fingerprint-map.json及精确HEAD测试/Run | 旧PR中的错误状态、未刷新的指纹快照 |
 | 官方中国资讯适配器当前代码与边界 | main的core/cninfo.py、core/official_feeds.py及docs/self_learning/2027-01-02-official-china-source-adapters.md；仅证明可选适配器代码存在，不证明来源许可或U10/U15接入 | 历史PR #10–#15及PR #575旧父分支 |
 | U14公开质量摘要的字段过滤范围 | main的core/pool.py::_safe_u14_quality_summary及tests/test_u14_market_feed.py；仅kind=market_feed使用专用字段白名单 | 全局嵌套字段白名单中的历史候选改动 |
+| U13/U19 Eastmoney push2路由修复与只读探测 | main的core/sector_fund_flow.py、ci/sector_flow_diagnostics.py、.github/workflows/u13-u19-webguest-route-probe.yml、docs/self_learning/2027-01-02-u13-u19-webguest-route-root-cause.md；只证明代码路径与手动探测入口，不证明当前网络可达或生产恢复 | 旧/api/qt路径回执、2026-09第三方实测被误当成当前Runner探测 |
+| U13/U14当前资金窗口/行情事实与下一步 | docs/audit/2027-01-02-u13-u14-comprehensive-status-and-next-steps.md + PROGRESS.md顶部当前快照；真实数量必须回读runtime-data对应run_id与fact_id；数据日2026-12-31 | README中2026-12-23历史快照、旧PR分支的旧窗口实现 |
 | U31显式理由关系候选实现与结构契约 | main的core/u31_declared_reason_relations.py、ci/u31_recommendation_entry.py、docs/U31_REASON_RELATION_REGISTRY_CONTRACT.md及tests/test_u31_declared_reason_relations.py；只证明可选候选匹配代码，不证明语义真实性、评分或生产启用 | 旧PR #578/#582候选分支和未经认证的自然语言理由 |
 | U14 BaoStock研究探针与历史来源资格结论 | main的scripts/probe_baostock_b4.py、scripts/probe_baostock_qlib_daily_gaps.py、scripts/probe_baostock_suspension_anomalies.py及docs/self_learning/2027-01-02-u14-baostock-probe-selective-migration.md；仅为研究探针，授权/source_available_at/PIT仍UNKNOWN，不接U14生产采集 | 历史PR #146的旧workflow和未经复核的实时源可用性声明 |
 | U14 Qlib全量归档完整性与证券覆盖研究 | main的scripts/validate_qlib_archive.py全量manifest/PIT内部校验、docs/self_learning/2026-12-23-u14-full-market-dataset-source-audit.md；仅证明特定归档快照完整性/样本覆盖，Tushare上游授权与小艺系统PIT仍UNKNOWN | 历史PR #145旧workflow和旧HEAD未复验结论 |

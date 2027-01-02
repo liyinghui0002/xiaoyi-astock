@@ -73,6 +73,15 @@ python3 -m cli recover u05_ecosystem
 
 建设进度见 `PROGRESS.md`（每轮必须核对as_of与main SHA并回读GitHub实时状态）。已知问题与治理规则见 `ERRORS.md`。文档权威与旧分支处置见 `docs/DOCUMENT_AUTHORITY_INDEX.md`；隔离候选只以`docs/branch-quarantine-manifest.json`显式登记为准。
 
+### 2027-01-02 当前U13/U14状态（最新运行数据日：2026-12-31）
+
+- **U13资金窗口已构造，但覆盖仍不完整**：49个目标中48个有历史、1个未覆盖；3/5/10/20日每个周期完整28/49。Top10活动样本为4个东财净额窗口完整、3个新浪窗口因净额单位未验证而不可用、2个只覆盖19/20交易日、1个没有可用历史。旧文档中“尚无完整3/5/10/20序列”是2026-12-23历史快照，不代表当前代码/数据状态。
+- **成交额分母仍不可用**：10/10活动样本均没有可认证的成交额分母，净额/成交额比例保持UNKNOWN。东财旧字段f64只是待核验候选，未取得本项目可回读的供应商正式定义或独立同股同日对账，不得将净额单位CNY误当成分母单位证明。
+- **U13/U19板块接口路径已修复到代码主线**：PR #588把push2板块clist与个股stock/get改为/webguest路径；push2his日级资金历史不套用该前缀。PR #589新增手动双确认的只读路由探测，尚未执行，故当前Runner实时可达性和自然运行恢复仍待验证。
+- **U14行情时间仍有缺口**：2026-12-31 market_all 5586条、数量对账gap=0，但源时间缺失；market_kline_daily为partial且源时间缺失。指数快照有15:35:58源时间，但不代表指数历史日K的PIT资格完整。
+- **不要重复开发已有因子**：U13已经有日方向比例/连续性、净额斜率、momentum_shift及3/5/10/20日方向对照。市场层正流入占比、净流出集中度/离散度、来源相关性折扣和分钟主动资金流仍需独立数据证据后再研究；U14现有腾讯分钟数据是OHLCV，不是主动资金流。
+- **当前CI与运行边界**：PR #588 3377 tests / OK；PR #589 3378 tests / OK；manifest 29/0/2。测试通过不代表端点实时可达或生产自然回执恢复。详细证据与后续顺序见 [U13/U14综合状态审查](docs/audit/2027-01-02-u13-u14-comprehensive-status-and-next-steps.md)。
+
 ### 2026-12-28 当前入口与状态（快照）
 - **U27 通知已开启**：vars 双开关 + 6 项 secrets（SMTP/PushPlus）；渠道顺序 QQ SMTP→PushPlus→WeChat Official，首个 accepted 即停止。详见 `docs/deployment.md` 第十三节。
 - **外部兜底触发器**：小艺Work cron（`20,30,50 8-16 * * 1-5`，Asia/Shanghai；每工作日27个计划槽位）dispatch watchdog，独立于 GitHub schedule 通道（E-163）。详见 `docs/deployment.md` 第十二节。
