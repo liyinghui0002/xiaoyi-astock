@@ -535,19 +535,27 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
                       for value in parts[1:15]]
         except (TypeError, ValueError) as exc:
             raise FetchError("eastmoney_moneyflow_invalid_numeric_field") from exc
-        main_net, turnover_amount = values[0], values[12]
+        main_net = values[0]
+        # fields2 order: f51=date, f52..f61=flow fields, f62=close,
+        # f63=change_pct, f64/f65=unverified vendor extras. AKShare's public
+        # adapter also leaves f64/f65 unnamed; do not promote either to turnover.
+        close = values[11]
+        change_pct = values[12]
+        vendor_extra_f64 = values[13]
+        vendor_extra_f65 = values[14]
         if main_net is None:
             raise FetchError("eastmoney_moneyflow_missing_main_net")
         out.append({
             "symbol": canonical, "name": data.get("name"),
             "data_date": trade_date, "trade_date": trade_date,
-            "net_amount": main_net, "turnover_amount": turnover_amount,
+            "net_amount": main_net, "turnover_amount": None,
             "main_net": main_net, "small_net": values[1], "mid_net": values[2],
             "large_net": values[3], "super_net": values[4],
             "main_net_ratio": values[5], "small_net_ratio": values[6],
             "mid_net_ratio": values[7], "large_net_ratio": values[8],
-            "super_net_ratio": values[9], "close": values[10],
-            "change_pct": values[11], "amount": turnover_amount, "vendor_extra_f65": values[13],
+            "super_net_ratio": values[9], "close": close,
+            "change_pct": change_pct, "amount": None,
+            "vendor_extra_f64": vendor_extra_f64, "vendor_extra_f65": vendor_extra_f65,
             "amount_unit": "CNY", "source": "eastmoney_stock_moneyflow",
             "vendor": "eastmoney",
             "flow_definition": "vendor_order_size_classification_estimate",
