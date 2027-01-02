@@ -61,6 +61,7 @@
 | `scheduler_platform_delivery_loss` | workflow配置正确但平台schedule事件延迟/丢弃，且单一watchdog schedule也可能同时丢失。 | 记录计划时点与实际事件；设计多次兑底/可观察回执；外部触发器须单独授权。 |
 | `external_fallback_not_durable` | 外部兜底触发器/闹钟只存在于单一实例会话环境，实例重置后静默消失且无重部署入口，形成兜底存在性单点。 | 兜底部署步骤必须固化于仓库runbook；每交易日开盘前做兜底存在性自检；缺失即告警而非静默裸奔。 |
 | `data_source_contract_unverified` | 数据集许可、schema、字段单位/语义、证券范围或覆盖未完成独立验收。 | 页面/卡片不等于文件验收；核对底层授权、manifest、SHA、schema、单位、universe和样本。 |
+| `provider_route_mismatch` | 同一供应商主机上的标准路由与匿名/访客路由状态不同，调用端仍使用已下线/不适配路径，表现为502或断连；不等同于IP封禁或限流。 | 按主机+路径做少量只读探测；单测锁定正确路径；不同主机族独立判断，不能把一个主机的路由前缀套到另一主机。 |
 | `tool_capability_mismatch` | 当前工具/连接器/执行环境无法完成所需文件或二进制操作；不能据单一通道失败推断仓库不存在或无权限。 | 区分来源存在、元数据可读、文件可下载、SHA可复算；需要扫码时仅请求用户主动授权。 |
 | `workflow_path_filter_mismatch` | Actions `paths`/`paths-ignore` glob未命中真实tracked文件名，导致workflow未被触发。 | 对照真实路径；单文件用精确路径；添加过滤器回归测试并核验push Run。 |
 | `stale_event_base_sha_false_rejection` | PR事件payload中的base SHA仍是历史快照，旧检查器将其与当前base ref的差异误判为PR陈旧，即使当前base/head祖先关系已新鲜。 | 以实时fetch的main/base/head refs及祖先关系判定当前新鲜度；事件base SHA差异仅作诊断字段；当前head不含当前base仍必须失败。 |
