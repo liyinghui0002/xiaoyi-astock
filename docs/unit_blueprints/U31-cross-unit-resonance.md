@@ -1,6 +1,6 @@
 # U31 跨单元综合审核与特别推荐｜单元蓝图（只读矩阵原型阶段）
 
-> **状态**：`NOT_STARTED → CODE_READY（候选分支）`；U31 **未注册、未调度、未部署、未生产验收**。本蓝图是 PR #525 演进补充稿 §2.5 / §7 与矩阵 SYS-12 的实施登记，**不替代 main `docs/blueprint.md`**，不构成架构修订或 Owner 授权。
+> **状态**：`CODE_READY（实现已由PR #571合入main，2027-01-02）`；U31仍**未注册、未调度、未部署、未生产验收**。本蓝图是实施登记，**不替代main `docs/blueprint.md`**；代码合并不构成生产准入或Owner授权。
 
 ## 1. 定位
 
@@ -197,7 +197,7 @@ U31 的最终目标不是停留在并列证据矩阵，而是成为**全系统�
 - **升级层级**：2个合格单元正式触发＝基础特别推荐；3个及以上只构成强化候选，必须另有理由互补、市场接受度、事实质量/资金响应支持；最高层还须资金认可、技术响应、风险验证及历史回放/样本外验证。验证前标experimental/unvalidated，不按数量机械升级。
 - **U31独有产物**：逐单元原始理由保真、重复理由去重、互补理由组、冲突理由组、共享/独立事实图谱、反证与失效条件、四周期状态、风险审查、综合解释与自己的分级/排序。U31不是把票数相加，也不复制任何小单元策略。
 - **边界**：仅形成U31自己的下游输出；不写回、不覆盖、不命令、不门禁、不阻塞、不回流上游。动态发现未来U32+合格单元；U08私有数据不读取。
-- **实施状态**：纯函数与矩阵正式票计数纠偏已有候选实现；真实schema归一化、注册资格发现、理由融合引擎、lineage builder、决策编排和历史验证仍待完成；U31仍未注册、调度、部署或生产验收。
+- **实施状态（2027-01-02）**：基础两单元共振决策、动态manifest资格发现、矩阵适配/只读入口、公开票行schema与box/stance二次校验、typed reason元数据/精确文本去重、本地事实快照SHA-256核对和权威registry/schedule只读观察已合入main；动态WHAT评分、语义互补/冲突、reviewer身份/证据正文、raw-source真实性、历史回放/样本外和跨仓自动同步仍待完成。U31未注册、未调度、未部署、未生产运行。
 
 本节与旧“两个周期是基础特别推荐入口”的表述冲突时，以本节和 docs/blueprint.md §48.7 为准。
 
@@ -211,15 +211,15 @@ U31 的最终目标不是停留在并列证据矩阵，而是成为**全系统�
 这只是U31自己的负向保护，不影响上游独立出票。
 
 
-## 注册清单驱动的矩阵决策适配层（候选实现，2027-01-01）
+## 注册清单驱动的矩阵决策适配层（已合入main，PR #571，2027-01-02）
 
-新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来U32+自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
+已合入 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（32项适配器测试）。适配器只读调用`ci.governance_manifest.build_manifest()`，动态读取真实registry、单元角色/隐私状态/治理一致性，并重新校验公开票行schema、source_refs、正式票box与stance；未来U32+按manifest动态发现。它不修改原矩阵/上游、不注册/调度、不产生生产输出。
 
 边界必须明确：
 - raw-source lineage仍为UNKNOWN；matrix source_refs不能冒充raw-source lineage，独立事实来源不虚增。
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
-- 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+- PR #571已把只读候选入口/矩阵CLI接线合入main；不运行上游单元、不触发调度、不写runtime-data，也不等于正式scheduled workflow或生产输出。
 
 
 ## 10. 输出身份与隐私核验补记（2027-01-01）
@@ -251,7 +251,7 @@ U31的研究维度开放演化，不永久固定为四周期。WHAT定义实际�
 全局自我学习系统纵贯现有和未来所有单元。U31只向该系统提供自身研究档案，学习系统可按需只读索取；不向其他业务单元分发，不接受写回/控制。完整契约见`docs/U31_SELF_LEARNING_SYSTEM_INTERFACE.md`。当前无跨仓运行时拉取器。
 
 
-## 14. 当前统一集成候选实现状态（2027-01-01）
+## 14. 历史统一集成候选状态（2027-01-01，已由PR #571接替）
 
 当前唯一集成候选为小艺PR #554（Draft/Open，未合并）。该分支已将权威manifest内部构建、只读矩阵入口、正式票资格适配、精确文本理由去重、动态维度结构校验和全局自我学习只读接口收敛到一条候选线。
 
@@ -265,3 +265,11 @@ U31的研究维度开放演化，不永久固定为四周期。WHAT定义实际�
 
 - 风险回执修正：未认证的自报 `major_risk/key_counterevidence=True` 只进入 `unverified_risk_signals`，维持 `special_pending_risk_review`，不直接生成已确认veto；可信reviewer身份和证据内容验证尚未接入。
 - 评分准入防误报：结构完整只表示字段齐全；在可信验证回执、事实真实性和raw-source lineage认证未接入前，`formal_scoring_eligible`恒False。自报认证布尔值不被信任；`structurally_validated`与正式评分资格分开计数。
+
+
+## 15. 当前main实现状态（2027-01-02）
+
+- PR #571已合并；代码验证基线（PR #572合并后、PR #573文档同步前）为`af5a66e7380e4d67f7df36d4f0203fae3738808b`。U31专项测试223项，Core 3,323 tests / OK，manifest 29/0/2。
+- 已实现：两个不同合格业务单元正式触发的基础共振政策；权威manifest动态资格发现；只读矩阵/推荐入口；公开票行schema、box/stance、身份/日期校验；typed reason元数据与精确文本去重；本地事实快照SHA-256内容核对；registry/schedule只读观察。
+- 尚未实现：动态WHAT正式评分与历史样本外验证；语义互补/冲突推理；可信reviewer身份/证据正文认证；供应商/采集器/raw-source真实性；跨仓运行时同步；自然市场验收。
+- 当前仍未注册、未调度、未部署、未生产运行。风险核验未获得可信认证前保持`special_pending_risk_review`，不得自报布尔值通过。

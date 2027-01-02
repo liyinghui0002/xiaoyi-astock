@@ -74,7 +74,7 @@ class LedgerPageTests(unittest.TestCase):
             "daily_automation_effective=false", "automation_list", "22163013",
             "governance/operational-activity.json", "ci_intraday_20261229",
             "u26_learning-20261230062755", "library_total=71",
-            "没有证据写 `UNKNOWN`", "不 `run_now` 不擅自合并", "完成判据（证据到达）",
+            "没有证据写`UNKNOWN`", "不`run_now`、不擅自触发生产副作用", "完成判据（证据到达）",
         ):
             self.assertIn(phrase, text, f"实时核查快照或缺 UNKNOWN 纪律: {phrase}")
 

@@ -60,9 +60,11 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
 
     def test_progress_distinguishes_exact_head_ci_from_production_state(self):
         progress = read_repo_text("PROGRESS.md")
-        self.assertIn("3213 tests", progress)
+        self.assertIn("3,327 tests", progress)
         self.assertIn("U31未注册、未调度、未部署、未生产运行", progress)
         self.assertIn("精确HEAD", progress)
+        self.assertIn("PR #571", progress)
+        self.assertIn("已合并", progress)
 
 
     def test_current_matrix_contract_supersedes_fixed_four_cycle_scoring(self):
@@ -109,6 +111,22 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         self.assertIn("supplier_independence_state", lineage)
         self.assertIn('"source_origin_authentication": "not_connected"', lineage)
         self.assertIn("verified_internal_fact_content", lineage)
+
+    def test_current_main_merge_status_is_not_confused_with_registration_or_production(self):
+        blueprint = read_repo_text("docs/blueprint.md")
+        matrix = read_repo_text("docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
+        u30 = read_repo_text("docs/unit_blueprints/U30-cross-board-discovery.md")
+        u31 = read_repo_text("docs/unit_blueprints/U31-cross-unit-resonance.md")
+        overview = read_repo_text("SYSTEM_OVERVIEW.md")
+        ledger = read_repo_text("docs/MULTI_AI_OPEN_ITEMS_LEDGER.md")
+        self.assertIn("PR #568", blueprint)
+        self.assertIn("PR #571", blueprint)
+        self.assertIn("代码已合入main", matrix)
+        self.assertIn("PR #568合入main", u30)
+        self.assertIn("PR #571", u31)
+        self.assertIn("PR #571", overview)
+        self.assertIn("当前开放15个PR", ledger)
+        self.assertIn("U31是Owner批准的独立下游业务单元", ledger)
 
     def test_adapter_cannot_accept_self_asserted_risk_verification(self):
         adapter = read_repo_text("core/u31_matrix_decision_adapter.py")

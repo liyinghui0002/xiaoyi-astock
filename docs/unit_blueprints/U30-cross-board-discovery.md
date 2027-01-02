@@ -3,6 +3,8 @@
 - module_id: U30_CROSS_BOARD_RESEARCH
 - capability_id: CAP_U30_CROSS_BOARD_RESEARCH
 - task_id: U30-P0-CROSS-BOARD-RESEARCH-20261229
+
+> **当前状态（2027-01-02）**：U30跨板块实现已由PR #568合入main；PIT outcome-only前向标签工具由PR #570合入main。U30仍未注册、未调度、未部署、未生产运行；P2成员数据许可/来源权利UNKNOWN，`pit_eligible=false`。代码合并不代表生产采集、自然运行或真实数据许可。
 - unit_id: u30_cross_board
 - 状态：独立研究原型；未注册、未调度、未生产运行。
 - 设计原则：事实复用、职责互补、结论独立、结果并列、市场验证；不建立中央业务裁判。
@@ -254,7 +256,7 @@ U30回归测试已从“净化后期限不可见、应返回UNKNOWN”更新为�
 
 **PIT限制仍然存在且不因白名单合入而改变：** U13公开摘要未暴露`knowledge_mode`及逐窗`source_available_at`/`collected_at`，故U30仍强制`pit_eligible=false`、`source_time_quality=not_exposed_by_u13_public_summary`；不能由`published_at`或`target_date`推断PIT。U13 active仅发布前10条，未进入该列表的跨板块股票标记`not_in_u13_published_active_top10`，不从私有库补数。
 
-共享池修复已进入main，但U30当前r16仍需以新HEAD完成全量CI、preflight/manifest及Freshness。该共享接口修复不代表U30已注册、已调度或已生产运行。
+U30跨板块实现与公共池嵌套白名单已由PR #568合入main；当前main全仓Core 3,323 tests / OK，manifest 29/0/2。U30仍未注册、未调度、未生产运行；成员快照非原子、来源时间未知、PIT=false；新浪持续采集/持久化仍因许可未核实而暂停。
 
 ## 17. r16最新主线迁移与真实公共输出消费回归（2026-12-30）
 
@@ -674,3 +676,8 @@ U30的3/5/10/20日价格响应窗口不能仅凭基准K线“有N+1条记录”�
 - 结果窗口从随后交易日09:30开始，计算1/3/5/10/20交易日收益、MFE、MAE；标签成熟时间为结果区间结束后的下一交易日09:30。
 - 交易日历必须递增且唯一；缺失中间bar不跳过；时间戳无时区、价格非有限/非正、OHLC不一致均fail-closed。
 - 输出严格outcome-only，`not_passed_to_strategy=true`；不修改策略features、权重、阈值、推荐或交易行为。该helper不证明真实成交、source_available_at或provider许可，U30 `pit_eligible`仍保持false。
+
+
+## 当前main合并状态（2027-01-02）
+
+PR #568已合并U30跨板块成员/龙头连续性/缺失区间/混合板块相对完整性/资金价格证据与公共池白名单；PR #570合并的PIT前向结果标签仅为outcome-only研究工具，`actual_fill_proven=false`、`not_passed_to_strategy=true`。U30尚未注册、调度或生产运行，P2数据许可与source_available_at仍未核实，`pit_eligible=false`。
