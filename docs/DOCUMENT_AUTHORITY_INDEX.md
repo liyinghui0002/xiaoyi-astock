@@ -431,3 +431,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - PR #574已合入main（merge `0911748809c004373b970199293296687f1a7ece`）：只增加与当前main PIT outcome函数契约一致的隔离回归测试；精确HEAD 3,327 tests / OK，不表示真实历史PIT/样本外验收。
 - PR #575：CNINFO/NBS/CSRC/MIIT可选元数据适配器候选，精确HEAD 3,343 tests / OK；未接入业务单元/调度，许可、频控和真实稳定性未验证。
 - PR #576：当前main状态同步的重建候选；PR #573已按superseded关闭；PR #576为当前主线同步候选。
+
+
+## 2027-01-02｜PR #576当前主线状态同步合入
+
+- PR #576已合入main（merge `aa54e829e891e72b5b22af1a43ed54504795833d`），同步U30/U31状态、架构总览、多AI待办清单和权威索引。
+- 精确HEAD `dabccc20f4482e31d43e54b212d8502fd33074b8`：U28 3,328 tests / OK；U27通知安全SUCCESS；Freshness SUCCESS；manifest 29/0/2。
+- PR #519/#528/#573已按superseded关闭；PR #574/#576已合入。
