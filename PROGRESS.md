@@ -4208,16 +4208,29 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 本轮未创建、移动、强推或删除任何Git ref；未触发apply workflow；未更改cron、Secret、Runner或通知。
 
 
-## 2027-01-02｜PIT研究分支选择性回归测试迁移
+## 2027-01-02｜当前main实现状态（权威刷新）
 
-- 从历史PR #38仅提取3个未在main存在、面向当前main API的合成测试：U28多单元PIT隔离适配、U26成熟OutcomeLabel消费/账本防篡改、七股票OutcomeLabel成熟时间边界。
-- 当前main已有PIT engine/outcome labels/outcome ledger/Xiaoyi adapter实现；PR #38旧版对应源码与main不同，不覆盖现有实现。
-- 不迁移旧核心源码、单元实现、外部数据回放脚本、专用workflow或旧运行产物；PR #38保持开放，后续按文件审查其余研究增量。
-- 本轮仅增加测试与学习记录，不改生产行为/调度/策略/阈值/runtime-data；精确HEAD CI待回执。
+- 当前main（PR #574合并后）：`0911748809c004373b970199293296687f1a7ece`。
+- 已合并：PR #568（U30跨板块研究实现）；PR #570（PIT outcome-only前向结果标签）；PR #571（U31跨单元整合候选实现）；PR #572（分支隔离归档引用恢复与只读复核）；另有PR #562（U13/U14数据可信修复）、PR #564（U26短周期学习候选）。
+- 最新精确HEAD Core：**3,327 tests / OK**；治理manifest：**29 units / 0 errors / 2 warnings**。U31专项测试文件共223个test methods；分支隔离专项21个test methods。
+- U30代码已合入，但仍未注册、未调度、未部署、未生产运行；P2成员数据许可/来源权利仍UNKNOWN，`pit_eligible=false`。PR #570标签为outcome-only研究工具，不证明真实成交，也不回流策略。
+- U31代码已合入，但仍未注册、未调度、未部署、未生产运行。已具备单元共振基础决策、动态manifest资格发现、公开票行schema/box-stance二次校验、只读矩阵适配与唯一候选入口、typed reason元数据/精确文本去重、本地事实快照SHA-256内容核对、权威registry/schedule只读观察。风险审核在可信reviewer身份与证据正文认证前保持pending。
+- U31未完成项：动态WHAT评分与样本外验证；理由语义互补/冲突识别；可信reviewer身份/证据正文验证；供应商/采集器/raw-source真实性认证；历史回放与市场状态分层；跨仓运行时自动同步；自然市场运行验收。
+- 分支隔离：13/13 archive refs与expected SHA精确匹配；11条eligible无quarantined_at，不启动50天时钟；2条既有quarantined时间戳不变；未执行任何Git ref删除/移动/强推。
+- 当前开放PR **13个**：#146/#145（BaoStock/Qlib来源资格）、#38（PIT七股票研究栈）、#34（U06叙事资金闭环研究）、#18（数据源健康度事件留痕）、#15/#13/#12（MIIT/CSRC/NBS官方新闻源）、#11（Eastmoney资金流历史源）、#10（CNInfo公告适配器）、#14（LLM目录探测）、#575（官方公告/政策适配器选择性整合）、#576（当前main状态同步）。除明确标注的研究/权利候选外，不得将其视为已接线能力或生产数据源。
 
 
-## 2027-01-02｜PIT历史测试迁移首轮失败后的选择性收缩
+## 2027-01-02｜PIT回归测试迁移合入与当前开放候选刷新
 
-- PR #574首个精确HEAD e75861f20196a81a6f10b109f81bf859bb59140e：全仓3338 tests，1 failure / 12 errors。失败定位表明PR #38旧U26/U28测试依赖当前main不存在的私有路径/研究方法/回执字段，不能将其视为main缺陷或恢复旧API。
-- 已决定删除tests/test_u26_pit_outcomes.py与tests/test_u28_pit_adapter.py；仅保留forward_outcomes纯函数边界测试，修正为当前main的09:30 outcome_start和下一交易日entry_bar_missing契约。
-- 不改U26/U28业务代码，不为旧测试恢复已不存在接口；最终HEAD CI待复验。
+- PR #574已合入main，merge commit `0911748809c004373b970199293296687f1a7ece`；只迁移1份与当前main API一致的forward_outcomes边界测试，旧U26/U28内部API测试已排除。
+- PR #574精确HEAD `b45ec110bd16c19c1ceb9df36d4404f593e87f2b`：Core Run `53223765898` / Job `164820380312`，**3,327 tests / OK**；Freshness Run `53223765920` SUCCESS。合并后main内容即该已验收树；不代表真实PIT或样本外验证。
+- 当前开放PR 15个：原13个历史候选 + #575官方公告/政策适配器候选 + #576本次重建的当前主线状态同步；旧PR #573已按superseded关闭，PR #576是当前状态同步入口。
+- PR #575精确HEAD `2c6f2f10f66201ac8ac8a21a8f364f6a14ef3ca0`：Core Run `53223591680` / Job `164819826646`，**3,343 tests / OK**；Freshness Run `53223591701` SUCCESS。PR仍Draft，来源许可/频控/真实稳定性未验证，适配器不接入业务单元。
+
+
+## 2027-01-02｜历史PR治理去重回执
+
+- PR #519按Owner最新U31职责边界关闭：独立旁路view-level resonance_score/加权排序不进入main；其公开输出只读消费能力由U31 #571主线承担。
+- PR #528按内容已吸收/过期关闭：离线指数K线归一化器与权利UNKNOWN审计已在main；旧U13/U26快照及worker.lock不迁移。
+- PR #573旧状态同步分支因base落后关闭；其有效文档/测试已在PR #576按最新main重建。
+- 上述PR均保留原分支与提交历史，不删除Git refs。

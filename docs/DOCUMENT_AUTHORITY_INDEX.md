@@ -416,15 +416,18 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 回归测试：`tests/test_branch_quarantine.py`覆盖missing-source/archive hold与restored-exact-archive read-only readiness。
 
 
-## 2027-01-02｜PIT回归测试选择性迁移
+## 2027-01-02｜当前main合并与状态权威
 
-- 历史PR #38的三个合成回归测试已选择性迁移到main候选：`tests/test_u28_pit_adapter.py`、`tests/test_u26_pit_outcomes.py`、`tests/test_seven_stock_pit_outcomes.py`。
-- 对应现有实现权威路径为`research/pit_backtest/`；不覆盖引擎/账本/适配器，不迁移旧回放脚本或专用workflow。
-- 迁移测试只验证当前main API的隔离行为；真实PIT、样本外和生产运行仍独立验收。
+- 全局实施/单元数量/动态WHAT与U31基础特别推荐：`docs/blueprint.md` §46、§48.7–§48.8。
+- U30当前实现/许可/PIT边界：`docs/unit_blueprints/U30-cross-board-discovery.md`；PR #568已合并，仍未注册/调度/生产。
+- U31当前实现/剩余工作：`docs/unit_blueprints/U31-cross-unit-resonance.md`、`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、`docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md`；PR #571已合并，仍未注册/调度/生产。
+- PIT outcome-only前向标签：`research/pit_backtest/outcome_labels.py` 与 `docs/self_learning/2026-12-30-pit-forward-outcome-labels.md`；PR #570已合并，代理成交不证明真实成交。
+- 分支归档引用：`docs/branch-quarantine-manifest.json` 与 `docs/self_learning/2026-12-31-branch-quarantine-archive-recovery.md`；PR #572已合并，13/13 exact SHA，eligible不等于quarantined。
+- 代码验证基线（PR #572合并后、PR #573文档同步前）：`af5a66e7380e4d67f7df36d4f0203fae3738808b`，Core 3,323 tests / OK，manifest 29/0/2；PR #573文档同步HEAD须独立通过精确HEAD CI。状态分层见`PROGRESS.md`与`docs/MULTI_AI_OPEN_ITEMS_LEDGER.md` §10–11。
 
 
-## 2027-01-02｜PIT历史测试迁移状态纠偏
+## 2027-01-02｜PR #574与可选官方资讯适配器候选
 
-- PR #574只保留与当前main契约一致的forward_outcomes合成边界测试。
-- PR #38旧U26/U28测试依赖不存在的私有路径/旧研究接口，已从迁移候选中排除；不据此恢复旧业务实现。
-- 最终验收以PR #574最新HEAD CI为准。
+- PR #574已合入main（merge `0911748809c004373b970199293296687f1a7ece`）：只增加与当前main PIT outcome函数契约一致的隔离回归测试；精确HEAD 3,327 tests / OK，不表示真实历史PIT/样本外验收。
+- PR #575：CNINFO/NBS/CSRC/MIIT可选元数据适配器候选，精确HEAD 3,343 tests / OK；未接入业务单元/调度，许可、频控和真实稳定性未验证。
+- PR #576：当前main状态同步的重建候选；PR #573已按superseded关闭；PR #576为当前主线同步候选。
