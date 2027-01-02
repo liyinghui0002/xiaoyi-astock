@@ -4,11 +4,11 @@
 
 U04独立寻找尚未明显启动、具备低位箱体和波动收敛特征的早期机会。当前评分使用20日振幅、波动率、5/20日量比、换手、均线结构和20日收益；催化明确标为待验证。
 
-公开recommend/candidate票新增：
+公开recommend/candidate摘要仅新增：
 - `reason_type=low_position_volatility_contraction`
 - `reason_id=u04.low_position_volatility_contraction.v1`
 
-此类型不把低位本身当作买入理由，也不把待验证催化提升为事实。
+此类型不把低位本身当作买入理由，也不把待验证催化提升为事实；摘要不新增reason文本，保持原有正式票资格边界。
 
 ## 不变边界
 
