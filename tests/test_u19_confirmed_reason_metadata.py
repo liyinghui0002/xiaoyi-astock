@@ -1,4 +1,4 @@
-"""U19 exposes typed reasons for confirmed second opinions without upgrading doubtful items."""
+"""U19 exposes typed reason metadata for confirmed second opinions without upgrading doubtful items."""
 import unittest
 
 from core.u31_public_output_schema import qualify_public_ticket_row
