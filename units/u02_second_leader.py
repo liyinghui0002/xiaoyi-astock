@@ -232,11 +232,9 @@ class U02SecondLeader(UnitBase):
             "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "second_leader", "main_lines": [b["name"] for b in lines],
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
-                                       "reason": i["reason"], "reason_type": i["reason_type"],
-                                       "reason_id": i["reason_id"]} for i in rec],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
-                                       "reason": i["reason"], "reason_type": i["reason_type"],
-                                       "reason_id": i["reason_id"]} for i in cand],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"pool": len(pool)},
         }
