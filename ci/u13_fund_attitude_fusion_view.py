@@ -180,8 +180,111 @@ def _time_evidence(row: dict[str, Any], fact: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def build_window_diagnostics(fact: dict[str, Any], u13: dict[str, Any],
+                             data_date: str) -> dict[str, Any]:
+    """Read-only per-symbol 3/5/10/20 window audit using the U13 canonical aggregator.
+
+    Scope is the public fund_flow_daily fact universe plus U13's published active
+    sample. It cannot enumerate the full private 49-target selection list; a target
+    with no fact is only identifiable when it is present in the published active rows.
+    """
+    from core import calendar
+    from units.u13_fund_flow_windows import (aggregate_fund_flow_windows,
+                                             invalid_fund_flow_windows)
+
+    records = fact.get("payload") if isinstance(fact.get("payload"), list) else []
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in records:
+        if not isinstance(row, dict):
+            continue
+        symbol = str(row.get("symbol") or "").strip()
+        if symbol:
+            grouped.setdefault(symbol, []).append(row)
+    active_rows = [r for r in (u13.get("rows") or []) if isinstance(r, dict)]
+    active_by_symbol = {str(r.get("symbol") or "").strip(): r
+                        for r in active_rows if str(r.get("symbol") or "").strip()}
+    symbols = sorted(set(grouped) | set(active_by_symbol))
+    as_of = f"{data_date}T23:59:59+08:00"
+    expected_days = calendar.expected_completed_trading_days(as_of)
+    horizons = ("3", "5", "10", "20")
+    statuses = ("complete", "insufficient_data", "unit_unverified",
+                "mixed_provider_contract", "calendar_unavailable",
+                "invalid_data", "no_fund_fact", "other")
+    fact_counts = {h: {s: 0 for s in statuses if s != "no_fund_fact"}
+                   for h in horizons}
+    active_counts = {h: {s: 0 for s in statuses} for h in horizons}
+    items: list[dict[str, Any]] = []
+    mismatches: list[dict[str, str]] = []
+    for symbol in symbols:
+        rows = grouped.get(symbol) or []
+        active = active_by_symbol.get(symbol)
+        if rows:
+            try:
+                aggregated = aggregate_fund_flow_windows(
+                    rows, as_of, expected_trading_days=expected_days,
+                )
+            except Exception as exc:  # noqa: BLE001 - audit must retain per-symbol failure
+                aggregated = invalid_fund_flow_windows(as_of, type(exc).__name__)
+            windows = aggregated.get("windows") or {}
+        else:
+            windows = {}
+        horizon_rows: dict[str, Any] = {}
+        for horizon in horizons:
+            result = windows.get(horizon) or {}
+            status = str(result.get("status") or ("no_fund_fact" if not rows else "other"))
+            if status not in statuses:
+                status = "other"
+            if rows:
+                fact_counts[horizon][status] = fact_counts[horizon].get(status, 0) + 1
+            if active:
+                active_counts[horizon][status] = active_counts[horizon].get(status, 0) + 1
+            published_window = ((active or {}).get("flow_windows") or {}).get(horizon) or {}
+            published_status = published_window.get("status")
+            matches = (published_status == status) if active and rows and published_status else None
+            if matches is False:
+                mismatches.append({"symbol": symbol, "horizon": horizon,
+                                   "published_status": str(published_status),
+                                   "recomputed_status": status})
+            horizon_rows[horizon] = {
+                "status": status,
+                "required_trading_days": result.get("required_trading_days"),
+                "available_trading_days": result.get("available_trading_days"),
+                "missing_trading_days": result.get("missing_trading_days") or [],
+                "provider_contract": result.get("provider_contract"),
+                "provider_contracts": result.get("provider_contracts"),
+                "turnover_missing_days": result.get("turnover_missing_days"),
+                "turnover_unit_unverified_days": result.get("turnover_unit_unverified_days"),
+                "net_pct_of_turnover_available": result.get("net_pct_of_turnover") is not None,
+                "published_status": published_status,
+                "published_status_matches_recomputed": matches,
+            }
+        items.append({"symbol": symbol, "fact_rows": len(rows),
+                      "is_published_active": bool(active), "windows": horizon_rows})
+    return {
+        "status": "window_audit_ready" if expected_days is not None else "calendar_unavailable",
+        "data_date": data_date,
+        "as_of": as_of,
+        "expected_trading_days": len(expected_days) if expected_days is not None else None,
+        "fact_record_count": len(records),
+        "fact_symbol_count": len(grouped),
+        "published_active_row_count": len(active_rows),
+        "published_active_symbols_without_fact": sorted(set(active_by_symbol) - set(grouped)),
+        "selected_target_list_available": False,
+        "scope_note": ("按fund_flow_daily公共事实中的所有symbol逐股审计，并并入U13已发布active样本；"
+                       "该事实symbol集合不等于U13本轮49个selected targets，"
+                       "未发布且无fact的target无法从只读公共数据命名。"),
+        "fact_universe_status_counts": fact_counts,
+        "published_active_sample_status_counts": active_counts,
+        "published_vs_recomputed_status_mismatch_count": len(mismatches),
+        "published_vs_recomputed_status_mismatches": mismatches,
+        "items": items,
+        "governance": {"read_only": True, "writes_runtime": False,
+                       "changes_u13_selection": False, "score": False,
+                       "ranking": False, "pit_eligible_claim": False},
+    }
+
 def build_view(outputs_dir: Path, facts_dir: Path,
-               data_date: str) -> dict[str, Any]:
+               data_date: str, *, window_diagnostics: bool = False) -> dict[str, Any]:
     result: dict[str, Any] = {
         "tool": "u13_fund_attitude_fusion_view",
         "rule_id": RULE_ID,
@@ -216,6 +319,8 @@ def build_view(outputs_dir: Path, facts_dir: Path,
     if fact is None:
         result["status"] = "no_fund_fact"
         result["summary"] = _summary([], u13, fact)
+        if window_diagnostics:
+            result["window_diagnostics"] = {"status": "no_fund_fact", "items": []}
         return result
     result["status"] = "fusion_ready"
 
@@ -292,6 +397,8 @@ def build_view(outputs_dir: Path, facts_dir: Path,
         })
     result["items"] = items
     result["summary"] = _summary(items, u13, fact)
+    if window_diagnostics:
+        result["window_diagnostics"] = build_window_diagnostics(fact, u13, data_date)
     return result
 
 
@@ -360,9 +467,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--facts-dir", type=Path, default=DEFAULT_FACTS)
     parser.add_argument("--data-date", default="")
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
+    parser.add_argument("--window-diagnostics", action="store_true", help="include read-only per-symbol 3/5/10/20-day status audit")
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args(argv)
-    result = build_view(args.outputs_dir, args.facts_dir, args.data_date)
+    result = build_view(args.outputs_dir, args.facts_dir, args.data_date, window_diagnostics=args.window_diagnostics)
     text = (json.dumps(result, ensure_ascii=False, indent=2) if args.format == "json"
             else markdown_report(result))
     if args.output:
