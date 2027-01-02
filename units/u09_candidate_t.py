@@ -96,6 +96,9 @@ class U09CandidateT(UnitBase):
                               + min(s["turnover"] / 20, 1) * 15), 1)
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
+                # U09自有非持仓日内做T适配判断，不代表买入/持仓指令。
+                "reason_type": "nonholding_intraday_t_adaptability",
+                "reason_id": "u09.nonholding_intraday_t_adaptability.v1",
                 "reason": (f"来自{meta['from_unit']}({meta['from_box']})；涨{s['change_pct']}%、振幅{amp:.1f}%、"
                            f"成交额{round(s['amount'] / 1e8, 2)}亿；支撑{day_low}/压力{day_high}，分时均价{avg}"),
                 "evidence": {"from_unit": meta["from_unit"], "from_box": meta["from_box"],
@@ -124,8 +127,10 @@ class U09CandidateT(UnitBase):
             "boxes": {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec_out},
             "coverage": coverage,
             "publish": {"kind": "candidate_t",
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec_out],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in rec_out],
+                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+                                       "reason_type": i["reason_type"], "reason_id": i["reason_id"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"note": "不读取/不修改 Position-T 私有持仓数据；未买入仍持续跟踪"},
         }
