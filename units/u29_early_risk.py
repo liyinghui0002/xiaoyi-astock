@@ -99,6 +99,9 @@ def build_observations(source_records: dict[str, dict[str, Any]],
         signals = row["signals"][:12]
         item = {
             "symbol": symbol, "name": name, "score": None,
+            # U29是risk_only观察单元；此类型不是支持/反对某只股票的策略票。
+            "reason_type": "cross_unit_early_risk_observation",
+            "reason_id": "u29.cross_unit_early_risk_observation.v1",
             "reason": (
                 f"同事实日期的独立公开来源{independent_sources}个；"
                 f"过期来源{len(row['stale_sources'])}个、时间未知来源{len(row['unknown_sources'])}个；"
