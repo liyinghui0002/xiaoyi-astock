@@ -31,6 +31,19 @@ from units.u13_fund_flow_windows import (
 )
 
 
+def _public_confirmed_ticket(item: dict[str, Any]) -> dict[str, Any]:
+    """Publish only U19's confirmed second-opinion rationale as a typed public ticket."""
+    evidence = item.get("evidence") if isinstance(item.get("evidence"), dict) else {}
+    fund = evidence.get("fund_attitude") if isinstance(evidence.get("fund_attitude"), dict) else {}
+    return {
+        "symbol": item["symbol"],
+        "name": item["name"],
+        "fund_attitude": fund.get("attitude"),
+        "reason_type": item.get("reason_type"),
+        "reason_id": item.get("reason_id"),
+    }
+
+
 def _read_paired_fallback_net_map(mapping: dict) -> dict:
     """FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001：THS 有序备用快照（仅降级时调用）。
 
@@ -234,6 +247,9 @@ class U19DoubleCheck(UnitBase):
 
             item = {
                 "symbol": sym, "name": s["name"], "score": score,
+                # U19仅对“确认”票发布类型；“存疑”并不等同明确反对，暂不映射为反对型reason。
+                "reason_type": "independent_second_opinion_review",
+                "reason_id": "u19.independent_second_opinion_review.v1",
                 "reason": (f"复核{uid}({box})标的：{'分时重心上移' if up_first is True else ('分时重心下移' if up_first is False else '分时数据缺失')}；"
                            f"量价{'一致' if vp_ok else '不匹配'}；"
                            f"板块共振{'有(+' + str(round(board_resonance, 1)) + '%)' if board_resonance and board_resonance >= 2 else '弱/无'}；"
@@ -301,9 +317,8 @@ class U19DoubleCheck(UnitBase):
         return {"status": "success", "boxes": {"raw": raw, "pending": pending, "watch": watch},
                 "coverage": coverage,
                 "publish": {"kind": "double_check",
-                            "confirmed": [{"symbol": i["symbol"], "name": i["name"],
-                                           "fund_attitude": i["evidence"]["fund_attitude"]["attitude"]}
-                                          for i in watch],
+                            "confirmed": [_public_confirmed_ticket(i) for i in watch],
+                            # “存疑”继续只作保守标记，不伪装为显式反对票。
                             "doubted": [{"symbol": i["symbol"], "name": i["name"]} for i in pending
                                         if i["evidence"]["verdict"] == "存疑"],
                             "fund_attitude_summary": {
