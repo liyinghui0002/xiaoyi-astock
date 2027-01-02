@@ -7,7 +7,8 @@ on:
         description: "Run two bounded public read-only requests (one board page and one stock industry lookup); no runtime data writes."
         required: true
         type: boolean
-        default: false      run_window_audit:
+        default: false
+      run_window_audit:
         description: "Read runtime-data fund_flow_daily facts and report per-symbol 3/5/10/20-day window statuses; no writes or network calls."
         required: true
         type: boolean
