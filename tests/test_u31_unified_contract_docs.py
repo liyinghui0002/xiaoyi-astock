@@ -125,7 +125,7 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         self.assertIn("PR #568合入main", u30)
         self.assertIn("PR #571", u31)
         self.assertIn("PR #571", overview)
-        self.assertIn("当前开放15个PR", ledger)
+        self.assertIn("当前开放13个PR", ledger)
         self.assertIn("U31是Owner批准的独立下游业务单元", ledger)
 
     def test_adapter_cannot_accept_self_asserted_risk_verification(self):
