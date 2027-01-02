@@ -13,6 +13,8 @@
 | 当前进度和待办 | main的PROGRESS.md顶部最新快照，必须核对as_of与source_main_sha；再用GitHub实时状态复核 | PROGRESS中“历史快照”段、旧分支中的PROGRESS |
 | 当前工作流触发与执行语义 | main的.github/workflows/*.yml、ci/run_group.py及对应最新Run/Job/steps | 旧部署说明、旧workflow分支、仅有cron文本的截图 |
 | 当前缺陷状态 | main的ERRORS.md、error-fingerprint-map.json及精确HEAD测试/Run | 旧PR中的错误状态、未刷新的指纹快照 |
+| 官方中国资讯适配器当前代码与边界 | main的core/cninfo.py、core/official_feeds.py及docs/self_learning/2027-01-02-official-china-source-adapters.md；仅证明可选适配器代码存在，不证明来源许可或U10/U15接入 | 历史PR #10–#15及PR #575旧父分支 |
+| U14公开质量摘要的字段过滤范围 | main的core/pool.py::_safe_u14_quality_summary及tests/test_u14_market_feed.py；仅kind=market_feed使用专用字段白名单 | 全局嵌套字段白名单中的历史候选改动 |
 | 历史案例与研究过程 | docs/self_learning/中的案例正文；必须区分历史事实、推断和待验证项 | 旧分支的PROGRESS片段或未核实的聊天转述 |
 | 端到端故障排查顺序与交付状态语义 | docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md；执行规则以AGENTS与启动自检为准 | 聊天总结、旧PR描述或单一workflow结论 |
 | 哪些旧分支可隔离/删除 | docs/branch-quarantine-manifest.json + 本轮GitHub分支/PR依赖回读 | “behind很多”“PR很旧”或分支名看起来像临时分支 |

@@ -131,6 +131,50 @@ def _safe_nested(value: Any, allowed: set[str]) -> dict[str, Any]:
     return out
 
 
+_U14_QUALITY_SUMMARY_SCALARS = {
+    "status", "source", "source_timestamp", "date_basis",
+    "date_verification_status", "pages_ok", "unique_symbols",
+    "duplicates_removed", "market_count_status",
+}
+_U14_DATE_VERIFICATION_SCALARS = {
+    "method", "sample_size", "expected_date", "status",
+}
+_U14_TIME_FORMAT_KEYS = {
+    "full_datetime", "date_only", "time_only", "missing", "other",
+}
+
+
+def _safe_u14_quality_summary(value: Any) -> dict[str, Any]:
+    """Publish U14's already-computed date evidence only under the market_feed contract."""
+    if not isinstance(value, dict):
+        return {}
+    out = _safe_nested(value, _U14_QUALITY_SUMMARY_SCALARS)
+    verification = value.get("date_verification")
+    if isinstance(verification, dict):
+        safe_verification = _safe_nested(verification, _U14_DATE_VERIFICATION_SCALARS)
+        if "sample_dates_observed" in verification:
+            safe_verification["sample_dates_observed"] = _safe_string_list(
+                verification["sample_dates_observed"]
+            )
+        out["date_verification"] = safe_verification
+    for field in ("ticktime_format_counts", "ticktime_examples"):
+        nested = value.get(field)
+        if not isinstance(nested, dict):
+            continue
+        safe_nested = {}
+        for key in _U14_TIME_FORMAT_KEYS:
+            if key not in nested:
+                continue
+            if field == "ticktime_examples":
+                safe_nested[key] = _safe_string_list(nested[key])
+            else:
+                safe = _safe_scalar(nested[key])
+                if safe is not _DROP:
+                    safe_nested[key] = safe
+        out[field] = safe_nested
+    return out
+
+
 def _safe_evidence(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         return {}
@@ -731,6 +775,7 @@ def safe_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
         return {}
     out: dict[str, Any] = {}
     is_u30_payload = payload.get("kind") == "u30_cross_board_research"
+    is_u14_payload = payload.get("kind") == "market_feed"
     for key, value in payload.items():
         if key in _PUBLIC_BOX_NAMES:
             out.update(public_boxes({key: value}))
@@ -741,6 +786,8 @@ def safe_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
                 safe = _safe_u30_flow_price_validation(value)
             elif is_u30_payload and key == "watchlist":
                 safe = _safe_u30_watchlist(value)
+            elif is_u14_payload and key == "quality_summary":
+                safe = _safe_u14_quality_summary(value)
             elif key == "fact_ref":
                 safe = _safe_nested(value, _PUBLIC_FACT_REF_FIELDS)
             else:
