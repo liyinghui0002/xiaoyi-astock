@@ -71,7 +71,7 @@ python ci/u13_fund_attitude_fusion_view.py \
 
 只取 `data_date <= --data-date` 且 `quality.status in (ok, partial)` 的**最新** `fund_flow_daily/<date>/latest.json.gz`；未来日期事实记入 `excluded_future`、质量不合格记入 `excluded_quality`，不混用。窗口不完整一律 `insufficient_data`，不用量价/换手/VWAP 代理补齐净额窗口，UNKNOWN 不补零。`time_evidence_tier` 等 `U13_FUND_FACT_QUALITY_001` 新字段在该事实形态下缺失即标 `not_observed`，不伪造发布时刻。
 
-## 五点一、可选窗口覆盖诊断（2027-01-02增补）
+### 五点一、可选窗口覆盖诊断（2027-01-02增补）
 
 - CLI参数 `--window-diagnostics` 默认关闭；未启用时原有融合视图结构不变。
 - 诊断复用 `units.u13_fund_flow_windows.aggregate_fund_flow_windows` 与 `core.calendar.expected_completed_trading_days`，不另造窗口算法。

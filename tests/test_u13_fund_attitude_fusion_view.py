@@ -14,6 +14,7 @@ import sys
 import tempfile
 import tokenize
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -81,6 +82,19 @@ def _fixture(root: Path) -> tuple[Path, Path]:
 
 
 class StaticRedlineGuards(unittest.TestCase):
+    def test_manual_workflow_has_separate_read_only_jobs(self):
+        workflow = (_REPO_ROOT / ".github" / "workflows" /
+                    "u13-u19-webguest-route-probe.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("confirm_read_only_probe", workflow)
+        self.assertIn("run_window_audit", workflow)
+        self.assertIn("ref: runtime-data", workflow)
+        self.assertIn("--window-diagnostics", workflow)
+        self.assertIn("permissions:\n  contents: read", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertNotIn("secrets.", workflow)
+        self.assertNotIn("git push", workflow)
+        self.assertNotIn("runtime-data/", workflow.split("jobs:", 1)[-1].split("window-audit:", 1)[-1].split("steps:", 1)[-1].split("run:", 1)[-1].split("--window-diagnostics", 1)[-1])
     def test_no_composite_score_or_ranking_tokens(self):
         for banned in ("RESONANCE_WEIGHTS", "resonance_score", "top_symbols",
                        "weighted_total", "rank_by_score", "sort(key=lambda x: (-"):

@@ -53,6 +53,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Run local window-audit regression tests
+        run: python -m unittest tests.test_u13_fund_attitude_fusion_view -v
       - name: Run read-only U13 window coverage audit
         run: |
           PYTHONPATH=. python ci/u13_fund_attitude_fusion_view.py \
