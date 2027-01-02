@@ -1,6 +1,7 @@
 """U19 exposes typed reasons for confirmed second opinions without upgrading doubtful items."""
 import unittest
 
+from core.u31_public_output_schema import qualify_public_ticket_row
 from units.u19_double_check import _public_confirmed_ticket
 
 
@@ -15,7 +16,10 @@ class U19ConfirmedReasonMetadataTests(unittest.TestCase):
         }
         public = _public_confirmed_ticket(item)
         self.assertEqual(public["symbol"], "sz000001")
-        self.assertEqual(public["reason"], item["reason"])
+        self.assertNotIn("reason", public)
+        qualification = qualify_public_ticket_row(public["symbol"], "confirmed", public, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
+        self.assertIn("formal_reason_missing_or_invalid", qualification["public_output_qualification_issues"])
         self.assertEqual(public["reason_type"], "independent_second_opinion_review")
         self.assertEqual(public["reason_id"], "u19.independent_second_opinion_review.v1")
         self.assertEqual(public["fund_attitude"], "insufficient_data")
@@ -28,7 +32,7 @@ class U19ConfirmedReasonMetadataTests(unittest.TestCase):
         })
         self.assertIsNone(public["reason_type"])
         self.assertIsNone(public["reason_id"])
-        self.assertIsNone(public["reason"])
+        self.assertNotIn("reason", public)
 
 
 if __name__ == "__main__":
