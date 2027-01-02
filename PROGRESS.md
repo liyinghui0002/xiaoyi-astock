@@ -11,6 +11,15 @@
 - **验收回执**：PR #588精确HEAD U28全量3377 tests / OK；PR #589精确HEAD 3378 tests / OK；治理manifest 29 units / 0 errors / 2 warnings；错误指纹映射73 entries / 73 unique E IDs / 91 heading blocks。以上是CI验收，不等于实时供应商可达或生产恢复。
 - **下一步优先级**：先执行手动只读路由探测并等待下一交易日U13/U19自然回执；再对49个目标逐股定位窗口缺日/零历史/供应商口径；成交额分母需正式字段定义或同股同日跨源对账且通过权限核验后才能登记；市场结构因子和分钟主动资金流研究后置。不得先加权重或把研究报告收益数字直接搬入生产评分。
 - **安全边界**：未改生产cron/Secret/评分阈值/采集预算/单元注册与调度；未写runtime-data；未触发外部通知或在线探测。
+- **U31理由元数据审计基线（本轮扩展口径）**：main HEAD `efc94f535db413aa8274a83d20a212aa1367377b`；runtime-data HEAD `5280270dad17e95f7c0b0f0e1f27c2c155f52d22`，数据日 `2026-12-31`；读取24个latest输出，严格同日匹配23个文件，U08排除，U31 PICK_BOXES内共235条带symbol行；显式reason_type/reason_id均为0。该结果来自逐文件只读复核，不是#595脚本的Runner正式执行回执；它扩大了此前184条抽样口径，不能把两者混作同一分母。
+- **U31只读审计工具**：PR #595新增 `ci/u31_reason_type_coverage_audit.py`、7项测试与只读审计说明；精确HEAD `cfbabc99b8fd594960f2e7d0821d3920dcd028fa`，U28 Run `53281111552` / Job `165003830837` SUCCESS（3385 tests），freshness Run `53281111553` SUCCESS。PR仍Draft/Open，未合并；本轮未能通过已连接GitHub工具dispatch其手动审计workflow，故不声称脚本已在runtime-data Runner上正式运行。
+- **U31公开证据链结构基线（2026-12-31同一235行快照）**：直接只读复核发现177/235行有非空source_ids及evidence.fact_ref对象（75.32%）；165/235行source_timestamp非空（70.21%），但部分仅为时分秒，不等于完整来源时间戳；84/235行的fact_ref同时具备fact_id和64位fact_version格式（35.74%，集中在U03/U06），仅为hash-ready，不代表已通过本地快照SHA验证。U13 active 10行与U19 confirmed 10行均无evidence/source_ids/fact_ref；U28 63行虽有fact_ref对象但不具备hash-ready字段。source_ids/fact_ref的字符串多样性不证明供应商独立；U31 fact-lineage工具只验证内部存储快照内容哈希，不认证供应商/采集器身份、存储不可变性或raw-source真实性。
+- **U31上游理由元数据候选**：PR #593（U13中性多周期资金窗口评估，当前HEAD 103dafefa8b33f92e99a80532a91a0781f75658f，3385 tests）；#596（U01/U06，3382）；#597（U03，3380）；#598（U02，3380）；#599（U07，3380）；#600（U09，3380）；#601（U19，3380）；#602（U29，3380）；#603（U04，3380）；#605（U28三路径，3383）。各PR精确HEAD的U28测试与freshness均成功，新增专项测试在日志中明确执行；均Draft/Open未合并。11个单元各自保留reason_type/reason_id，不统一评分、阈值、排序、票箱或调度。U13类型不代表资金正向/单位可信；U19只给confirmed票加类型，doubted“存疑”不冒充明确反对；U29继续risk_only；U28按top80/broad-K线/provisional三条路径区分类型。
+- **条件性覆盖预测（非生产实测）**：按2026-12-31旧快照行数，若#593、#596–#603、#605全部合并且11个单元在新输出中保留同一票箱行数并完整发布reason_type/reason_id，则预计覆盖235/235行（100%）。这是基于旧快照与候选代码映射的条件预测，不是生产实测；必须在新runtime-data快照重跑#595审计确认。
+- **剩余上游缺口**：按旧快照235条symbol行，若上述11个单元候选全部合并并按预期发布元数据，则没有剩余的未类型化symbol行；但U13资金窗口完整性、成交额分母/单位、来源时间仍须保持UNKNOWN，U28 provisional观察仍不能等同K线确认。旧PR #34的U28文件仅181行，低于当前main的830行，不整支迁移或覆盖。
+- **U31/U30准入不变**：U31仍未注册、未调度、未部署、未生产运行；动态WHAT评分、语义融合、来源/事实认证、历史回放与样本外验证仍未完成。U30仍缺成员数据许可、严格PIT、P6自然运行证据及P7准入评审；均不得因上述CI通过而提前注册。
+- **共享文档写入边界**：本段由本PR单一写入 `PROGRESS.md`；PR #18/#34/#38/#592也有旧的进度文件改动，后续整合须以当前main和本段新基线做选择性协调。蓝图 `docs/blueprint.md` 同时被#34/#38触及，本轮不改蓝图或registry，避免并发覆盖；现有架构决议未改变。
+- **状态边界**：#592–#605均未合并；本轮未修改main、runtime-data、生产cron/Secret/评分阈值/采集预算/注册调度，也未触发真实通知或供应商探测。代码候选、精确HEAD CI、只读快照复核、自然运行、生产验收分别记录，不互相替代。
 
 ---
 
@@ -4270,3 +4279,7 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - PR #576精确HEAD `dabccc20f4482e31d43e54b212d8502fd33074b8`：U28 Run `53224540700` / Job `164822882548`，**3,328 tests / OK**；U27 Run `53224540681` / Job `164822882329` SUCCESS；Freshness Run `53224541244` SUCCESS；manifest 29 units / 0 errors / 2 warnings。
 - 当前main为`aa54e829e891e72b5b22af1a43ed54504795833d`；当前开放PR 12个：#575、#146、#145、#38、#34、#18、#15、#14、#13、#12、#11、#10。
 - PR #519/#528/#573按superseded关闭，历史分支与提交保留；PR #574/#576已合入。
+
+- **资格边界与最终HEAD纠偏（2027-01-02）**：reason_type/reason_id覆盖只表示字段存在，不等于正式票资格、stance、事实可信、来源独立或推荐有效。对原本没有reason文本的U01 candidate、U02/U04/U09摘要、U13 active、U19 confirmed，仅增加类型元数据、不补reason正文；专项测试确认这些记录不会仅因元数据升级为public_output_qualified。U19的doubted“存疑”不标成明确反对；U29仍为risk_only；U28 provisional early_watch不升级为K线确认。
+- **上游候选最新精确HEAD补充**：#593 U13 `103dafefa8b33f92e99a80532a91a0781f75658f`（U28 Run 53286229757，3385 tests / OK）；#596 U01/U06 `6af81ca5a0dca7aaad9b2eecab26c6bc679cb3b1`（Run 53286481630，3382 tests / OK）；#598 U02 `cbaf05bbe60b3e8ddfb7aa45a7e26b4f8d221250`（Run 53286488261，3380 tests / OK）；#600 U09 `1c155918d513a9f1d8c0e1dcc7f2e7f3c61e4ada`（Run 53286498871，3380 tests / OK）；#601 U19 `03963b22ff587130bf3b6867a48eebfbd88a5126`（Run 53286512786，3380 tests / OK）；#603 U04 `92a604dabd03f204a4c975b8700915aff21fce1a`（Run 53286493294，3380 tests / OK）。各项对应freshness均成功；均为候选分支精确HEAD CI，不是main合并或生产自然运行。其余候选HEAD仍以各PR最新回读为准，不能沿用旧回执冒充新HEAD。
+- **共享进度分支回执**：#604新增资格边界与精确HEAD记录后，分支已推进至HEAD `7a7029c644b191f556cafb9b7ad26ce58abdaa30`；文件回读确认新增内容存在。此前HEAD `ae4c682f144862651ad4e255d5f85f15674ee57e` 的U28 Run `53287026815` / Job `165022704040`（3378 tests）与freshness Run `53287026855`仅验证旧HEAD；新HEAD的CI尚未返回，不能沿用旧回执。当前实时main代码HEAD为`efc94f535db413aa8274a83d20a212aa1367377b`；本PR仍以该SHA为base，未合并。
