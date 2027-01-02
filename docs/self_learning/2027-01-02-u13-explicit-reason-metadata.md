@@ -7,7 +7,7 @@ U13负责资金行为与3/5/10/20日资金窗口评估，并把成交额、换�
 公开`active`摘要新增：
 - `reason_type=multi_horizon_fund_flow_window_assessment`
 - `reason_id=u13.multi_horizon_fund_flow_window_assessment.v1`
-- 保留U13已有reason文本与各窗口原始状态。
+- 保留各窗口原始状态；不新增公开reason文本。
 
 该类型只表示“资金窗口评估”这一研究职责，不代表净流入、资金认可、窗口完整、单位可信或成交额分母可用。active摘要仍不增加reason文本，因此不会单靠元数据把原先不合格的active行升级为正式票。
 
@@ -20,7 +20,7 @@ U13负责资金行为与3/5/10/20日资金窗口评估，并把成交额、换�
 
 ## 不变边界
 
-- 本次仅给公开active摘要增加reason/reason_type/reason_id映射；不改资金采集目标、轮转游标、fetch预算、窗口算法、评分、阈值或排序。
+- 本次仅给公开active摘要增加reason_type/reason_id映射；不改资金采集目标、轮转游标、fetch预算、窗口算法、评分、阈值或排序。
 - U31只读消费，不回写U13、不把U13当作自动推荐门禁。
 
 ## 验证
