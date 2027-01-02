@@ -176,3 +176,53 @@ a-stock-quark声称提供申万行业2014/2021分类成员表，但申万行业�
 - U13仍优先评估ellendan/a-share-21的资金流字段；但其前复权、供应商定义不明、截至2025-02-27。
 - zcxi/suju仍因卡片/Viewer行数和体积冲突、000001样本疑似指数而隔离。
 - 不先下载任何2.79GB或4.23GB全量文件。先争取HF Viewer/公开数据集的按股票过滤小样本或官方文件范围下载；若无法取得小样本，再评估是否授权全量下载。
+
+
+## 全量Qlib manifest/证券覆盖复核｜2026-12-26
+
+本轮将原先只校验目标文件的研究脚本扩展为对整个Qlib归档执行manifest逐文件SHA256/size核验、证券池交叉表、ST区间、日线factor文件覆盖和全部PIT data/index内部校验。
+
+### 精确运行回执
+
+- Source HEAD：`b8f8a26c4472ea00c0e208153e54af47d4669e9e`
+- Run：`51956324135`；Job：`160639376459`；结论SUCCESS。
+- 归档：883,089,271 bytes；SHA256 `50d6fbb35634eb858f0e665e4811cbcbdcaccfba1d1e0084e8b7227deae17757`。
+- 全manifest：71,487/71,487文件逐项核验通过；未压缩字节数2,957,288,869；所有路径、文件大小和SHA256均与manifest一致。
+- stock_basic：5,557行、5,557唯一证券；其中333只具有退市日期或退市状态。
+- all.txt：5,493只证券、5,493条有效上市区间；0条无效、0组相邻区间重叠。
+- st.txt：938只证券、1,241条ST区间；0条无效、0组相邻区间重叠。
+- stock_basic中有64只证券不在all.txt；逐项核对其delist_date均为1999—2009年，早于该Qlib归档的2010年日线起始范围；all.txt没有stock_basic之外的代码。不能把stock_basic条目数等同2010年以后历史可交易覆盖。
+- 日线close文件5,490只；factor文件5,490只；无缺失factor、无孤立factor；14,080,289个有限正因子值，401,986个非有限值（保留为缺失，不替换为0），0个非正值，0个起始索引越界。all.txt中另有3只无daily close文件：000787.SZ、000805.SZ、600003.SH；其中600003.SH已在BaoStock独立探针中检出退市前245条日线记录，另外两只待定向补查。
+- PIT data/index配对5,527只；全部内部头部、长度、generation和SHA256校验通过；data记录44,572,513，index条目44,551,812。
+- 四只目标股票的OHLC、成交量和成交额均与QTrade样本在既定容差内匹配；对应ST区间样本为空。
+
+### 结论与不可越级事项
+
+1. Qlib归档的二进制完整性、manifest完整性和关键schema/索引结构已从抽样升级为全量验证。
+2. 证券状态覆盖仍不完整：64只stock_basic证券均于2010年前退市，超出本归档2010年起始范围；all.txt中3只缺daily close文件，尚有000787.SZ和000805.SZ待定向补查。333只退市/已退市条目不等于已证明每只退市证券都有完整日线。
+3. ST区间可用作历史状态候选，但仍需与独立源对账，且数据快照时间为2026-10-03。
+4. factor文件完整存在，但其数值为数据集中的归一化因子字段；不能仅凭字段名把它当作交易所原始公司行动因子或证明复权口径完全一致。
+5. Qlib数据卡声明来源Tushare。Tushare上游数据再分发/生产使用权利未独立确认；托管仓库或代码仓的MIT/BSD标签不自动授予底层行情/财务数据权利。
+6. 公共历史重建、财务公告日期过滤均不证明小艺在历史截面当时已经采集/消费数据；`historical_available_at`和系统历史receipt仍缺失，不具备完整历史PIT认证。
+
+因此，Qlib当前状态：`BINARY_DOWNLOADED`、`HASH_VERIFIED_FULL`、`SCHEMA_VALIDATED_FULL`、`SAMPLE_RECONCILED`；证券退市覆盖为`PARTIAL`，上游数据授权与系统PIT为`UNKNOWN`。不得标记`ASOF_READY`，不得接生产事实或策略回放作为历史已知证据。
+
+
+## 2026-12-27｜当前脚本HEAD与全量归档回执边界
+
+- 当前PR #145 HEAD：`8e66f292702bfc304476c7bdeff05773e74c67fa`；当前脚本Blob：`8e5c084052fec9da3b1066d9935ffe7520d7aa72`。
+- 既有全量归档Run `51956324135` / Job `160639376459` SUCCESS，执行HEAD `b8f8a26c4472ea00c0e208153e54af47d4669e9e`；该回执已验证883,089,271字节归档SHA、71,487/71,487 manifest文件、证券池/ST/factor/PIT索引及目标样本。
+- 当前HEAD相对该受测HEAD增加了22行覆盖诊断：逐证券列出stock_basic不在all.txt的delist/list状态、退市年份分布、all_without_daily_close与daily_close_without_all计数/样例。当前脚本Blob与受测脚本Blob `531a4f196e08e365ea0d133400d57fde86f5c3cf`不同；当前HEAD没有Push/PR Run。
+- 因此，既有全量归档校验结论保留为旧HEAD已验证证据；新增22行覆盖诊断尚未在当前HEAD执行，不能把旧Run标成当前HEAD精确通过。后续需对当前脚本HEAD重新运行全量探针，或单独用可重复小样本测试覆盖新增诊断逻辑。
+- 既有结论不变：Qlib数据归档完整性已验证；退市证券连续历史覆盖为PARTIAL，Tushare上游数据授权与系统历史PIT为UNKNOWN；不得标记ASOF_READY或接入生产事实/策略回放。
+
+
+## 2026-12-27｜当前Qlib脚本精确HEAD全量复测完成
+
+- 当前代码HEAD：`9b6f9603690ba8ce2a48450ba8d84f7dd4ff0179`；脚本Blob：`3000c4217f31245f9d3b74d96a0b9ecde30d38d1`。本次仅做覆盖诊断集合预计算优化（避免在逐行筛选中重复构建set），并直接导入Counter；不改变数据口径。
+- 精确Push Run `52011819502` / Job `160815734655` SUCCESS。归档883,089,271 bytes，SHA256 `50d6fbb35634eb858f0e665e4811cbcbdcaccfba1d1e0084e8b7227deae17757`；全manifest **71,487/71,487** 文件、2,957,288,869未压缩字节逐项核验通过。
+- 覆盖诊断新增字段已实际输出：stock_basic 5,557行/唯一代码5,557/重复0；其中333条有退市日期或退市状态。all.txt 5,493只证券、5,493个有效区间；st.txt 938只证券、1,241个有效区间；无无效行、无相邻区间重叠。
+- stock_basic有64只不在all.txt，退市年份均为1999—2009，早于归档日线起始2010-01-04；all.txt没有stock_basic之外代码。all.txt中3只缺daily close文件（000787.SZ、000805.SZ、600003.SH）；daily close中无all.txt之外代码。不能将stock_basic总数当作完整可交易历史覆盖。
+- 日线close/factor均5,490只；缺失/孤立factor均0；14,080,289个有限正因子值、401,986个非有限值（保留缺失）、非正值0。PIT data/index配对5,527只；data记录44,572,513、index条目44,551,812，全部内部校验通过。
+- 四只目标股票日线与QTrade OHLC/成交量/成交额样本均匹配；对应PIT财务公告日期过滤均按as_of执行。
+- **状态边界**：本轮已验证归档二进制、manifest、schema/索引和四个目标截面；退市历史覆盖仍PARTIAL，Tushare上游再分发/生产使用权利UNKNOWN，Qlib快照不证明小艺历史时点已采集/消费，系统PIT仍UNKNOWN。不得标记ASOF_READY或接入生产事实/策略回放。
