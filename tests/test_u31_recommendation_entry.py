@@ -13,6 +13,7 @@ from ci import governance_manifest as gm
 from ci.u31_recommendation_entry import (
     REPORT_CONTRACT,
     _load_risk_reviews,
+    _load_reason_relation_registry,
     build_u31_recommendation_report,
     main,
 )
@@ -201,6 +202,36 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         path = self.root / "broken-risk-reviews.json"
         path.write_text("{broken", encoding="utf-8")
         self.assertIsNone(_load_risk_reviews(str(path)))
+
+    def test_declared_reason_relations_are_optional_and_do_not_change_base_decision(self):
+        _write_output(self.outputs, "u01_leader", reason_type="capital_flow")
+        _write_output(self.outputs, "u06_demon_radar", reason_type="price_response")
+        report = build_u31_recommendation_report(self.outputs, "2026-12-31")
+        fusion = report["matrix"]["items"][0]["reason_fusion"]
+        self.assertNotIn("declared_reason_relations", fusion)
+        self.assertEqual(fusion["complementarity_state"], "unknown_not_inferred")
+        self.assertEqual(report["candidate_assessment"]["candidates"][0]["formal_unit_count"], 2)
+
+    def test_declared_reason_relation_is_attached_as_unverified_candidate_only(self):
+        _write_output(self.outputs, "u01_leader", reason_type="capital_flow")
+        _write_output(self.outputs, "u06_demon_radar", reason_type="price_response")
+        registry = {"contract": "U31_REASON_RELATION_REGISTRY_V1", "version": "fixture-v1", "relations": [{"relation_id": "capital-and-price", "relation_kind": "complementary", "reason_types": ["capital_flow", "price_response"], "rationale": "Explicit candidate relation for an isolated test.", "evidence_refs": ["fixture://relation-review"], "status": "candidate"}]}
+        report = build_u31_recommendation_report(self.outputs, "2026-12-31", reason_relation_registry=registry)
+        fusion = report["matrix"]["items"][0]["reason_fusion"]
+        relation_result = fusion["declared_reason_relations"]
+        self.assertEqual(relation_result["state"], "declared_relation_candidates_observed")
+        self.assertFalse(relation_result["semantic_complementarity_verified"])
+        self.assertFalse(relation_result["source_independence_verified"])
+        self.assertFalse(relation_result["reviewer_identity_verified"])
+        self.assertFalse(relation_result["score_calculated"])
+        self.assertFalse(relation_result["ranking"])
+        self.assertEqual(report["candidate_assessment"]["candidates"][0]["formal_unit_count"], 2)
+        self.assertEqual(report["candidate_assessment"]["candidates"][0]["tier"], "special_pending_risk_review")
+
+    def test_reason_relation_registry_loader_fails_closed_for_malformed_json(self):
+        path = self.root / "broken-reason-relations.json"
+        path.write_text("{broken", encoding="utf-8")
+        self.assertEqual(_load_reason_relation_registry(str(path)), {"_invalid_registry_load": True})
 
     def test_cli_refuses_to_write_report_inside_shared_outputs(self):
         target = self.outputs / "u01_leader" / "latest.json"
