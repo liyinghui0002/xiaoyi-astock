@@ -26,6 +26,25 @@ SECTOR_FACT_KIND = "sector_fund_flow_industry_daily"
 SECTOR_BOARD_KIND = "industry"
 
 
+def _public_active_fund_flow_item(item: dict[str, Any]) -> dict[str, Any]:
+    """Publish U13's own window-assessment reason without implying positive flow."""
+    evidence = item.get("evidence") if isinstance(item.get("evidence"), dict) else {}
+    amount = evidence.get("amount")
+    windows = evidence.get("fund_flow_windows")
+    windows = windows.get("windows") if isinstance(windows, dict) else {}
+    return {
+        "symbol": item["symbol"],
+        "name": item["name"],
+        "amount_yi": round(amount / 1e8, 2) if amount is not None else None,
+        "price_vs_vwap_pct": evidence.get("price_vs_vwap_pct"),
+        "flow_windows": windows,
+        "intraday_flow_rank": evidence.get("intraday_flow_rank"),
+        "reason": item.get("reason"),
+        "reason_type": item.get("reason_type"),
+        "reason_id": item.get("reason_id"),
+    }
+
+
 def _has_full_source_datetime(value: Any) -> bool:
     raw = str(value or "").strip()
     if len(raw) < 19 or raw[10:11] not in ("T", " "):
@@ -1131,6 +1150,9 @@ class U13FundFlow(UnitBase):
             change = row.get("change_pct")
             item = {
                 "symbol": symbol, "name": row.get("name", symbol), "score": None,
+                # 仅标记U13的多周期资金窗口评估，不表示资金净流入方向或数据完整。
+                "reason_type": "multi_horizon_fund_flow_window_assessment",
+                "reason_id": "u13.multi_horizon_fund_flow_window_assessment.v1",
                 "reason": (f"成交额{round(amount / 1e8, 2)}亿" if amount is not None else "成交额UNKNOWN")
                            + (f"，换手{turnover}%" if turnover is not None else "，换手UNKNOWN")
                            + (f"，涨幅{change}%" if change is not None else "，涨幅UNKNOWN")
@@ -1234,14 +1256,7 @@ class U13FundFlow(UnitBase):
             "status": status, "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
             "publish": {
                 "kind": "fund_flow", "target_date": target_date, "run_mode": run_mode,
-                "active": [{
-                    "symbol": item["symbol"], "name": item["name"],
-                    "amount_yi": round(item["evidence"]["amount"] / 1e8, 2)
-                    if item["evidence"]["amount"] is not None else None,
-                    "price_vs_vwap_pct": item["evidence"]["price_vs_vwap_pct"],
-                    "flow_windows": item["evidence"]["fund_flow_windows"]["windows"],
-                    "intraday_flow_rank": item["evidence"]["intraday_flow_rank"],
-                } for item in watch[:10]],
+                "active": [_public_active_fund_flow_item(item) for item in watch[:10]],
                 "coverage": {
                     key: coverage[key] for key in (
                         "sector_linkage_fact_available", "sector_boards_covered",
