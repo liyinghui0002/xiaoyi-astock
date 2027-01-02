@@ -549,5 +549,50 @@ class CrossVerifyAnalyzeTests(unittest.TestCase):
         self.assertEqual(quality["date_verification"]["reason"], "sample_date_mismatch")
 
 
+class U14PublicQualitySummaryTests(unittest.TestCase):
+    def test_u14_quality_summary_preserves_date_evidence_without_fabricating_source_time(self):
+        payload = {
+            "kind": "market_feed",
+            "quality_summary": {
+                "status": "ok", "source": "sina_rank", "source_timestamp": "missing",
+                "date_basis": "cross_source_sampled", "date_verification_status": "verified",
+                "date_verification": {
+                    "method": "sina_hq_cross_check", "sample_size": 20,
+                    "expected_date": "2026-12-31",
+                    "sample_dates_observed": ["2026-12-31"], "status": "verified",
+                },
+                "ticktime_format_counts": {
+                    "full_datetime": 0, "date_only": 0, "time_only": 5586, "missing": 0, "other": 0,
+                },
+                "ticktime_examples": {"time_only": ["15:00:00"]},
+                "pages_ok": 12, "unique_symbols": 5586, "duplicates_removed": 0,
+                "market_count_status": "ok", "private_debug_token": "must-not-be-published",
+            },
+        }
+        public = safe_public_payload(payload)["quality_summary"]
+        self.assertEqual(public["source_timestamp"], "missing")
+        self.assertEqual(public["date_basis"], "cross_source_sampled")
+        self.assertEqual(public["date_verification_status"], "verified")
+        self.assertEqual(public["date_verification"]["method"], "sina_hq_cross_check")
+        self.assertEqual(public["date_verification"]["sample_dates_observed"], ["2026-12-31"])
+        self.assertEqual(public["ticktime_format_counts"]["time_only"], 5586)
+        self.assertEqual(public["ticktime_examples"]["time_only"], ["15:00:00"])
+        self.assertEqual(public["unique_symbols"], 5586)
+        self.assertNotIn("private_debug_token", public)
+
+    def test_u14_quality_fields_are_not_globally_exposed_to_other_payload_kinds(self):
+        payload = {
+            "kind": "unrelated_unit",
+            "quality_summary": {
+                "date_basis": "cross_source_sampled",
+                "date_verification_status": "verified",
+                "date_verification": {"method": "sina_hq_cross_check"},
+            },
+        }
+        public = safe_public_payload(payload)["quality_summary"]
+        self.assertNotIn("date_basis", public)
+        self.assertNotIn("date_verification", public)
+
+
 if __name__ == "__main__":
     unittest.main()
