@@ -24,3 +24,8 @@ PR #38（Draft/Open，旧研究分支）包含PIT回放引擎、U26 OutcomeLabel
 - 迁移基线：main `af5a66e7380e4d67f7df36d4f0203fae3738808b`。
 - 迁移后测试：待新PR精确HEAD CI。
 - PR #38继续保留开放，供后续对其余唯一研究脚本/文档逐项审查；本次不将它标记为整体已吸收。
+
+
+## 2027-01-02 精确HEAD CI纠偏
+
+PR #574首轮HEAD e75861f20196a81a6f10b109f81bf859bb59140e的CI失败，证明PR #38中两个测试文件依赖当前main不存在的旧接口：U28测试要求当前main未实现的run_cross_unit_pit_study及旧replay_receipt字段；U26测试要求当前main不存在的私有_outcomes_path等旧路径。这两份测试不迁移，避免以测试倒逼恢复旧实现。只保留forward_outcomes纯函数边界测试，并按当前契约修正：结果区间从首个结果交易日09:30开始；缺少入场bar测试将entry_day设为信号后的下一交易日，再从series中移除该bar。此修正仅调整测试fixture，不修改生产实现。
