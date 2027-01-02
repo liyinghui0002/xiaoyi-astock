@@ -265,7 +265,7 @@ class U01Leader(UnitBase):
                                        "reason": i["reason"], "reason_type": i["reason_type"],
                                        "reason_id": i["reason_id"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
-                                       "reason": i["reason"], "reason_type": i["reason_type"],
+                                       "reason_type": i["reason_type"],
                                        "reason_id": i["reason_id"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"main_lines": [b["name"] for b in lines], "pool": len(pool)},
