@@ -421,3 +421,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 历史PR #38的三个合成回归测试已选择性迁移到main候选：`tests/test_u28_pit_adapter.py`、`tests/test_u26_pit_outcomes.py`、`tests/test_seven_stock_pit_outcomes.py`。
 - 对应现有实现权威路径为`research/pit_backtest/`；不覆盖引擎/账本/适配器，不迁移旧回放脚本或专用workflow。
 - 迁移测试只验证当前main API的隔离行为；真实PIT、样本外和生产运行仍独立验收。
+
+
+## 2027-01-02｜PIT历史测试迁移状态纠偏
+
+- PR #574只保留与当前main契约一致的forward_outcomes合成边界测试。
+- PR #38旧U26/U28测试依赖不存在的私有路径/旧研究接口，已从迁移候选中排除；不据此恢复旧业务实现。
+- 最终验收以PR #574最新HEAD CI为准。
