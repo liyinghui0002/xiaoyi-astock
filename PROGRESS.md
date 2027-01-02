@@ -4214,3 +4214,10 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 当前main已有PIT engine/outcome labels/outcome ledger/Xiaoyi adapter实现；PR #38旧版对应源码与main不同，不覆盖现有实现。
 - 不迁移旧核心源码、单元实现、外部数据回放脚本、专用workflow或旧运行产物；PR #38保持开放，后续按文件审查其余研究增量。
 - 本轮仅增加测试与学习记录，不改生产行为/调度/策略/阈值/runtime-data；精确HEAD CI待回执。
+
+
+## 2027-01-02｜PIT历史测试迁移首轮失败后的选择性收缩
+
+- PR #574首个精确HEAD e75861f20196a81a6f10b109f81bf859bb59140e：全仓3338 tests，1 failure / 12 errors。失败定位表明PR #38旧U26/U28测试依赖当前main不存在的私有路径/研究方法/回执字段，不能将其视为main缺陷或恢复旧API。
+- 已决定删除tests/test_u26_pit_outcomes.py与tests/test_u28_pit_adapter.py；仅保留forward_outcomes纯函数边界测试，修正为当前main的09:30 outcome_start和下一交易日entry_bar_missing契约。
+- 不改U26/U28业务代码，不为旧测试恢复已不存在接口；最终HEAD CI待复验。
