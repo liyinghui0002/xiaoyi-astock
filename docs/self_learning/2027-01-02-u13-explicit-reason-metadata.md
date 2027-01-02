@@ -4,12 +4,12 @@
 
 U13负责资金行为与3/5/10/20日资金窗口评估，并把成交额、换手、分时VWAP、供应商资金历史、跨源符号校验和板块联动作为不同证据层展示。
 
-公开`active`票新增：
+公开`active`摘要新增：
 - `reason_type=multi_horizon_fund_flow_window_assessment`
 - `reason_id=u13.multi_horizon_fund_flow_window_assessment.v1`
 - 保留U13已有reason文本与各窗口原始状态。
 
-该类型只表示“资金窗口评估”这一研究职责，不代表净流入、资金认可、窗口完整、单位可信或成交额分母可用。
+该类型只表示“资金窗口评估”这一研究职责，不代表净流入、资金认可、窗口完整、单位可信或成交额分母可用。active摘要仍不增加reason文本，因此不会单靠元数据把原先不合格的active行升级为正式票。
 
 ## 数据可信边界
 
