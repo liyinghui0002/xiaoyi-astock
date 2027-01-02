@@ -414,3 +414,8 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 11条状态仍为`eligible`，没有`quarantined_at`，不启动50天保留期；2条既有`quarantined`条目的原始时间戳不变。
 - `eligible`且已存在精确archive ref仅代表可进入后续人工确认；不得自动转为quarantined或删除源ref。
 - 回归测试：`tests/test_branch_quarantine.py`覆盖missing-source/archive hold与restored-exact-archive read-only readiness。
+
+## 2027-01-02｜官方公告与政策资讯适配器
+
+- 实现候选：core/cninfo.py、core/official_feeds.py；隔离测试：test_cninfo、test_nbs_official_feeds、test_csrc_official_news、test_miit_official_news。
+- 仅为可选元数据读取适配器；不接入单元、不调度、不写runtime-data。许可、频控、分页覆盖和真实稳定性仍待核验。

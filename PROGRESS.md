@@ -4206,3 +4206,10 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 将11条既有归档引用和恢复事件登记到manifest，并补充本次只读检查时间/回执；不更改状态、不启动保留期。
 - 新增两项回归：缺少source与archive refs时进入人工复核；恢复的精确archive ref只表示可供后续确认，不自动隔离、不删除任何源分支。
 - 本轮未创建、移动、强推或删除任何Git ref；未触发apply workflow；未更改cron、Secret、Runner或通知。
+
+## 2027-01-02｜官方公告与政策资讯适配器选择性迁移候选
+
+- 从历史PR #10–#15依赖链中仅提取CNINFO公告元数据、NBS官方RSS、CSRC与MIIT官网新闻列表四类适配器及隔离mock测试；均直接依赖当前main已有HTTP工具。
+- 不迁移旧core/source_catalog、core/sources.py、LLM/研报/NTP依赖；不复制旧父分支进度或workflow配置。
+- 适配器仅取标题/摘要/原文链接/来源日期，不下载公告全文、不绕过付费内容；不接入任何单元、不自动调度、不写runtime-data。
+- 页面使用许可、频控、分页完整性、真实稳定性未验证；精确HEAD CI待验证。
