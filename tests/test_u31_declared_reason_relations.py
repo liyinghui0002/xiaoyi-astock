@@ -45,6 +45,7 @@ class U31DeclaredReasonRelationsTests(unittest.TestCase):
 
     def test_unqualified_metadata_only_rows_do_not_form_relation_candidates(self):
         left = evidence("u01", "capital_flow")
+        left["reason"] = None
         left["public_output_qualified"] = False
         result = build_u31_declared_reason_relations(
             [left, evidence("u02", "price_response")], registry([relation()])
@@ -55,6 +56,7 @@ class U31DeclaredReasonRelationsTests(unittest.TestCase):
 
     def test_missing_public_qualification_fails_closed(self):
         left = evidence("u01", "capital_flow")
+        left["reason"] = None
         left.pop("public_output_qualified")
         result = build_u31_declared_reason_relations(
             [left, evidence("u02", "price_response")], registry([relation()])
