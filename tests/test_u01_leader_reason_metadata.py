@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from core.u31_public_output_schema import qualify_public_ticket_row
 from units.u01_leader import U01Leader
 
 
@@ -76,7 +77,10 @@ class U01LeaderReasonMetadataTests(unittest.TestCase):
         ticket = result["publish"]["candidate"][0]
         self.assertEqual(ticket["reason_type"], "mainline_leader_evidence")
         self.assertEqual(ticket["reason_id"], "u01.mainline_leader_evidence.v1")
-        self.assertIn("主线", ticket["reason"])
+        self.assertNotIn("reason", ticket)
+        qualification = qualify_public_ticket_row(ticket["symbol"], "candidate", ticket, reason_required=True)
+        self.assertFalse(qualification["public_output_qualified"])
+        self.assertIn("formal_reason_missing_or_invalid", qualification["public_output_qualification_issues"])
         self.assertEqual(ticket["score"], 87.5)
 
 
