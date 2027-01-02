@@ -4,7 +4,7 @@
 - 已接入唯一只读推荐入口的可选参数/CLI --reason-relation-registry-json；缺省时输出与旧版一致，不新增字段；传入无效JSON/结构时返回invalid_registry，不改变候选决策。
 - 候选关系必须跨不同unit_id，互补要求双方显式support，冲突要求support/oppose相反；同单元多理由不构成跨单元关系。
 - 所有关系恒标记unverified：不认证登记人、证据正文、单元身份资格、供应商/raw-source独立性；不计分、不排名、不影响两单元正式触发/风险pending、不写回上游。
-- 本地隔离测试：新增模块9/9通过。代码/测试HEAD `ea9a8abe48d5ab5eb489d33fecd7ec82637eba18` 的 Core/U28 Run `53250612487` SUCCESS，完整测试 **3,340 tests / OK**，治理manifest **29 units / 0 errors / 2 warnings**；Freshness Run `53250612466` SUCCESS。上述回执对应代码/测试HEAD，当前提交仅更新本回执文字，随后仍需在新精确HEAD复跑。当前仅候选分支，未合并、未注册、未调度、未部署。
+- 本地隔离测试：新增模块9/9通过。代码/测试HEAD `ea9a8abe48d5ab5eb489d33fecd7ec82637eba18` 的 Core/U28 Run `53250612487` SUCCESS，完整测试 **3,340 tests / OK**，治理manifest **29 units / 0 errors / 2 warnings**；Freshness Run `53250612466` SUCCESS。最终代码/测试HEAD `46d94d505fbcb2d717dac1aca38bfed5d0b1ff5a` 的 Core/U28 Run `53250777851` SUCCESS，完整测试 **3,340 tests / OK**，治理manifest 29/0/2；Freshness Run `53250777797` SUCCESS。此后仅本PROGRESS回执文字更新，不改代码/测试。当前仅候选分支，未合并、未注册、未调度、未部署。
 
 ## 2027-01-01｜第一百三十四段：U31公开输出身份/隐私核验第一轮与蓝图口径纠偏（`U31_IDENTITY_PRIVACY_OUTPUT_GUARD_001`，署名：混元英钊）
 
