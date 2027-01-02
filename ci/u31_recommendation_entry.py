@@ -16,6 +16,7 @@ from core.u31_matrix_decision_adapter import (
     evaluate_u31_matrix_candidates_from_authority,
 )
 from core.u31_reason_fusion import build_u31_reason_fusion
+from core.u31_declared_reason_relations import build_u31_declared_reason_relations
 
 REPORT_CONTRACT = "U31_READ_ONLY_RECOMMENDATION_REPORT_V1"
 
@@ -28,6 +29,7 @@ def build_u31_recommendation_report(
     review_lag_hours: int = 4,
     fusion_views: list[str] | None = None,
     risk_reviews: dict[str, dict[str, Any]] | None = None,
+    reason_relation_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build matrix + candidate assessments using the current authoritative registry."""
     matrix = build_matrix(
@@ -49,6 +51,11 @@ def build_u31_recommendation_report(
             item.get("unit_evidence"),
             opposing_reasons,
         )
+        # Optional relation candidates are explanatory only; they never alter decisions.
+        if reason_relation_registry is not None:
+            item["reason_fusion"]["declared_reason_relations"] = (
+                build_u31_declared_reason_relations(item.get("unit_evidence"), reason_relation_registry)
+            )
     assessment = evaluate_u31_matrix_candidates_from_authority(
         matrix,
         risk_reviews=risk_reviews,
@@ -81,6 +88,16 @@ def build_u31_recommendation_report(
     }
 
 
+def _load_reason_relation_registry(path: str | None) -> dict[str, Any] | None:
+    if not path:
+        return None
+    try:
+        value = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"_invalid_registry_load": True}
+    return value if isinstance(value, dict) else {"_invalid_registry_load": True}
+
+
 def _load_risk_reviews(path: str | None) -> dict[str, dict[str, Any]] | None:
     if not path:
         return None
@@ -105,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--review-lag-hours", type=int, default=4)
     parser.add_argument("--fusion-view", action="append", default=[])
     parser.add_argument("--risk-review-json")
+    parser.add_argument("--reason-relation-registry-json")
     parser.add_argument("--output")
     args = parser.parse_args(argv)
 
@@ -115,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
         review_lag_hours=args.review_lag_hours,
         fusion_views=args.fusion_view,
         risk_reviews=_load_risk_reviews(args.risk_review_json),
+        reason_relation_registry=_load_reason_relation_registry(args.reason_relation_registry_json),
     )
     rendered = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True)
     if args.output:
