@@ -56,9 +56,11 @@ jobs:
       - name: Run local window-audit regression tests
         run: python -m unittest tests.test_u13_fund_attitude_fusion_view -v
       - name: Run read-only U13 window coverage audit
+        env:
+          WINDOW_AUDIT_DATA_DATE: ${{ inputs.window_audit_data_date }}
         run: |
           PYTHONPATH=. python ci/u13_fund_attitude_fusion_view.py \
             --outputs-dir runtime-data/data/shared_pool/outputs \
             --facts-dir runtime-data/data/shared_pool/facts \
-            --data-date "${{ inputs.window_audit_data_date }}" \
+            --data-date "$WINDOW_AUDIT_DATA_DATE" \
             --window-diagnostics --format json
